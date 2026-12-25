@@ -126,6 +126,13 @@ Rule 19 sets a diamond with a colour band and signal word:
 
 Labels also carry brand, ingredients, registration number, batch, expiry, and an antidote statement. The leaflet holds crops, pests, dose, water and precautions. **The dose is often only on the leaflet**, so the app must ask for it when it is missing.
 
+**New labels since June 2025.** [G.S.R. 368(E), 3 June 2025](https://worldtradescanner.com/Min%20of%20Agri%20Notification%20G.S.R.%20368(E)%20dated%203%20June,%202025.htm) (a reproduction; check against the official Gazette before release) changed Rule 19. New labels:
+- say "Please refer leaflet" for crops, pests, dosage, symptoms and first aid
+- print the re-entry period after each application
+- carry a QR code with a unique identifier or GTIN, batch number, manufacturing date, expiry date and a web link
+
+Companies had six months to stop using old labels. Old packs may be sold for thirty months from the start date, so until about December 2027 both kinds are on sale and the app must handle both.
+
 Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_23_31_00001_196846_1517807318487&type=rule&filename=Insecticides+Rule,+1971.pdf)
 
 ## 7. User journeys
@@ -203,7 +210,7 @@ Seven products, each doing real work. Do not add more just for points.
 - Header is `api-subscription-key`. The key lives only on the server.
 - Always set `model`.
 - Extract is an asynchronous job: submit, poll about every 5 seconds, fetch results. Terminal states: `completed`, `partially_completed`, `failed`, `rejected`.
-- Extract returns `result` and `annotations`. Each field has `confidence` (0 to 1) and `sources` with `page_num`, `filename` and `bbox_norm`. A field that is not found is `null` with confidence 0.
+- Extract returns `result` and `annotations`. Each field has `confidence` (0 to 1) and `sources` with `page_num`, `filename` and either `bbox_norm` (exact) or only `region_norm` (a wider block, often the whole table). In Phase 1, on clean print files, only 128 of 395 critical values (32%) had an exact box. Some exact boxes sat on the wrong word, and a range printed over two lines was boxed only on its first number. So never present a box as proof until the reviewer has confirmed or redrawn it. With only a region, show the whole region and say "look in this table". A field that is not found is `null` with confidence 0.
 - Extract accepts JPEG and PNG, up to 10 files in one request, read together into one result. The `schema` is sent as a JSON string. Leave `model` out. `auto_orient` is available. Price is ₹1 per page in `basic` mode, and 30 jobs a minute on pay as you go.
 - Speech to text over REST takes clips up to 30 seconds and up to 50 `keyterms`.
 - Text to speech takes up to 2,500 characters and returns base64 audio. It supports 10 Indian languages plus English.
@@ -249,7 +256,8 @@ Extract schema (send as a string):
       "items": {"type": "object", "properties": {
         "crop": {"type": "string", "description": "Crop as printed"},
         "pest": {"type": "string", "description": "Pest, disease or weed as printed"},
-        "dose_text": {"type": "string", "description": "Formulation dose with unit, exactly as printed"},
+        "ai_dose_text": {"type": "string", "description": "Active ingredient (A.I.) dose from the A.I. column only, exactly as printed. Never the formulation dose"},
+        "formulation_dose_text": {"type": "string", "description": "Formulation (product) dose from the Formulation column only, exactly as printed. This is what the farmer measures. Never the A.I. dose"},
         "water_text": {"type": "string", "description": "Water or dilution with unit, exactly as printed"},
         "area_basis": {"type": "string", "description": "Area the dose is for, exactly as printed, such as per hectare"},
         "waiting_period_text": {"type": "string", "description": "Days between last spray and harvest, exactly as printed"}
@@ -270,7 +278,13 @@ Extract schema (send as a string):
 Instructions to send with it: "Copy text exactly as printed. Never infer, convert units, correct, or fill a value from general knowledge. Leave a field empty if it is not visible. Keep every crop and pest row separate."
 
 ### 10.2 Parsed values
-`label-core` turns `dose_text`, `water_text`, `area_basis` and `waiting_period_text` into numbers and units. If the text does not match a known pattern, the parsed value is `null`, the printed text is shown, and nothing is calculated.
+`label-core` turns `ai_dose_text`, `formulation_dose_text`, `water_text`, `area_basis` and `waiting_period_text` into numbers and units. If the text does not match a known pattern, the parsed value is `null`, the printed text is shown, and nothing is calculated.
+
+Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spoken as the amount to measure or used in the calculator.
+
+**Language cross-check.** When a leaflet prints the same table in several languages, read at least two and compare dose, water and waiting period row by row. A disagreement marks the row "look closely". Agreement proves nothing and never replaces R3: in Phase 1 all three languages agreed on the same wrong reading once.
+
+**Crop and pest names.** Where the leaflet has a column in the user's language, take the printed name from that column instead of translating it. R13 still applies: a printed name can itself be a wrong translation, so it must match the reviewed word list for that crop or pest.
 
 Known area units: hectare, acre. 1 hectare = 2.471 acres. Do not accept bigha or guntha, because their size changes by region.
 
@@ -305,7 +319,7 @@ A JSON file per language with verified labels, templates, emergency cards and au
 
 ## 11. Tank calculator
 
-Inputs: a confirmed use row, tank size in litres and, for doses per area, tanks used per acre.
+Inputs: a confirmed use row, tank size in litres and, for doses per area, tanks used per acre. The dose is always `formulation_dose_text`, never `ai_dose_text`.
 
 **Case A: dose per area**, such as 500 ml per hectare
 

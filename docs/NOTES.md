@@ -1,0 +1,78 @@
+# Notes
+
+## Phase 1 findings (25 December 2026)
+
+**Read this first.** Every accuracy number below marked (clean print) comes from three manufacturer PDFs (Maizoate, Agfan, Gamely, all from Albaugh), rendered at 400 to 600 dpi and cropped by hand. They are not phone photos. Expect real photos to do worse. Nothing here has been tested on a real photo.
+
+### 1. Extract
+- **Verdict: the dose table cannot be trusted without checks.** 44 of 51 rows were fully right (clean print): English 16 of 17, Hindi 13 of 17, Telugu 15 of 17. A row counts as right if A.I. dose, formulation dose, water and waiting period all match and the row was not split.
+- By field (clean print): A.I. dose 47 of 51, formulation dose 44 of 51, water 50 of 51, waiting period 51 of 51, crop name 51 of 51.
+- **A.I. and formulation doses swapped: 0 of 51** (clean print), with the split schema.
+- Every error was a range printed over two or three lines. Maizoate Hindi: three rows cut in half ("150" with a trailing dash, then a stray row with 200). Agfan Telugu: cabbage became two complete-looking rows, 200 and 266, with different pests. Gamely, all three languages: "500 - 1000" lost its dash and became "500 1000".
+- **Confidence does not find these errors.** 9 of the 12 wrong cells scored 0.93 or higher; 13 of 192 right cells scored below 0.85 (clean print). A missing field came back with confidence 1, not 0 as the docs say (54 of 54).
+- Area basis was copied from the heading ("HA") even for Gamely mango and rice, where the cell itself says 200 ml per 100 litres. Used as it stands, that is a wrong dose basis.
+- Protective gear left out the "wear full protective clothing" line on 3 of 9 leaflets (Agfan English and Hindi, Gamely English). Pictograms on the front label were not read.
+- Front label: brand, 5.00% w/w, SG, registration number, DANGER and blue were all right (clean print).
+- The uncropped 13-language page failed (EXTRACTION_FAILED). One column per image is needed.
+- Time: 9 to 10 s for English and the front label, 18 to 26 s for Hindi and Telugu.
+- Language sent: en-IN, hi-IN or te-IN per crop; left at the default for the uncropped page.
+
+### Boxes
+- Critical values with an exact `bbox_norm`: 128 of 395 (32%). Only a wider `region_norm`: 267 of 395 (68%). (clean print)
+
+| Field | Exact | Region only |
+|---|---|---|
+| Crop | 28 | 24 |
+| Pest | 20 | 32 |
+| A.I. dose | 17 | 38 |
+| Formulation dose | 16 | 39 |
+| Water | 16 | 36 |
+| Waiting period | 22 | 30 |
+| Area basis | 0 | 55 |
+| Formulation | 7 | 3 |
+| Strength | 2 | 8 |
+| Signal word | 0 | 1 |
+| Diamond colour | 0 | 1 |
+
+- Exact does not mean correct. 9 crop and pest boxes pointed to the introduction instead of the table, and 3 A.I. dose boxes on Agfan Hindi sat on a pest word. A range printed over two lines was boxed only on its first number.
+
+### 2. Language cross-check
+- All three languages agreed on 59 of 68 values, and on every value in 13 of 17 rows (clean print).
+- The 9 disagreements, in 4 rows, were all real reading errors. No false alarms on numbers.
+- It missed 1 of the 5 crop rows with an error: Gamely grapes, where all three languages lost the same dash. Useful as a warning, not as proof.
+- **Differences in the print itself:** Gamely water for mango and rice says "as required" in English and Telugu, but "according to tree size and sprayer" in Hindi. Gamely's Hindi composition prints 2.20% polysaccharide and 25% defoamer, where English prints 0.20% and 0.25%.
+- **Some printed names look mistranslated (needs a native speaker to confirm).** Maizoate Telugu prints బఠాణి (peas) for chickpea, ఎర్ర శెనగలు for red gram (Agfan, from the same company, prints కంది), and చెదలు (termites) for mites. Hindi prints घुन (weevil) for mites. This is why printed names must still pass R13.
+
+### 3. Clef
+41 images, blurred and darkened by code from clean print. Leaflets were cropped to the top third.
+- Sharp: 10 of 10 called fine. Strong blur: 10 of 10 caught. Dark: 9 of 10 caught; the dark front label was called fine. Slight blur: 5 of 10 flagged.
+- Front or leaflet: 40 of 41 right. The miss was the dark front label.
+- The full 13-language page, shrunk to 1600 px, was correctly called unreadable.
+- About ₹0.03 and 1 second per image.
+
+### 4. Saaras
+Not run. No recordings yet.
+
+### 5. Prism
+20 typed questions (7 Hindi, 7 Telugu, 6 English), written by the coding agent and not checked by a native speaker.
+- **Asking directly beat translating first for emergencies.** Direct: all 8 emergencies scored 0.84 or higher, and nothing else scored above 0.28. Translated first: one emergency fell to 0.25 and a water question rose to 0.54, so no threshold separates them.
+- Cause: bad translations. "Dizzy and vomiting after spraying" became "after getting the injection". "Drank it by mistake" became "drank some medicine yesterday".
+- Topic: direct 16 of 20, translated 17 of 20.
+- Direct misses: tomato price (said crop allowed), water per tank (dose), where to store leftovers (disposal), will it rain (waiting period).
+- Translated misses: tomato price (waiting period), breathless after spraying (gear), will it rain (waiting period).
+- About 1 s direct. Translating adds about 1.4 s.
+
+### 6. Bulbul
+Three sentences made with `bulbul:v4-flash`, preprocessing on, about 2 s each. Saaras (verbatim) heard 14.5, 15 and 21 correctly in all three. No person has listened to them yet.
+
+### Cost
+₹16.54 including GST, worked out from published prices, not from a bill. It counts the failed page as charged.
+
+### Changes SPEC.md still needs (not made, need a yes)
+1. Section 9 says to translate before asking Prism. For emergencies, ask directly, or do both and take the higher score.
+2. Section 9 says a missing field has confidence 0. It came back as 1.
+3. Section 10.3 relies on a 0.85 confidence cut-off. It missed 9 of 12 wrong cells.
+4. Reject dose text that ends in a dash, has two numbers with no dash, has no crop, or continues a cut row. On this set that flags all 7 bad rows and their 4 stray rows, and none of the 44 good ones. The rules were written after seeing these errors, so test them on new labels.
+5. If the dose cell names its own basis (per 100 litres), use that and ignore the column heading.
+6. The mixing reply says "This label does not say these can be mixed". Gamely's leaflet says it is compatible with commonly used insecticides and fungicides, so that sentence would be false. This is safety text.
+7. Add a field for the re-entry period, which new labels print.
