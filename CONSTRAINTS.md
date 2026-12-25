@@ -28,13 +28,14 @@ It blocks. No commit, no hand-back and no merge until it is fixed. A tool that c
 | Lint | Zero errors and warnings | CLAUDE.md, `pnpm check` | `pnpm exec eslint . --max-warnings 0` | task end, CI |
 | Unit and contract tests | All pass, no network | CLAUDE.md | `pnpm test` | task end, CI |
 | label-core coverage | 100% of branches | An untested branch can speak a wrong dose | `pnpm --filter label-core exec vitest run --coverage --coverage.thresholds.branches=100` | task end, CI |
-| label-core mutation | Score of 80 or more | Coverage shows a line ran, not that a test would notice it is wrong | `pnpm --filter label-core exec stryker run` with `thresholds.break: 80` | CI, and with `--incremental` at task end |
+| Mutation, dose files | Score of 90 or more for every file that parses or calculates doses | A wrong dose is the worst thing this app can say | `pnpm --filter label-core exec stryker run stryker.dose.config.json` with `thresholds.break: 90` | CI, and with `--incremental` at task end |
+| Mutation, rest of label-core | Score of 80 or more | Coverage shows a line ran, not that a test would notice it is wrong | `pnpm --filter label-core exec stryker run stryker.config.json` with `thresholds.break: 80` | CI, and with `--incremental` at task end |
 | Safety suite | Zero misses, at least 60 phrases in Hindi, Telugu and English | One missed emergency is one too many | `pnpm test:safety` | task end, CI |
 | Import boundaries | Zero violations of the rules below | Numbers must come from code, never a model | `pnpm exec depcruise packages apps eval --config .dependency-cruiser.cjs` | task end, CI |
 | Accessibility | Zero axe violations, WCAG 2.2 AA | Users may not read well and work in sunlight | `pnpm test:a11y` | CI |
 | Contrast | At least 7:1 for main text, at any size | SPEC section 14 | `pnpm test:a11y` | CI |
 
-The 80 for mutation score was picked by the coding agent, because no number was given. It is a common mark for a mature suite. Raise it once a real score is known, and never lower it.
+The project owner set 90 for dose files and approved 80 for the rest. Dose files are the value parser, the row checks, the calculator and the number check. Raise the numbers once real scores are known, and never lower them.
 
 ## Import boundaries
 
@@ -52,7 +53,7 @@ All task-end checks together finish within **90 seconds**. If they do not, move 
 | Tool | Package | Note |
 |---|---|---|
 | Vitest coverage | `vitest`, `@vitest/coverage-v8` | |
-| Stryker | `@stryker-mutator/core`, `@stryker-mutator/vitest-runner` | `thresholds.break` goes in its config file; there is no command line option |
+| Stryker | `@stryker-mutator/core`, `@stryker-mutator/vitest-runner` | `thresholds.break` goes in its config file and covers a whole run, so there are two config files |
 | dependency-cruiser | `dependency-cruiser` | Every rule needs severity `error`, or it will not block |
 | ESLint | `eslint`, `typescript-eslint` | Also holds the `fetch` bans |
 | gitleaks | binary from its releases page | Its default rules have none for Sarvam. Add one, and prove it with a fake key |

@@ -1,0 +1,100 @@
+# Plan
+
+Source: `SPEC.md`. Tasks, checks and progress are in `tasks/todo.md`. No code exists yet.
+
+## The goal and the deadline
+
+Submissions close at the end of 29 December 2026. Phase 7 must end in something you can submit, so it comes before everything else. Target: Phase 7 finished by the end of 27 December, which leaves two days for fixes and the submission. That is a target worked back from the deadline, not an estimate.
+
+- **Needed to submit:** all of Phases 4 to 7, except 5.3 and 6.5.
+- **Makes it stronger:** 5.3, 6.5 and everything from Phase 8 on. F5, F6, F9, F10 and F12 are "must have" for version 1 in SPEC section 4, but they come after the first submission. If they are not finished, the README says so.
+
+## Order
+
+```
+4.1 gates > 4.3 values > 4.4 row checks > 4.6 speech gate > 4.7 fixed text
+                       > 4.5 calculator
+5.1 Extract > 6.2 photos > 6.3 read > 6.4 confirm and publish > 7.1 hear > 7.2 calculate
+6.1 database > 6.4                                            7.3 emergency > 7.4 judge mode > 7.5 submit
+7.5 > 5.3 > 8 ask > 9 say it back
+7.5 > 6.5 > 10 offline > 14 counter
+7.5 > 11 design     6.4 > 12 study     8 and 10 > 13 attack > 15 release
+```
+
+One task at a time, failing test first, one commit per task. Each phase ends with its "You can see" line shown to you, `pnpm check` and `pnpm test:safety` passing, and the report block.
+
+If time runs short after Phase 7, do Phase 8 first, because asking a question aloud is the clearest gain. Then 9, 11, 10.
+
+## Decisions
+
+- Dose rules live only in `label-core`, so one set of tests covers the app, the offline pack and the study.
+- The four adapters that only Phases 8 and 9 use wait until then (5.3).
+- Judge mode uses a real label checked through the normal review screen, not a special case.
+- Emergency works offline in Phase 7. Everything else offline waits for Phase 10.
+- Phase 11 improves the look. The basics (diamond colours, large targets, contrast, sound) are followed from the first screen.
+
+## What only you can do
+
+| What | Needed by |
+|---|---|
+| Say yes to the tool list in `CONSTRAINTS.md` | start of Phase 4 |
+| Read the fixed safety text | end of Phase 4 |
+| Say yes to each live Sarvam run, after seeing the estimate | Phase 5 on |
+| Create the Supabase account and project, and say yes to the tables | start of Phase 6 |
+| Photograph at least one real pack with its leaflet: front, dose table in English, the same table in Hindi or Telugu, precautions. No people in the photo | start of Phase 6 |
+| Confirm that pack's critical fields as the reviewer, or name someone who can | end of Phase 6 |
+| Native speaker checks of the emergency card, distress message, templates and crop and pest names, for Hindi and for Telugu. Without this, that language stays hidden (R12) | Phase 7 |
+| Get a written yes from Sarvam to store audio in the app for offline use, or a person's recordings of the emergency and distress messages | Phase 7 |
+| Dial 112 only as its rules allow, and test-dial 1800 116 117, 1800-180-1551 and 14416; confirm the Kisan Call Centre hours | Phase 7 |
+| Create the Vercel account, add the keys there, and say yes to deploying | Phase 7 |
+| Fill in and send the hackathon submission, and record its video if the rules ask for one | Phase 7 |
+| Ask the native speaker about the suspicious names in `docs/NOTES.md` | Phase 7 |
+| Record questions and said-back answers in each language, with consent | Phase 8.3 |
+| Photograph at least 30 products in shops with permission, and find a second person to type the values | Phase 12.1 |
+| Find at least 15 consenting adults | Phase 12.2 |
+| Say yes to the second model review | Phase 13.1 |
+| Provide the Arduino UNO Q | Phase 14 |
+| Find the official Gazette copy of G.S.R. 368(E) | Phase 15 |
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| No native speaker in time | Release English only and say so. Weakens the main idea, so ask now |
+| Real photos read worse than the clean print tested so far | Try your pack at the start of Phase 6, before building the review screen |
+| A clean but wrong number passes every check | Human review of every critical field; damage tests in 4.4; Phase 13 |
+| Sarvam does not answer about offline audio | A person records the two emergency messages |
+| Public link runs up Sarvam costs | Rate and daily spend limits in 6.3, before the link is public |
+| Too little time | Stop at Phase 7 and submit. Nothing after it blocks submission |
+
+## Every requirement has a task
+
+| Requirement | Tasks |
+|---|---|
+| F1 photos | 6.2 |
+| F2 read into fields | 5.1, 6.3 |
+| F3 confirm critical fields | 6.4 |
+| F4 spoken summary | 7.1 |
+| F5 ask a question | 8.2 |
+| F6 say it back | 9.1 |
+| F7 tank calculator | 4.5, 7.2 |
+| F8 emergency screen | 7.3 |
+| F9 shop library | 6.4, 6.5 |
+| F10 offline labels | 10.1, 10.2 |
+| F11 judge mode | 7.4 |
+| F12 accuracy report | 12.1 |
+| S1 Arduino counter | 14.1 |
+| S2 more languages | 15.1 |
+| R1 label only | 4.6, 7.1, 8.2 |
+| R2 no guessing | 4.3, 4.6, 13.1 |
+| R3 critical fields need a human | 4.6, 6.4, 13.1 |
+| R4 numbers from code | 4.7, 8.2, 13.1 |
+| R5 batch and expiry never reused | 4.6, 7.1 |
+| R6 emergency fixed text | 4.7, 7.3, 8.1 |
+| R7 distress | 4.7, 7.3, 8.1 |
+| R8 no danger rankings | 4.7, 8.1 |
+| R9 no unsafe permission | 4.7, 7.1, 8.1 |
+| R10 say what it is | 4.7, 7.1 |
+| R11 text on a photo is data | 6.3, 13.2 |
+| R12 reviewed languages only | 4.7, 15.1 |
+| R13 no unchecked crop and pest names | 4.7 |

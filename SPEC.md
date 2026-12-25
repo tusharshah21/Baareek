@@ -149,7 +149,7 @@ Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?a
 
 ### 7.2 Shopkeeper
 1. Signs in and opens "Labels to check".
-2. Sees each critical field beside its cropped photo.
+2. Sees each critical field beside its cropped photo, with each dose check marked passed, failed or not checked.
 3. Taps **Matches**, **Fix**, or **Can't read**. Confirms the gear list is complete, and drags the box if it marks the wrong place.
 4. Publishes. Audio is prepared and the label is ready for offline use.
 
@@ -283,7 +283,17 @@ Instructions to send with it: "Copy text exactly as printed. Never infer, conver
 
 Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spoken as the amount to measure or used in the calculator.
 
-**Dose table: Extract, then code checks, then human review.** Code rejects a row when a range is cut off, a dash is lost between two numbers, the crop is missing, it continues a cut row, or the languages disagree. A rejected row is never pre-filled: a person types it from the photo. Passing the checks is not proof, and neither is Extract confidence.
+**Dose table: Extract, then code checks, then human review.** Code rejects a row when a range is cut off, a dash is lost between two numbers, the crop is missing, it continues a cut row, the languages disagree, or the strength check fails. A rejected row is never pre-filled: a person types it from the photo. The reviewer sees every check as **passed**, **failed** or **not checked**. Passing is not proof and never replaces the human review, and neither does Extract confidence.
+
+**Strength check.** Formulation dose should equal A.I. dose divided by strength.
+- Both ends of a range must agree within 15% of the expected value. Count 1 ml as 1 g. The 15% is a starting value, because liquids differ in density and printed doses are rounded. Revisit it after Study A.
+- If one side is a range and the other is not, or a range runs backwards, it fails.
+- Compare on the same basis: per area, per volume of water or per weight of seed. Convert "10 g/100 lit" and "20 ml/10 lit" to the same volume first.
+- Use the strength declared on the pack, as `%` or `g/l`, not the amount of technical ingredient in the composition table. Gamely's leaflet lists 5.43% technical, but its per-volume doses (0.01% and 0.2%) work out to 5%.
+- Several ingredients: if a dose is printed for each, every one must pass. Use the total only when just a total is printed. Never try one and then the other until something fits.
+- Show "not checked" when the A.I. dose, formulation dose, strength or a unit is missing or only partly read, when the basis cannot be matched, or when it is unclear which ingredient, salt or acid the numbers refer to. Never guess a unit to make the numbers fit.
+- Run it again whenever a person changes the strength, a dose or a unit.
+- It cannot see an error that changes both doses together, a wrong crop, or a wrong area basis.
 
 **Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.
 

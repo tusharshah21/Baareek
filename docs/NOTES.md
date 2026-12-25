@@ -106,3 +106,29 @@ A fresh reviewer with no project context found 25 kinds of wrong row that can pa
 
 ### Earlier suggestions for SPEC.md
 All seven are now in SPEC.md: Prism on both texts, missing-field confidence, no confidence cut-off, row checks, the cell's own dose basis, the mixing reply, and the re-entry period. The re-entry field has not been tested with Extract; Gamely prints the column but leaves it empty.
+
+## Strength check, tried on saved results (25 December 2026)
+Rule: formulation dose should equal A.I. dose divided by strength, within 15%. Run on the 17 saved leaflet results, original and retest (clean print, three products). No Sarvam calls. The heading units were read by eye, because Extract does not return them.
+
+- **Right rows wrongly rejected: 0 of 78.** The largest gap was 8.6%, on Gamely, because its leaflet lists 5.43% technical ingredient while its per-volume doses (0.01% and 0.2%) work out to 5%. The rest were within 5%.
+- **Wrong rows caught that the other checks missed: none.** All 27 wrong rows were already flagged by the format checks. The strength check could not read 15 of them, so "not checked", and **passed the other 12**: halves of split rows, such as 40 and 266, which still fit each other.
+- So it adds nothing on the errors we have seen. Its value is against clean but wrong numbers, which we have not yet seen from Extract.
+
+Deliberate damage to the 15 printed rows that have plain per-area doses:
+
+| Damage | Caught |
+|---|---|
+| Extra zero on the formulation dose, such as 200 read as 2000 | 15 of 15 |
+| A.I. and formulation doses swapped | 15 of 15 |
+| Water volume in the dose column | 15 of 15 |
+| Range cut to one end on the formulation side only | 16 of 16 |
+| Formulation dose, first digit misread | 184 of 184 |
+| Formulation dose, second digit misread | 87 of 207 |
+| Formulation dose, third digit misread | 0 of 207 |
+| Formulation dose taken from another row | 59 of 78 |
+| Range cut to the same end on both sides | 0 of 16 |
+| Both doses taken from another row | 0 of 78 |
+
+- A misread up to 15%, such as 200 read as 230, passes. A lower tolerance would catch more, but 5% would have wrongly rejected Gamely grapes if the 5.43% were used.
+- A fresh reviewer raised 20 points. Those that close a gap without changing the 15% are in SPEC 10.2. Not adopted: comparing each row with the rest of its table, rounding-aware limits, and a wider limit for dense liquids. They are under "Later" in `tasks/todo.md`. One review round, same model.
+- **Gap found:** the Extract schema has no field for units printed only in the column heading, so most rows would show "not checked". Task 6.3 covers it.
