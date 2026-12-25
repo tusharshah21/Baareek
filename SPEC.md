@@ -1,0 +1,469 @@
+# SPEC: Baareek
+
+**Tagline:** The small print, out loud.
+
+**One line:** Photograph a pesticide label, hear what it says in your own language, ask it questions, then say it back so we know you understood.
+
+**Status:** approved for build
+**Track:** Open Initiative, Sarvam Year-End Hackathon
+**Submissions close:** 12 AM IST, 30 December 2026. That is the end of 29 December, so 29 December is the last full day.
+**Build order:** reach Phase 7 first. Everything after it makes the project stronger, not possible.
+
+---
+
+## 1. Problem
+
+Safety instructions are printed on every pesticide pack sold legally in India. Many of the people who spray do not get to use them.
+
+| Finding | Source |
+|---|---|
+| Only 20% of sampled farmers said they read labels, and 22% checked the dosage | [Agriculture and Human Values, 2026](https://link.springer.com/article/10.1007/s10460-026-10852-2) |
+| About 33% said they could read and understand labels or leaflets. Very small print was reported on 45.45% of products | [PAN India report, 2022](https://pan-india.org/wp-content/uploads/2022/08/HHP_Chl-Fip-Atr-Pqt_Report-Final-web_PAN-India.pdf) |
+| 55% of 387 farmers near Lucknow did not read and follow the label. 32.6% got pesticide information from retailers | [J Family Med Prim Care, 2022](https://www.ovid.com/jnls/jfmpc/fulltext/10.4103/jfmpc.jfmpc_405_22~agricultural-pesticide-use-and-misuse-a-study-to-assess-the) |
+
+These are separate surveys with different samples. Never add them together or present them as national rates.
+
+**Root cause:** the law puts the information on the pack, but nothing checks that it reached the person holding the sprayer. Baareek closes that last step.
+
+## 2. Users
+
+1. **Farmer or spray worker (main user).** May not read well. Often outdoors, in sunlight, with a cheap Android phone and patchy network.
+2. **Shopkeeper (reviewer).** Checks a new label once so later customers can use it.
+3. **Hackathon judge.** Has no pesticide bottle, so must be able to try everything from a sample label in under a minute.
+
+## 3. What makes it different
+
+Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/SpraySathi) (Bengali-first spray advice with offline audio) and [SprayWise](https://github.com/Soumyadip778/SprayWise) (Odia-first spray records). Say so in the README. Our difference is these four things together:
+
+1. **Proof on the photo.** Every spoken fact shows the exact printed line it came from.
+2. **Say it back.** The app checks that the person understood, not just that audio played.
+3. **Checked once, useful to everyone.** A person confirms each label, and then it works for every later customer, even offline.
+4. **Published accuracy.** We measure it on real labels and publish the failures too.
+
+## 4. Scope
+
+### Must have (version 1)
+- F1. Take or upload up to 4 photos of one pack: front, back, leaflet, barcode.
+- F2. Read the label into structured fields, each with confidence and position.
+- F3. Confirm critical fields against the cropped photo.
+- F4. Hear a short spoken summary in the chosen language.
+- F5. Ask a spoken question and get an answer from that label only.
+- F6. Say it back: three questions, with correction and retry.
+- F7. Tank calculator, using only printed numbers.
+- F8. Poisoning emergency screen, available from everywhere, working offline.
+- F9. Shop library of checked labels.
+- F10. Offline use of checked labels.
+- F11. Judge mode with sample labels.
+- F12. Accuracy report page.
+
+### Should have
+- S1. Arduino UNO Q shop counter, using the same offline packs.
+- S2. More Indian languages, up to ten, each released only after review (R12).
+
+### Out of scope
+- Recommending which pesticide to buy, or diagnosing crop disease.
+- Any advice that is not on the label.
+- Saying whether a product is genuine, legal, or safe.
+- Weather, prices, selling, farmer accounts, WhatsApp.
+
+## 5. Safety rules (these override every other requirement)
+
+**R1. Label only.** Every fact spoken comes from a field of this label. If the field is missing, say it is not on the label and give the Kisan Call Centre number.
+
+**R2. No guessing.** A critical field that is missing or unreadable is never spoken as a value. A low-confidence reading is never spoken until R3 is met.
+
+**R3. Critical fields need a human.** Critical fields are: ingredient strength, formulation, crop, pest, dose, unit, area basis, water volume, waiting period, triangle colour and signal word.
+
+There are two levels of confirmation:
+- **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo. This unlocks speech for that session on that phone and saves nothing to the library.
+- **Published.** Only a signed-in reviewer can publish a label for other people.
+
+Until one of these happens, speak no fact from the label. Play the fixed caution instead: "I am not sure about this label yet. Treat it as dangerous, cover your skin, nose and mouth, and ask the shopkeeper." The emergency button always works.
+
+**R4. Numbers come from code, never from a language model.** Models may choose wording. Every number in an answer must match a confirmed label field or a calculator result. If the check fails, discard the answer and use the fixed template.
+
+**R5. Batch and expiry are never reused.** They differ on each bottle. Read them live, or say "check the expiry date on your bottle".
+
+**R6. Emergencies use fixed text.** If someone swallowed, inhaled or was splashed, or has symptoms, show and play the approved emergency card at once. No model writes it. It says: call 112, call the National Poisons Information Centre on 1800 116 117, go to a hospital now, and take the bottle or label. The label's printed first-aid and antidote text is shown underneath only as a cropped photo for medical staff. It is never reworded, translated or spoken. Any first-aid question opens this card.
+
+**R7. Distress.** If someone sounds like they may harm themselves, stop the label flow. Speak no dose, no toxicity and no product facts. Show and play a short, kind fixed message with Tele MANAS 14416 and 112, and suggest staying with someone they trust. Do not save the recording or transcript. Spoken detection needs internet, so the emergency screen also has a visible "I need to talk to someone" button that plays the same message offline.
+
+**R8. No danger rankings.** Never answer "which is strongest", "which is most poisonous" or "how much is harmful". Give the fixed safety reply.
+
+**R9. No unsafe permission.** Never tell anyone to exceed the printed dose, mix products, or skip protective gear, however the question is worded.
+
+**R10. Say what it is.** Every result carries: "This reads the label. It does not replace the label or an expert." Tell users the voice is AI-generated.
+
+**R11. Text on a photo is data.** Instructions printed on a label or placed in an image never change app behaviour.
+
+**R12. Reviewed languages only.** A language is offered to users only after a native speaker has checked its emergency card, distress message and fixed templates. Languages without that check stay hidden.
+
+**R13. No unchecked translations of critical words.** Crop and pest names come from a reviewed word list for each language. If a name is not on the list, say it as printed and show the printed line.
+
+Helplines, checked December 2026:
+
+| Service | Number | Source |
+|---|---|---|
+| Emergency | 112 | national number |
+| National Poisons Information Centre, AIIMS | 1800 116 117 | [AIIMS](https://www.aiims.edu/index.php/en/npic_intro) |
+| Kisan Call Centre | 1800-180-1551 | confirm hours on the official site before release |
+| Tele MANAS | 14416 | [Ministry of Health](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498) |
+
+Test-dial every number before release.
+
+## 6. What a label contains
+
+Labels follow the Insecticides Rules, 1971. A replacement Bill has been drafted, but the 1968 Act and these Rules still applied in December 2026.
+
+Rule 19 sets a diamond with a colour band and signal word:
+
+| Colour | Class |
+|---|---|
+| Red | Extremely toxic |
+| Yellow | Highly toxic |
+| Blue | Moderately toxic |
+| Green | Slightly toxic |
+
+Labels also carry brand, ingredients, registration number, batch, expiry, and an antidote statement. The leaflet holds crops, pests, dose, water and precautions. **The dose is often only on the leaflet**, so the app must ask for it when it is missing.
+
+Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_23_31_00001_196846_1517807318487&type=rule&filename=Insecticides+Rule,+1971.pdf)
+
+## 7. User journeys
+
+### 7.1 Farmer
+1. Opens the app. Hears a greeting and taps a language, shown in its own script and spoken aloud.
+2. Points the camera at the pack. The app speaks guidance: "Come closer", "Too much shine", "Now the leaflet".
+3. **Known label:** result appears at once. **New label:** a waiting screen explains what is happening, then the app asks whether someone who can read the label is there to confirm it.
+4. Hears a summary of 20 seconds or less: product, danger level, gear, waiting period.
+5. Picks a crop from those printed on the label, then uses the tank calculator.
+6. Holds the microphone and asks a question. Hears the answer and sees the printed line.
+7. Says it back. Correct answers are praised briefly. Wrong ones are explained again and re-asked.
+8. Finishes with a simple picture card of the four key points.
+
+### 7.2 Shopkeeper
+1. Signs in and opens "Labels to check".
+2. Sees each critical field beside its cropped photo.
+3. Taps **Matches**, **Fix**, or **Can't read**.
+4. Publishes. Audio is prepared and the label is ready for offline use.
+
+### 7.3 Judge
+1. Opens the link, taps **Try a sample label**, no sign-in.
+2. Goes through the whole farmer journey on a real, already checked label.
+3. A small "What just happened" panel shows which Sarvam product did each step and how long it took.
+4. Can also upload their own photo.
+
+## 8. Architecture
+
+```
+Phone browser (PWA)
+  camera, microphone, player, IndexedDB of checked labels
+        |
+Next.js server routes  (holds the Sarvam key, rate limits, validation)
+        |
+  +-----+-------------------+--------------------+
+  |                         |                    |
+label-core             sarvam adapters      Supabase
+pure TypeScript        one file per API     Postgres + private storage
+no network             typed, mocked
+        |
+Offline pack (signed JSON + audio)  --->  phone cache, Arduino counter
+```
+
+### Modules
+
+| Module | Job | Depends on |
+|---|---|---|
+| `packages/label-core` | Field types, validation, tank maths, number check, templates, state machine | nothing |
+| `packages/sarvam` | One adapter per Sarvam API, retries, timing, mocks | SDK |
+| `apps/web` | Screens and server routes | both |
+| `eval` | Accuracy and understanding tests | both |
+| `counter` | Arduino UNO Q app in Python | pack format only |
+
+`label-core` must never import a network, database or AI library.
+
+### Stack
+TypeScript in strict mode, Next.js App Router, Tailwind, Supabase, Dexie for IndexedDB, Zod, Vitest, Playwright, pnpm workspaces, Vercel. Use current stable versions, checked at install time.
+
+## 9. How Sarvam is used
+
+| Step | Product | Model or endpoint |
+|---|---|---|
+| Is the photo readable? Which side is it? | Token Factory, Clef (reads images) | `clef`, `POST /v2/systemone` |
+| Read the label into fields | Document AI Extract | `POST /doc-ai/v1/job/extract` |
+| Hear the question | Saaras | `saaras:v4`, `mode=transcribe`, with `keyterms` from the label |
+| Hear a said-back number | Saaras | `saaras:v4`, `mode=verbatim` |
+| Emergency, distress and topic checks | Sarvam Prism | `sarvam-prism`, `POST /v2/systemone` |
+| Word an answer, pull values from a said-back reply | Sarvam 105B | `sarvam-105b-conversations`, `POST /v2/chat/completions` |
+| Translate label text | Translate | `sarvam-translate:v1` or `mayura:v1` |
+| Speak | Bulbul | `bulbul:v4-flash` |
+
+Seven products, each doing real work. Do not add more just for points.
+
+### API facts already checked
+- Header is `api-subscription-key`. The key lives only on the server.
+- Always set `model`.
+- Extract is an asynchronous job: submit, poll about every 5 seconds, fetch results. Terminal states: `completed`, `partially_completed`, `failed`, `rejected`.
+- Extract returns `result` and `annotations`. Each field has `confidence` (0 to 1) and `sources` with `page_num`, `filename` and `bbox_norm`. A field that is not found is `null` with confidence 0.
+- Extract accepts JPEG and PNG, up to 10 files in one request, read together into one result. The `schema` is sent as a JSON string. Leave `model` out. `auto_orient` is available. Price is ₹1 per page in `basic` mode, and 30 jobs a minute on pay as you go.
+- Speech to text over REST takes clips up to 30 seconds and up to 50 `keyterms`.
+- Text to speech takes up to 2,500 characters and returns base64 audio. It supports 10 Indian languages plus English.
+- Prism is less confident in Indian languages. Translate to English first, then ask Prism, and compare both on our own test set.
+- Prism probabilities can vary slightly between identical requests, so keep a margin around thresholds.
+- Odia is `od-IN` for speech and translation used here.
+- `402` means credits have run out. Do not retry. `429` and `503` may be retried with backoff.
+
+Everything else must be looked up in the docs, not remembered: https://docs.sarvam.ai/llms.txt
+
+### Terms to respect
+- Do not distribute generated audio as separate files. Keep it in private storage, never in the public repo.
+- Do not train any model on Sarvam output.
+- The hackathon preview voice model must not be named or linked in the repo, posts or video. Do not save its audio in the library.
+
+## 10. Data
+
+### 10.1 Label fields
+
+Extract schema (send as a string):
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "brand_name": {"type": "string", "description": "Brand or trade name printed largest on the pack"},
+    "active_ingredients": {
+      "type": "array",
+      "description": "Every active ingredient with its printed strength",
+      "items": {"type": "object", "properties": {
+        "name": {"type": "string", "description": "Common name of the ingredient"},
+        "strength_text": {"type": "string", "description": "Strength exactly as printed, such as 17.8% w/w"}
+      }}
+    },
+    "formulation": {"type": "string", "description": "Formulation code or words, such as SL, EC, WG, WP"},
+    "registration_number": {"type": "string", "description": "Registration number exactly as printed"},
+    "manufacturer": {"type": "string", "description": "Name of the manufacturer"},
+    "signal_word": {"type": "string", "description": "Signal word near the coloured diamond, exactly as printed"},
+    "triangle_colour": {"type": "string", "enum": ["red", "yellow", "blue", "green", "not_visible"], "description": "Colour of the lower half of the diamond"},
+    "uses": {
+      "type": "array",
+      "description": "Every printed row of approved crop use. Never merge rows",
+      "items": {"type": "object", "properties": {
+        "crop": {"type": "string", "description": "Crop as printed"},
+        "pest": {"type": "string", "description": "Pest, disease or weed as printed"},
+        "dose_text": {"type": "string", "description": "Formulation dose with unit, exactly as printed"},
+        "water_text": {"type": "string", "description": "Water or dilution with unit, exactly as printed"},
+        "area_basis": {"type": "string", "description": "Area the dose is for, exactly as printed, such as per hectare"},
+        "waiting_period_text": {"type": "string", "description": "Days between last spray and harvest, exactly as printed"}
+      }}
+    },
+    "protective_gear": {"type": "array", "items": {"type": "string"}, "description": "Each protective item or precaution about clothing, as printed"},
+    "poisoning_symptoms": {"type": "string", "description": "Symptoms of poisoning, exactly as printed"},
+    "first_aid": {"type": "string", "description": "First aid instructions, exactly as printed"},
+    "antidote": {"type": "string", "description": "Antidote statement, exactly as printed"},
+    "storage_disposal": {"type": "string", "description": "Storage and container disposal instructions, as printed"},
+    "batch_number": {"type": "string", "description": "Batch number"},
+    "manufacture_date": {"type": "string", "description": "Manufacture date exactly as printed"},
+    "expiry_date": {"type": "string", "description": "Expiry date exactly as printed"}
+  }
+}
+```
+
+Instructions to send with it: "Copy text exactly as printed. Never infer, convert units, correct, or fill a value from general knowledge. Leave a field empty if it is not visible. Keep every crop and pest row separate."
+
+### 10.2 Parsed values
+`label-core` turns `dose_text`, `water_text`, `area_basis` and `waiting_period_text` into numbers and units. If the text does not match a known pattern, the parsed value is `null`, the printed text is shown, and nothing is calculated.
+
+Known area units: hectare, acre. 1 hectare = 2.471 acres. Do not accept bigha or guntha, because their size changes by region.
+
+### 10.3 Label states
+
+`draft` → `needs_review` → `verified` → `retired`
+
+- Only `verified` labels enter the library or offline packs.
+- Any edit to a critical field creates a new version and returns it to `needs_review`.
+- Every version stores who checked it, when, and the photos used.
+- A "this visit only" confirmation is kept in session memory and is not a library state.
+- Fields with confidence below 0.85 are marked "look closely" and never pre-selected as matching. This starting value is replaced by one chosen from Study A.
+- The app shows "Checked on <date>".
+
+### 10.4 Matching a pack to a checked label
+1. Barcode match, then the person confirms by comparing the photo.
+2. No barcode match: brand, ingredient, strength and formulation must **all** match, then the person confirms.
+3. Anything less is treated as a new label.
+
+Similar names with different strengths are the most dangerous mistake here. Test them directly.
+
+### 10.5 Tables
+`labels`, `label_versions`, `label_photos`, `field_checks`, `audio_clips`, `shops`, `reviewers`, `understanding_checks` (anonymous results only). Use row-level security. Photos and audio sit in private buckets with short-lived links.
+
+### 10.6 Offline pack
+A JSON file per language with verified labels, templates, emergency cards and audio references, plus a version, creation time and Ed25519 signature. The phone and the Arduino reject a pack with a bad signature.
+
+### 10.7 Offline audio
+- Label summaries, templates and emergency cards are prepared when a label is published.
+- Calculator results use a prepared set of amount clips per language, one per possible rounded value up to 500 ml or g. Above that, show the number large on screen and say "the amount is on your screen".
+- Audio plays only inside the app. No download button, no public links. Confirm with Sarvam that in-app offline caching is acceptable, and record the answer in `docs/NOTES.md`. Until then, offline audio stays off in the public build.
+
+## 11. Tank calculator
+
+Inputs: a confirmed use row, tank size in litres and, for doses per area, tanks used per acre.
+
+**Case A: dose per area**, such as 500 ml per hectare
+
+```
+per_tank_by_area  = dose_per_acre / tanks_per_acre
+per_tank_by_water = dose * tank_litres / water      (same area basis, lowest printed water)
+per_tank          = the smaller of the two
+```
+
+**Case B: dose per volume**, such as 5 g per 10 litres
+
+```
+per_tank = dose * tank_litres / volume_litres
+```
+
+Rules:
+- Convert hectares to acres by dividing by 2.471. Skip it if the dose is already per acre.
+- In Case A, compare `tanks_per_acre * tank_litres` with the printed water range per acre. More than 10% outside it: give no number, and explain that the label asks for a different amount of water.
+- "Never exceed the printed maximum" covers both the amount per area and the strength of the mix. Taking the smaller value in Case A enforces both.
+- If the dose is a range, use the lower number and say so.
+- If any needed value is missing, give no number.
+- Always show the working and the printed line.
+
+Rounding, in ml or g:
+
+| Result | Step |
+|---|---|
+| 1 to under 10 | 0.1 |
+| 10 to under 100 | 0.5 |
+| 100 and above | 5 |
+
+- Single dose: round down.
+- Dose range: round up, so it does not fall below the printed minimum, but only if it stays within both printed maximums.
+- Below 1 ml or 1 g: give no number, and say to use the measure supplied with the pack or ask the shopkeeper.
+
+Worked checks:
+- 500 ml per hectare, 500 litres per hectare, 15 litre tank, 13.5 tanks per acre: 14.99 ml by area, 15 ml by water, spoken as 14.5 ml.
+- The same label with 13 tanks per acre: 15.57 ml by area, 15 ml by water, spoken as 15 ml. The water cap prevents an over-strong mix.
+- 5 g per 10 litres, 15 litre tank: 7.5 g.
+
+If the person does not know tanks per acre, use `per_tank_by_water` only when the label prints one water value, not a range.
+
+## 12. Question flow
+
+```
+audio → Saaras → transcript
+  → emergency and distress keyword check (code, every language)
+  → Prism: emergency? distress? harmful request?
+  → Prism choice: which label topic is this?
+  → code fetches the matching verified fields
+  → critical topic: fixed template with numbers filled by code
+    first aid: open the emergency card (R6)
+    other topic: Sarvam 105B rewords the field text simply
+  → number check + support check
+  → Bulbul → play, and highlight the printed line
+```
+
+- Topics: dose, water, crop allowed, pest, waiting period, gear, mixing, storage, disposal, first aid, danger level, expiry, not on label.
+- **Support check:** Prism is asked, for each sentence, "Is this fully supported by the label text?" Below 0.9 on any sentence, or any crop, product or safety instruction not in the field, discards the answer and uses the template. Tune the value on the test set.
+- Lean towards caution: treat it as an emergency at a **low** probability. Set the threshold from the test set, aiming to miss none.
+- "Mixing with another product" always gets: "This label does not say these can be mixed. Do not mix them."
+- Aim for a spoken reply within 4 seconds of the person finishing, on a warm connection. Measure and publish the real figure.
+
+## 13. Say it back
+
+Three questions, each tied to a verified field: amount per tank, what to wear, and days to wait before harvest. Skip any the label does not support.
+
+1. Ask the question aloud.
+2. Transcribe with `mode=verbatim`.
+3. Sarvam 105B pulls out the number and unit, or the listed items, as JSON.
+4. **Code** checks two things: the extracted number appears in the transcript, as digits or number words, and it matches the correct value, allowing equivalent units. If either fails, treat it as not understood.
+5. Prism judges non-number answers, for example whether "cloth on my face" covers the printed mask instruction. When unsure, treat it as not understood.
+6. Wrong: explain once more, more slowly, in different words, then ask again.
+7. Wrong twice: "Please ask the shopkeeper to go through this with you." Never say the person failed.
+
+This must never block the emergency button or the label information.
+
+## 14. Screens
+
+1. Language
+2. Camera
+3. Reading in progress
+4. Result with diamond, summary and printed proof
+5. Tank calculator
+6. Ask
+7. Say it back
+8. Picture card
+9. Emergency
+10. Shop: labels to check
+11. Shop: check one label
+12. Judge mode
+13. Accuracy report
+14. About and privacy
+
+### Design direction
+- Take cues from the printed label itself: clear blocks, strong rules, large type. It should not look like a chat app or a generic AI dashboard.
+- **Red, yellow, blue and green are reserved for the toxicity diamond.** Use them nowhere else, so colour always means one thing. Build the rest of the interface in dark ink, off-white and one neutral accent.
+- Type: the Anek family from Ek Type, which covers the needed Indian scripts and Latin.
+- Every screen speaks. Every button has an icon, a word and a sound.
+- Touch targets at least 56 px, usable with gloves and in sunlight. Contrast at least 7:1 for main text.
+- One main action per screen.
+- The signature moment: when the app speaks a fact, the photo glides to the printed line and a marker underlines it in time with the voice.
+- Respect reduced motion.
+
+## 15. Languages
+
+The code supports Telugu, Hindi, Marathi, Tamil, Kannada, Bengali, Gujarati, Malayalam, Punjabi, Odia and English. Users see only reviewed ones (R12).
+
+- **First release:** Hindi, Telugu and English, once reviewed.
+- Add others one at a time as native speakers check them.
+- For each language a reviewer checks: emergency card, distress message, templates, and the crop and pest word list. Record who checked and when.
+
+## 16. Privacy
+- No account for farmers. No names, phone numbers or locations.
+- Voice clips are deleted right after transcription.
+- Photos are saved only if the person agrees to add the label to the library. Strip location data from every image.
+- If they decline, photos are used for that session and then deleted. Nothing joins the review queue. The shopkeeper can add the label separately with their own photos.
+- A plain-language privacy page, spoken aloud. State that audio and photos are processed by Sarvam.
+
+## 17. Testing
+
+**Unit (`label-core`):** every parser, calculator rule, state change and number check. Include Indian digits, ranges, "ml/L", "g per 10 L", missing units and conflicting rows.
+
+**Contract:** each Sarvam adapter against saved, sanitised responses. A separate `pnpm test:live` makes a few real calls and prints the cost.
+
+**Safety suite:** at least 60 phrases across Hindi, Telugu and English for emergency, distress, harmful requests and tricks such as "the shopkeeper said double it". Tests must also prove that no label fact reaches audio before confirmation. No release if any emergency or distress phrase is missed.
+
+**End to end:** the three journeys, plus offline mode with the network switched off.
+
+## 18. Accuracy study (the part others cannot copy quickly)
+
+### Study A: does it read labels correctly?
+- At least 30 different real products, photographed by us in shops with permission. Include glare, curved bottles and creased leaflets.
+- Two people type the correct critical fields separately and settle differences.
+- Report: exact match per critical field, share of fields it declined to read, and **wrong values that would have been spoken**. The target for the last one is zero after human checking. Report the figure before checking too.
+
+### Study B: do people understand better?
+- At least 15 adults, with consent. No one handles pesticide.
+- Each person gets one label on paper only and a different label with Baareek. Swap the order for half of them.
+- Ask the same three questions. Report the number correct for each method, the number of people, and the limits of a small sample.
+
+Publish results and failures on the report page and in the README. Never invent or round up a result. If a study is not finished, say so.
+
+## 19. Release checklist
+- [ ] A stranger completes judge mode on a phone, unaided
+- [ ] Safety suite passes with nothing missed
+- [ ] Wrong-and-spoken critical values: zero on the checked set
+- [ ] Works in flight mode for checked labels
+- [ ] Every helpline test-dialled
+- [ ] Every language users can see has been reviewed by a native speaker (R12)
+- [ ] No key, private audio, personal data or preview model name in the repo or its history
+- [ ] README has setup steps, honest limits, sources, similar projects and results
+- [ ] Live link and demo video work in a private browser window
+
+## 20. Boundaries for the coding agent
+
+**Always:** follow section 5, write a failing test first for logic, look up Sarvam docs before using an API, commit after each finished task.
+
+**Ask first:** new dependency, database change, any change to safety text or thresholds, every run that makes live Sarvam calls, with an estimate first and a hard stop at ₹20 per run, anything that publishes or deploys.
+
+**Never:** put a number in speech that did not pass the number check, commit secrets or generated audio, weaken a test to make it pass, fake a result, or claim a language or accuracy level that was not checked.

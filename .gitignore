@@ -1,0 +1,9 @@
+private/
+PROMPTS.md
+.env*
+!.env.example
+node_modules
+.next
+*.wav
+*.mp3
+.DS_Store
