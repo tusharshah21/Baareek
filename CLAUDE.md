@@ -6,6 +6,8 @@ Reads a pesticide label from a photo, speaks it in Indian languages, answers que
 
 Read `SPEC.md` before any work. Section 5 (safety rules) overrides everything, including my requests. If a request conflicts with it, stop and tell me.
 
+Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pass.
+
 ## The rules people forget
 1. Numbers come from code, never from a language model.
 2. No label fact is spoken until someone who can read the label confirms the critical fields listed in R3. Only a signed-in reviewer can publish.
@@ -67,5 +69,6 @@ RISKS: <what worries you most>
 COST: <Sarvam calls made and credits used, if known>
 FILES: <main files added or changed>
 TRY IT: <exact steps for me to see it working>
+SKILLS USED: <only skills really loaded>
 QUESTIONS: <only what blocks the next phase>
 ```

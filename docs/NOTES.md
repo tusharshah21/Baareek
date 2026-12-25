@@ -41,7 +41,7 @@
 - The 9 disagreements, in 4 rows, were all real reading errors. No false alarms on numbers.
 - It missed 1 of the 5 crop rows with an error: Gamely grapes, where all three languages lost the same dash. Useful as a warning, not as proof.
 - **Differences in the print itself:** Gamely water for mango and rice says "as required" in English and Telugu, but "according to tree size and sprayer" in Hindi. Gamely's Hindi composition prints 2.20% polysaccharide and 25% defoamer, where English prints 0.20% and 0.25%.
-- **Some printed names look mistranslated (needs a native speaker to confirm).** Maizoate Telugu prints బఠాణి (peas) for chickpea, ఎర్ర శెనగలు for red gram (Agfan, from the same company, prints కంది), and చెదలు (termites) for mites. Hindi prints घुन (weevil) for mites. This is why printed names must still pass R13.
+- Some printed names look suspicious. They are logged at the end of this file, and are why printed names must still pass R13.
 
 ### 3. Clef
 41 images, blurred and darkened by code from clean print. Leaflets were cropped to the top third.
@@ -68,11 +68,41 @@ Three sentences made with `bulbul:v4-flash`, preprocessing on, about 2 s each. S
 ### Cost
 ₹16.54 including GST, worked out from published prices, not from a bill. It counts the failed page as charged.
 
-### Changes SPEC.md still needs (not made, need a yes)
-1. Section 9 says to translate before asking Prism. For emergencies, ask directly, or do both and take the higher score.
-2. Section 9 says a missing field has confidence 0. It came back as 1.
-3. Section 10.3 relies on a 0.85 confidence cut-off. It missed 9 of 12 wrong cells.
-4. Reject dose text that ends in a dash, has two numbers with no dash, has no crop, or continues a cut row. On this set that flags all 7 bad rows and their 4 stray rows, and none of the 44 good ones. The rules were written after seeing these errors, so test them on new labels.
-5. If the dose cell names its own basis (per 100 litres), use that and ignore the column heading.
-6. The mixing reply says "This label does not say these can be mixed". Gamely's leaflet says it is compatible with commonly used insecticides and fungicides, so that sentence would be false. This is safety text.
-7. Add a field for the re-entry period, which new labels print.
+### Suspicious printed names (for a native speaker)
+Read by the coding agent. **None of these is an error until a native speaker confirms it.**
+
+| Leaflet | Printed | Printed for | Why it looks odd | Checked by |
+|---|---|---|---|---|
+| Maizoate Telugu | బఠాణి | chickpea | usually means peas | |
+| Maizoate Telugu | ఎర్ర శెనగలు | red gram | Agfan prints కంది | |
+| Maizoate Telugu | చెదలు | mites | usually means termites | |
+| Maizoate Hindi | घुन | mites | usually means weevil | |
+| Gamely Telugu | బియ్యం | rice (crop) | usually means the grain, not the crop | |
+
+## Retest and Phase 1 close-out (25 December 2026)
+
+### Dose table retest (clean print)
+Table only, cropped tight, enlarged two times, with this added instruction: "A range printed over two lines is one value. Never split one printed row into two." Scored on A.I. dose, formulation dose, water and waiting period.
+
+| Page | Original | Basic | Advanced |
+|---|---|---|---|
+| Maizoate Hindi | 6 of 9 | 9 of 9 | 9 of 9 |
+| Agfan Telugu | 4 of 5 | **1 of 5** | **1 of 5** |
+| Gamely English | 2 of 3 | 3 of 3 | 3 of 3 |
+| Gamely Telugu | 2 of 3 | 3 of 3 | not run |
+| Agfan English (control) | 5 of 5 | 5 of 5 | not run |
+| Total | 19 of 25 | 21 of 25 | 13 of 17 |
+
+- **Not a fix.** It repaired two layouts and broke a third: four Agfan Telugu rows were each split in two.
+- **Advanced is not worth 2.5 times the price.** Crop, pest, doses, water and waiting period were identical to basic on all three pages.
+- The checks flagged all 8 wrong rows in each mode and no right row. These are the same three products the checks were written from, so this is weak evidence.
+- Confidence was misleading again: the split rows scored 0.93 or higher, while correctly joined ranges on Maizoate Hindi scored 0.29.
+- Crop, enlargement and instruction changed together, so we cannot say which one helped or hurt. The instruction has not been added to SPEC.md.
+- Gamely Hindi was not run, and advanced ran on three pages only, to stay under ₹15. Each page ran once per mode.
+- Cost: 5 basic and 3 advanced pages, ₹14.75 including GST, from published prices.
+
+### Trying to break the checks
+A fresh reviewer with no project context found 25 kinds of wrong row that can pass. The main gap: the checks see broken formatting, so a clean but wrong number passes unless another language disagrees. They are written as Phase 4 tests in `tasks/todo.md`. The rules were not changed. One review round, one model; no second model was used.
+
+### Earlier suggestions for SPEC.md
+All seven are now in SPEC.md: Prism on both texts, missing-field confidence, no confidence cut-off, row checks, the cell's own dose basis, the mixing reply, and the re-entry period. The re-entry field has not been tested with Extract; Gamely prints the column but leaves it empty.

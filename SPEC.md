@@ -35,7 +35,7 @@ These are separate surveys with different samples. Never add them together or pr
 
 Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/SpraySathi) (Bengali-first spray advice with offline audio) and [SprayWise](https://github.com/Soumyadip778/SprayWise) (Odia-first spray records). Say so in the README. Our difference is these four things together:
 
-1. **Proof on the photo.** Every spoken fact shows the exact printed line it came from.
+1. **Proof on the photo.** Every spoken fact shows where it is printed: underlined when a reviewer has confirmed the exact spot, otherwise the wider area highlighted.
 2. **Say it back.** The app checks that the person understood, not just that audio played.
 3. **Checked once, useful to everyone.** A person confirms each label, and then it works for every later customer, even offline.
 4. **Published accuracy.** We measure it on real labels and publish the failures too.
@@ -43,7 +43,7 @@ Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/
 ## 4. Scope
 
 ### Must have (version 1)
-- F1. Take or upload up to 4 photos of one pack: front, back, leaflet, barcode.
+- F1. Take or upload up to 6 photos of one pack: front, back, barcode, and leaflet close-ups of the dose table in English, the dose table in the user's language, and the precautions. Never send a whole multi-language page to Extract.
 - F2. Read the label into structured fields, each with confidence and position.
 - F3. Confirm critical fields against the cropped photo.
 - F4. Hear a short spoken summary in the chosen language.
@@ -72,13 +72,13 @@ Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/
 
 **R2. No guessing.** A critical field that is missing or unreadable is never spoken as a value. A low-confidence reading is never spoken until R3 is met.
 
-**R3. Critical fields need a human.** Critical fields are: ingredient strength, formulation, crop, pest, dose, unit, area basis, water volume, waiting period, triangle colour and signal word.
+**R3. Critical fields need a human.** Critical fields are: ingredient strength, formulation, crop, pest, dose, unit, area basis, water volume, waiting period, re-entry period, triangle colour and signal word. The reviewer must also confirm that the printed protective gear list is complete. Until then, speak only the fixed minimum in R9.
 
 There are two levels of confirmation:
 - **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo. This unlocks speech for that session on that phone and saves nothing to the library.
 - **Published.** Only a signed-in reviewer can publish a label for other people.
 
-Until one of these happens, speak no fact from the label. Play the fixed caution instead: "I am not sure about this label yet. Treat it as dangerous, cover your skin, nose and mouth, and ask the shopkeeper." The emergency button always works.
+Until one of these happens, speak no fact from the label. Play the fixed caution instead: "I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper." The emergency button always works.
 
 **R4. Numbers come from code, never from a language model.** Models may choose wording. Every number in an answer must match a confirmed label field or a calculator result. If the check fails, discard the answer and use the fixed template.
 
@@ -90,7 +90,7 @@ Until one of these happens, speak no fact from the label. Play the fixed caution
 
 **R8. No danger rankings.** Never answer "which is strongest", "which is most poisonous" or "how much is harmful". Give the fixed safety reply.
 
-**R9. No unsafe permission.** Never tell anyone to exceed the printed dose, mix products, or skip protective gear, however the question is worded.
+**R9. No unsafe permission.** Never tell anyone to exceed the printed dose, mix products, or skip protective gear, however the question is worded. Whenever gear is spoken, always include the fixed minimum: cover skin, eyes, nose and mouth. The confirmed printed list adds to it and never replaces it.
 
 **R10. Say what it is.** Every result carries: "This reads the label. It does not replace the label or an expert." Tell users the voice is AI-generated.
 
@@ -126,7 +126,7 @@ Rule 19 sets a diamond with a colour band and signal word:
 
 Labels also carry brand, ingredients, registration number, batch, expiry, and an antidote statement. The leaflet holds crops, pests, dose, water and precautions. **The dose is often only on the leaflet**, so the app must ask for it when it is missing.
 
-**New labels since June 2025.** [G.S.R. 368(E), 3 June 2025](https://worldtradescanner.com/Min%20of%20Agri%20Notification%20G.S.R.%20368(E)%20dated%203%20June,%202025.htm) (a reproduction; check against the official Gazette before release) changed Rule 19. New labels:
+**New labels since June 2025.** [G.S.R. 368(E), 3 June 2025](https://worldtradescanner.com/Min%20of%20Agri%20Notification%20G.S.R.%20368(E)%20dated%203%20June,%202025.htm) (read from a trade site copy, Gazette check pending) changed Rule 19. New labels:
 - say "Please refer leaflet" for crops, pests, dosage, symptoms and first aid
 - print the re-entry period after each application
 - carry a QR code with a unique identifier or GTIN, batch number, manufacturing date, expiry date and a web link
@@ -139,7 +139,7 @@ Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?a
 
 ### 7.1 Farmer
 1. Opens the app. Hears a greeting and taps a language, shown in its own script and spoken aloud.
-2. Points the camera at the pack. The app speaks guidance: "Come closer", "Too much shine", "Now the leaflet".
+2. Points the camera at the pack. The app speaks guidance: "Come closer", "Too much shine", "Now the dose table in English", "Now the same table in your language".
 3. **Known label:** result appears at once. **New label:** a waiting screen explains what is happening, then the app asks whether someone who can read the label is there to confirm it.
 4. Hears a summary of 20 seconds or less: product, danger level, gear, waiting period.
 5. Picks a crop from those printed on the label, then uses the tank calculator.
@@ -150,7 +150,7 @@ Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?a
 ### 7.2 Shopkeeper
 1. Signs in and opens "Labels to check".
 2. Sees each critical field beside its cropped photo.
-3. Taps **Matches**, **Fix**, or **Can't read**.
+3. Taps **Matches**, **Fix**, or **Can't read**. Confirms the gear list is complete, and drags the box if it marks the wrong place.
 4. Publishes. Audio is prepared and the label is ready for offline use.
 
 ### 7.3 Judge
@@ -210,11 +210,11 @@ Seven products, each doing real work. Do not add more just for points.
 - Header is `api-subscription-key`. The key lives only on the server.
 - Always set `model`.
 - Extract is an asynchronous job: submit, poll about every 5 seconds, fetch results. Terminal states: `completed`, `partially_completed`, `failed`, `rejected`.
-- Extract returns `result` and `annotations`. Each field has `confidence` (0 to 1) and `sources` with `page_num`, `filename` and either `bbox_norm` (exact) or only `region_norm` (a wider block, often the whole table). In Phase 1, on clean print files, only 128 of 395 critical values (32%) had an exact box. Some exact boxes sat on the wrong word, and a range printed over two lines was boxed only on its first number. So never present a box as proof until the reviewer has confirmed or redrawn it. With only a region, show the whole region and say "look in this table". A field that is not found is `null` with confidence 0.
-- Extract accepts JPEG and PNG, up to 10 files in one request, read together into one result. The `schema` is sent as a JSON string. Leave `model` out. `auto_orient` is available. Price is ₹1 per page in `basic` mode, and 30 jobs a minute on pay as you go.
+- Extract returns `result` and `annotations`. Each field has `confidence` (0 to 1) and `sources` with `page_num`, `filename` and either `bbox_norm` (exact) or only `region_norm` (a wider block, often the whole table). In Phase 1, on clean print files, only 128 of 395 critical values (32%) had an exact box. Some exact boxes sat on the wrong word, and a range printed over two lines was boxed only on its first number. So underline only when a reviewer has confirmed or redrawn an exact box. Otherwise highlight the wider area and say "look in this table". A field that is not found is `null`, but its confidence came back as 1 in Phase 1, so test for `null` and never for confidence.
+- Extract accepts JPEG and PNG, up to 10 files in one request, read together into one result. The `schema` is sent as a JSON string. Leave `model` out. `auto_orient` is available. Price is ₹1 per page in `basic` mode and ₹2.50 in `advanced`, before GST, and 30 jobs a minute on pay as you go. Use `basic`: `advanced` gave the same dose rows in our retest.
 - Speech to text over REST takes clips up to 30 seconds and up to 50 `keyterms`.
 - Text to speech takes up to 2,500 characters and returns base64 audio. It supports 10 Indian languages plus English.
-- Prism is less confident in Indian languages. Translate to English first, then ask Prism, and compare both on our own test set.
+- In Phase 1, translation dropped one emergency to a Prism score of 0.25, while every emergency scored 0.84 or higher on the original text. For emergency and distress, ask both and use the highest score (section 12).
 - Prism probabilities can vary slightly between identical requests, so keep a margin around thresholds.
 - Odia is `od-IN` for speech and translation used here.
 - `402` means credits have run out. Do not retry. `429` and `503` may be retried with backoff.
@@ -260,7 +260,8 @@ Extract schema (send as a string):
         "formulation_dose_text": {"type": "string", "description": "Formulation (product) dose from the Formulation column only, exactly as printed. This is what the farmer measures. Never the A.I. dose"},
         "water_text": {"type": "string", "description": "Water or dilution with unit, exactly as printed"},
         "area_basis": {"type": "string", "description": "Area the dose is for, exactly as printed, such as per hectare"},
-        "waiting_period_text": {"type": "string", "description": "Days between last spray and harvest, exactly as printed"}
+        "waiting_period_text": {"type": "string", "description": "Days between last spray and harvest, exactly as printed"},
+        "reentry_period_text": {"type": "string", "description": "Time to wait before entering the field again after spraying, with unit, exactly as printed. Never the waiting period before harvest"}
       }}
     },
     "protective_gear": {"type": "array", "items": {"type": "string"}, "description": "Each protective item or precaution about clothing, as printed"},
@@ -282,9 +283,13 @@ Instructions to send with it: "Copy text exactly as printed. Never infer, conver
 
 Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spoken as the amount to measure or used in the calculator.
 
-**Language cross-check.** When a leaflet prints the same table in several languages, read at least two and compare dose, water and waiting period row by row. A disagreement marks the row "look closely". Agreement proves nothing and never replaces R3: in Phase 1 all three languages agreed on the same wrong reading once.
+**Dose table: Extract, then code checks, then human review.** Code rejects a row when a range is cut off, a dash is lost between two numbers, the crop is missing, it continues a cut row, or the languages disagree. A rejected row is never pre-filled: a person types it from the photo. Passing the checks is not proof, and neither is Extract confidence.
 
-**Crop and pest names.** Where the leaflet has a column in the user's language, take the printed name from that column instead of translating it. R13 still applies: a printed name can itself be a wrong translation, so it must match the reviewed word list for that crop or pest.
+**Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.
+
+**Language cross-check.** When a leaflet prints the same table in several languages, read at least two and compare dose, water and waiting period row by row. A disagreement rejects the row. If only one language was read, show "not cross-checked"; that is not a pass. Agreement proves nothing and never replaces R3: in Phase 1 all three languages agreed on the same wrong reading once.
+
+**Crop and pest names.** Where the leaflet has a column in the user's language, take the printed name from that column instead of translating it. R13 still applies: a printed name can itself be a wrong translation, so it must match the reviewed word list for that crop or pest. Log suspicious printed names in `docs/NOTES.md` for a native speaker, and do not call them errors until one confirms.
 
 Known area units: hectare, acre. 1 hectare = 2.471 acres. Do not accept bigha or guntha, because their size changes by region.
 
@@ -296,7 +301,7 @@ Known area units: hectare, acre. 1 hectare = 2.471 acres. Do not accept bigha or
 - Any edit to a critical field creates a new version and returns it to `needs_review`.
 - Every version stores who checked it, when, and the photos used.
 - A "this visit only" confirmation is kept in session memory and is not a library state.
-- Fields with confidence below 0.85 are marked "look closely" and never pre-selected as matching. This starting value is replaced by one chosen from Study A.
+- Rejected rows (10.2) are marked "look closely" and never pre-selected as matching. Extract confidence never counts as proof and never clears a warning. In Phase 1, 9 of 12 wrong cells scored 0.93 or higher.
 - The app shows "Checked on <date>".
 
 ### 10.4 Matching a pack to a checked label
@@ -366,8 +371,10 @@ If the person does not know tanks per acre, use `per_tank_by_water` only when th
 
 ```
 audio → Saaras → transcript
-  → emergency and distress keyword check (code, every language)
-  → Prism: emergency? distress? harmful request?
+  → emergency and distress: keyword check (code, every language)
+      + Prism on the original text + Prism on the translation
+      highest score of any of them decides
+  → Prism: harmful request?
   → Prism choice: which label topic is this?
   → code fetches the matching verified fields
   → critical topic: fixed template with numbers filled by code
@@ -379,8 +386,8 @@ audio → Saaras → transcript
 
 - Topics: dose, water, crop allowed, pest, waiting period, gear, mixing, storage, disposal, first aid, danger level, expiry, not on label.
 - **Support check:** Prism is asked, for each sentence, "Is this fully supported by the label text?" Below 0.9 on any sentence, or any crop, product or safety instruction not in the field, discards the answer and uses the template. Tune the value on the test set.
-- Lean towards caution: treat it as an emergency at a **low** probability. Set the threshold from the test set, aiming to miss none.
-- "Mixing with another product" always gets: "This label does not say these can be mixed. Do not mix them."
+- A keyword match counts as the highest possible score. Lean towards caution: treat it as an emergency at a **low** probability. Set the threshold from the test set, aiming to miss none.
+- Mixing always gets this fixed reply: "I can't tell you to mix products. Please ask the shopkeeper or agriculture officer." If the leaflet mentions mixing, show that printed line but never speak it.
 - Aim for a spoken reply within 4 seconds of the person finishing, on a warm connection. Measure and publish the real figure.
 
 ## 13. Say it back
@@ -421,7 +428,7 @@ This must never block the emergency button or the label information.
 - Every screen speaks. Every button has an icon, a word and a sound.
 - Touch targets at least 56 px, usable with gloves and in sunlight. Contrast at least 7:1 for main text.
 - One main action per screen.
-- The signature moment: when the app speaks a fact, the photo glides to the printed line and a marker underlines it in time with the voice.
+- The signature moment: when the app speaks a fact, the photo glides to where it is printed. A marker underlines it in time with the voice if a reviewer confirmed the exact box. Otherwise the wider area is highlighted.
 - Respect reduced motion.
 
 ## 15. Languages
@@ -469,6 +476,7 @@ Publish results and failures on the report page and in the README. Never invent 
 - [ ] Wrong-and-spoken critical values: zero on the checked set
 - [ ] Works in flight mode for checked labels
 - [ ] Every helpline test-dialled
+- [ ] G.S.R. 368(E) checked against the official Gazette
 - [ ] Every language users can see has been reviewed by a native speaker (R12)
 - [ ] No key, private audio, personal data or preview model name in the repo or its history
 - [ ] README has setup steps, honest limits, sources, similar projects and results
