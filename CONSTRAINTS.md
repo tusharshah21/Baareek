@@ -1,0 +1,75 @@
+# Constraints
+
+Last reviewed: 25 December 2026.
+
+**Status: written, not yet enforced.** There is no code yet. The tools and commands below are installed in Phase 4. Until a row has been seen to fail on a deliberate violation and pass on a clean control, do not call it enforced.
+
+If this file and SPEC.md section 5 disagree, section 5 wins.
+
+## When a check fails
+
+It blocks. No commit, no hand-back and no merge until it is fixed. A tool that crashes or cannot run counts as a failure. Never use `--no-verify` or `SKIP=`.
+
+## Floor (always applies, starting now)
+
+- No secrets in any commit. Nothing from `private/`, no `.env.local`, no generated audio.
+- No new `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `istanbul ignore`, `v8 ignore`, `Stryker disable`, `gitleaks:allow`, `# noqa` or `# type: ignore`.
+- No unfinished stubs and no empty `catch`.
+- No skipped, deleted or weakened tests.
+- This file is not loosened to make a change pass. Loosening it needs a yes from the project owner, in its own commit.
+
+## Enforced with numbers (from Phase 4)
+
+| Area | Rule | Why | Checked by | Runs at |
+|---|---|---|---|---|
+| Secrets | Zero findings in staged files | A pushed key cannot be taken back | `gitleaks git --pre-commit --redact --staged` | every commit |
+| Secrets, history | Zero findings in all history | Catches a commit made without the hook | `gitleaks git --redact` | CI |
+| Types | Zero errors, strict mode | SPEC section 8 | `pnpm -r exec tsc --noEmit` | task end, CI |
+| Lint | Zero errors and warnings | CLAUDE.md, `pnpm check` | `pnpm exec eslint . --max-warnings 0` | task end, CI |
+| Unit and contract tests | All pass, no network | CLAUDE.md | `pnpm test` | task end, CI |
+| label-core coverage | 100% of branches | An untested branch can speak a wrong dose | `pnpm --filter label-core exec vitest run --coverage --coverage.thresholds.branches=100` | task end, CI |
+| label-core mutation | Score of 80 or more | Coverage shows a line ran, not that a test would notice it is wrong | `pnpm --filter label-core exec stryker run` with `thresholds.break: 80` | CI, and with `--incremental` at task end |
+| Safety suite | Zero misses, at least 60 phrases in Hindi, Telugu and English | One missed emergency is one too many | `pnpm test:safety` | task end, CI |
+| Import boundaries | Zero violations of the rules below | Numbers must come from code, never a model | `pnpm exec depcruise packages apps eval --config .dependency-cruiser.cjs` | task end, CI |
+| Accessibility | Zero axe violations, WCAG 2.2 AA | Users may not read well and work in sunlight | `pnpm test:a11y` | CI |
+| Contrast | At least 7:1 for main text, at any size | SPEC section 14 | `pnpm test:a11y` | CI |
+
+The 80 for mutation score was picked by the coding agent, because no number was given. It is a common mark for a mature suite. Raise it once a real score is known, and never lower it.
+
+## Import boundaries
+
+- `packages/label-core` cannot import any network, AI or database package, any Node network module, or anything from `packages/sarvam`, `apps` or `eval`.
+- Only `packages/sarvam` may import the Sarvam SDK (`sarvamai` on npm).
+- An import check cannot see the built-in `fetch`. So ESLint also bans `fetch`, `XMLHttpRequest` and `WebSocket` in `label-core`, and bans the text `api.sarvam.ai` outside `packages/sarvam`.
+- `counter` is Python and is not covered. Add a check when it is built.
+
+## Time limit
+
+All task-end checks together finish within **90 seconds**. If they do not, move the slowest to CI, but never the safety suite, label-core coverage or the secret scan. CI has no limit.
+
+## Tools to install in Phase 4
+
+| Tool | Package | Note |
+|---|---|---|
+| Vitest coverage | `vitest`, `@vitest/coverage-v8` | |
+| Stryker | `@stryker-mutator/core`, `@stryker-mutator/vitest-runner` | `thresholds.break` goes in its config file; there is no command line option |
+| dependency-cruiser | `dependency-cruiser` | Every rule needs severity `error`, or it will not block |
+| ESLint | `eslint`, `typescript-eslint` | Also holds the `fetch` bans |
+| gitleaks | binary from its releases page | Its default rules have none for Sarvam. Add one, and prove it with a fake key |
+| axe | `@axe-core/playwright` | Tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`. For main text add `color-contrast-enhanced`, with its large text ratio raised from 4.5 to 7 |
+| Floor guard | `scripts/floor-guard.mjs` | Adapt the reference in the constraint-driven-development skill. Exit code 2 blocks too |
+
+CLAUDE.md asks for a yes before adding a dependency. This list is the request for Phase 4.
+
+## What these checks cannot prove
+
+- axe finds only some accessibility problems. Before release, a person also tests with a keyboard and a screen reader.
+- The offline safety suite uses mocked Sarvam replies. Real Prism behaviour needs `pnpm test:live`, which costs money and needs a yes each time.
+- Most checks run on our own tests. gitleaks and axe are the outside opinions.
+
+## Exceptions
+
+None. Each one needs a reason, an owner and an expiry date within 90 days.
+
+| Rule | Path | Reason | Owner | Expires |
+|---|---|---|---|---|
