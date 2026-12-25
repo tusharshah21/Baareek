@@ -34,12 +34,16 @@ Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pas
 
 ## Commands
 Keep this list true as the project grows.
-- `pnpm dev`, `pnpm build`
+- `pnpm install`: also turns on the commit checks in `.githooks`
 - `pnpm test`: unit and contract tests, no network
 - `pnpm test:safety`: must pass before every commit that touches speech, questions or templates
-- `pnpm test:e2e`
-- `pnpm test:live`: real Sarvam calls. Give an estimate and ask first. Hard stop at ₹20 per run
-- `pnpm check`: types, lint and tests
+- `pnpm check`: types, lint, import boundaries, tests with coverage, safety suite and mutation scores
+- `pnpm mutation:dose`, `pnpm mutation:rest`: mutation scores on their own
+
+Not built yet:
+- `pnpm dev`, `pnpm build` (Phase 6)
+- `pnpm test:e2e`, `pnpm test:a11y` (Phase 6)
+- `pnpm test:live`: real Sarvam calls. Give an estimate and ask first. Hard stop at ₹20 per run (Phase 5)
 
 ## Working style
 - Use Addy Osmani's agent skills by name, such as `test-driven-development`. One task at a time, failing test first, one commit per task.

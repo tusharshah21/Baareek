@@ -6,7 +6,7 @@ The order, risks and what only you can do are in `tasks/plan.md`. Tick a task on
 
 You can see: `pnpm test` runs a made-up label from printed text to checked rows to a tank amount, with no screen and no network.
 
-- [ ] **4.1 Workspace and code gates** | needed to submit | SPEC 8, 17; CONSTRAINTS | after: your yes to the tool list
+- [x] **4.1 Workspace and code gates** | needed to submit | SPEC 8, 17; CONSTRAINTS | after: your yes to the tool list
   - Done when: pnpm workspace in strict TypeScript; types, lint, unit tests, coverage, both Stryker runs and import boundaries work from `pnpm check` and `pnpm test`; all task-end checks finish within 90 seconds.
   - Check: plant one violation per gate, see it fail, remove it, see it pass.
 - [ ] **4.2 Commit gates** | needed to submit | SPEC 20; CONSTRAINTS | after: 4.1

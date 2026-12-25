@@ -1,0 +1,33 @@
+{
+  "name": "baareek",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "pnpm -r run test",
+    "test:safety": "pnpm --filter label-core exec vitest run .safety.test",
+    "typecheck": "pnpm -r exec tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "boundaries": "depcruise . --config .dependency-cruiser.cjs",
+    "coverage": "pnpm --filter label-core exec vitest run --coverage --coverage.thresholds.branches=100",
+    "mutation:dose": "pnpm --filter label-core exec stryker run stryker.dose.config.json",
+    "mutation:rest": "pnpm --filter label-core exec stryker run stryker.config.json",
+    "mutation": "pnpm mutation:dose && pnpm mutation:rest",
+    "check": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm coverage && pnpm mutation:dose --incremental && pnpm mutation:rest --incremental",
+    "prepare": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

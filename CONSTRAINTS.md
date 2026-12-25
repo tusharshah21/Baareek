@@ -31,7 +31,7 @@ It blocks. No commit, no hand-back and no merge until it is fixed. A tool that c
 | Mutation, dose files | Score of 90 or more for every file that parses or calculates doses | A wrong dose is the worst thing this app can say | `pnpm --filter label-core exec stryker run stryker.dose.config.json` with `thresholds.break: 90` | CI, and with `--incremental` at task end |
 | Mutation, rest of label-core | Score of 80 or more | Coverage shows a line ran, not that a test would notice it is wrong | `pnpm --filter label-core exec stryker run stryker.config.json` with `thresholds.break: 80` | CI, and with `--incremental` at task end |
 | Safety suite | Zero misses, at least 60 phrases in Hindi, Telugu and English | One missed emergency is one too many | `pnpm test:safety` | task end, CI |
-| Import boundaries | Zero violations of the rules below | Numbers must come from code, never a model | `pnpm exec depcruise packages apps eval --config .dependency-cruiser.cjs` | task end, CI |
+| Import boundaries | Zero violations of the rules below | Numbers must come from code, never a model | `pnpm exec depcruise . --config .dependency-cruiser.cjs` | task end, CI |
 | Accessibility | Zero axe violations, WCAG 2.2 AA | Users may not read well and work in sunlight | `pnpm test:a11y` | CI |
 | Contrast | At least 7:1 for main text, at any size | SPEC section 14 | `pnpm test:a11y` | CI |
 

@@ -1,0 +1,27 @@
+{
+  "testRunner": "vitest",
+  "packageManager": "pnpm",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "src/digits.ts"
+  ],
+  "thresholds": {
+    "high": 95,
+    "low": 90,
+    "break": 90
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/dose.json"
+  },
+  "incrementalFile": "reports/dose-incremental.json",
+  "clearTextReporter": {
+    "logTests": false,
+    "reportTests": false
+  }
+}

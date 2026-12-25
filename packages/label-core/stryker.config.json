@@ -1,0 +1,28 @@
+{
+  "testRunner": "vitest",
+  "packageManager": "pnpm",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "src/**/*.ts",
+    "!src/digits.ts"
+  ],
+  "thresholds": {
+    "high": 95,
+    "low": 80,
+    "break": 80
+  },
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/rest.json"
+  },
+  "incrementalFile": "reports/rest-incremental.json",
+  "clearTextReporter": {
+    "logTests": false,
+    "reportTests": false
+  }
+}
