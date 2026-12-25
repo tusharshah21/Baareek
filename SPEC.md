@@ -75,8 +75,8 @@ Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/
 **R3. Critical fields need a human.** Critical fields are: ingredient strength, formulation, crop, pest, dose, unit, area basis, water volume, waiting period, re-entry period, triangle colour and signal word. The reviewer must also confirm that the printed protective gear list is complete. Until then, speak only the fixed minimum in R9.
 
 There are two levels of confirmation:
-- **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo. This unlocks speech for that session on that phone and saves nothing to the library.
-- **Published.** Only a signed-in reviewer can publish a label for other people.
+- **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo, and types the dose values for the one crop row they need (blind entry, 10.2). This unlocks speech for that session on that phone and saves nothing to the library.
+- **Published.** Only a signed-in reviewer can publish a label for other people, after blind entry of every row.
 
 Until one of these happens, speak no fact from the label. Play the fixed caution instead: "I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper." The emergency button always works.
 
@@ -140,7 +140,7 @@ Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?a
 ### 7.1 Farmer
 1. Opens the app. Hears a greeting and taps a language, shown in its own script and spoken aloud.
 2. Points the camera at the pack. The app speaks guidance: "Come closer", "Too much shine", "Now the dose table in English", "Now the same table in your language".
-3. **Known label:** result appears at once. **New label:** a waiting screen explains what is happening, then the app asks whether someone who can read the label is there to confirm it.
+3. **Known label:** result appears at once. **New label:** a waiting screen explains what is happening, then the app asks whether someone who can read the label is there to confirm it. That person types the dose values for the crop row they need.
 4. Hears a summary of 20 seconds or less: product, danger level, gear, waiting period.
 5. Picks a crop from those printed on the label, then uses the tank calculator.
 6. Holds the microphone and asks a question. Hears the answer and sees the printed line.
@@ -149,7 +149,7 @@ Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?a
 
 ### 7.2 Shopkeeper
 1. Signs in and opens "Labels to check".
-2. Sees each critical field beside its cropped photo, with each dose check marked passed, failed or not checked.
+2. For each row, types the formulation dose, unit, area or volume basis, water and waiting period from the photo, before the AI reading is shown. Any difference goes back to the photo. Then sees each critical field beside its cropped photo, with each dose check marked passed, failed or not checked.
 3. Taps **Matches**, **Fix**, or **Can't read**. Confirms the gear list is complete, and drags the box if it marks the wrong place.
 4. Publishes. Audio is prepared and the label is ready for offline use.
 
@@ -294,6 +294,13 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - Show "not checked" when the A.I. dose, formulation dose, strength or a unit is missing or only partly read, when the basis cannot be matched, or when it is unclear which ingredient, salt or acid the numbers refer to. Never guess a unit to make the numbers fit.
 - Run it again whenever a person changes the strength, a dose or a unit.
 - It cannot see an error that changes both doses together, a wrong crop, or a wrong area basis.
+
+**Blind entry.** The person types the formulation dose, unit, area or volume basis, water and waiting period from the photo before seeing the AI reading, the checks or their reasons. Code compares the two.
+- To publish, this covers every row. For "this visit only", it covers the one crop row the person needs.
+- The same value written differently is a match: "10-15" and "10 to 15", "1 L" and "1000 ml".
+- Any difference, or no usable AI reading to compare with, sends the person back to the photo to type that value again. The message names the field, never the AI value.
+- Code never picks a side. The value stands only when the second typing agrees with the AI reading or with the person's own first typing. Otherwise it goes back to the photo again.
+- If no number is printed for water or waiting period, the person says so. That is an answer to compare, not a blank.
 
 **Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.
 

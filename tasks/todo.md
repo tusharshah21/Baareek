@@ -27,6 +27,9 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 - [ ] **4.7 Fixed text, word lists and number check** | needed to submit | SPEC 5 (R4, R6 to R10, R12, R13), 12 | after: 4.6
   - Done when: emergency, distress, mixing, ranking, gear and caution text exist in Hindi, Telugu and English; unreviewed languages stay hidden; a number that matches no confirmed field is refused; an unknown crop or pest is said as printed.
   - Check: `pnpm test:safety`, mutation score of 90 or more for the number check. You read the wording.
+- [ ] **4.8 Blind entry comparison** | needed to submit | SPEC 5 (R3), 7.2, 10.2 | after: 4.4
+  - Done when: typed dose, unit, basis, water and waiting period are compared with the reading; the same value written differently matches; any difference or missing reading goes back to the photo and names only the field; code never picks a side; publishing needs every row, a visit needs one.
+  - Check: `pnpm test`, mutation score of 90 or more; `pnpm test:safety` shows nothing publishes without it.
 
 ### Tests for task 4.4
 
@@ -119,7 +122,7 @@ You can see: you photograph a pack, correct what is wrong, confirm it, and publi
   - Done when: fields arrive with position; units printed only in the heading are read or left for the reviewer, never guessed; text in a photo never changes the app; upload size, rate and daily spend are limited.
   - Check: `pnpm test:e2e` with mocks, including a photo that carries an instruction; then one approved live run.
 - [ ] **6.4 Confirm and publish** | needed to submit | SPEC 4 (F3, F9), 5 (R3), 7.2, 10.3 | after: 6.1, 6.3
-  - Done when: each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; visit-only confirmation saves nothing.
+  - Done when: dose values are typed before the reading is shown (4.8); each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; visit-only confirmation saves nothing.
   - Check: `pnpm test:e2e` for the shopkeeper journey; `pnpm test:safety`.
 - [ ] **6.5 Find a label already checked** | makes it stronger | SPEC 4 (F9), 10.4 | after: 6.4
   - Done when: a barcode or a full match on brand, ingredient, strength and formulation finds it, and a person confirms; anything less is a new label.
@@ -235,7 +238,6 @@ You can see: the release checklist is fully ticked.
 
 ## Later
 
-- Ask the reviewer to type dose, unit, basis and waiting period before seeing the reading, because people tend to accept pre-filled values.
 - Test the checks on new products and real phone photos before trusting them.
 - Test crop, enlargement and instruction one at a time.
 - Compare each row's A.I. to formulation ratio with the rest of its table, to catch a misread inside the 15%.

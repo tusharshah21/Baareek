@@ -12,7 +12,7 @@ Submissions close at the end of 29 December 2026. Phase 7 must end in something 
 ## Order
 
 ```
-4.1 gates > 4.3 values > 4.4 row checks > 4.6 speech gate > 4.7 fixed text
+4.1 gates > 4.3 values > 4.4 row checks > 4.8 blind entry > 4.6 speech gate > 4.7 fixed text
                        > 4.5 calculator
 5.1 Extract > 6.2 photos > 6.3 read > 6.4 confirm and publish > 7.1 hear > 7.2 calculate
 6.1 database > 6.4                                            7.3 emergency > 7.4 judge mode > 7.5 submit
@@ -27,6 +27,7 @@ If time runs short after Phase 7, do Phase 8 first, because asking a question al
 
 ## Decisions
 
+- The person types dose values before seeing the reading (blind entry), because people tend to accept pre-filled values.
 - Dose rules live only in `label-core`, so one set of tests covers the app, the offline pack and the study.
 - The four adapters that only Phases 8 and 9 use wait until then (5.3).
 - Judge mode uses a real label checked through the normal review screen, not a special case.
@@ -73,7 +74,7 @@ If time runs short after Phase 7, do Phase 8 first, because asking a question al
 |---|---|
 | F1 photos | 6.2 |
 | F2 read into fields | 5.1, 6.3 |
-| F3 confirm critical fields | 6.4 |
+| F3 confirm critical fields | 4.8, 6.4 |
 | F4 spoken summary | 7.1 |
 | F5 ask a question | 8.2 |
 | F6 say it back | 9.1 |
@@ -87,7 +88,7 @@ If time runs short after Phase 7, do Phase 8 first, because asking a question al
 | S2 more languages | 15.1 |
 | R1 label only | 4.6, 7.1, 8.2 |
 | R2 no guessing | 4.3, 4.6, 13.1 |
-| R3 critical fields need a human | 4.6, 6.4, 13.1 |
+| R3 critical fields need a human | 4.6, 4.8, 6.4, 13.1 |
 | R4 numbers from code | 4.7, 8.2, 13.1 |
 | R5 batch and expiry never reused | 4.6, 7.1 |
 | R6 emergency fixed text | 4.7, 7.3, 8.1 |
