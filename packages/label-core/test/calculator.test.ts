@@ -211,3 +211,11 @@ it('never passes the printed maximum per area or per litre of water, and never f
   }
   expect(answers).toBeGreaterThan(100);
 });
+
+it('granules in kg with no water never give an amount for a tank', () => {
+  const granules = parseDose('18.75-25.00', { unit: 'kg', basis: 'per hectare' }).value;
+  expect(granules).toMatchObject({ min: 18750, max: 25000, unit: 'g' });
+  for (const litres of TANK_CHOICES) {
+    for (const perAcre of [null, 10, 13.5]) expect(calculateTank(granules, water('-'), { litres, perAcre })).toEqual({ amount: null, why: 'missing value' });
+  }
+});
