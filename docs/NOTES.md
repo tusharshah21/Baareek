@@ -204,4 +204,42 @@ Real photos: 0, not tested. These are clean crops from three manufacturer PDFs, 
 ### Declared strength only (26 December 2026)
 - Extract is now asked for the strength printed beside the product name, and for active ingredients only. The new wording has not been tried on a live call yet.
 - Code does not rely on that. A strength or name that says "technical" cannot be confirmed as matching, a typed strength goes through the strength check, and only a person can say that something listed is not an active ingredient.
-- Known gap: the check allows 15%, so if someone types Gamely's 5.43% without the word "technical", it still passes against doses that work out to 5%.
+- The gap where someone types Gamely's 5.43% without the word "technical" was closed the same day (see below).
+
+## Wrong printed area and typed values (26 December 2026)
+The rules are in SPEC 10.2. The Rodazim leaflet (carbendazim 50% WP) prints "Dosage/HA" over every row, but some rows are for a tree or a kilo of seed. They passed every check before this.
+
+### The water limit (proposed, not approved)
+Lowest water in the 126 saved rows with a number: 300 litres per hectare. Lowest on the six new leaflets: 250. The misprinted rows say 0, 1 and 2.
+
+| Limit, litres per hectare | Saved rows blocked, of 163 | Rows blocked on the new leaflets for too little water, if read perfectly |
+|---|---|---|
+| 20, 50, 100 or 200 | 0 | 3: Rodazim rose and tapioca, Pixma groundnut (Tikka) |
+| 400 | 12 good rows | not worked out |
+
+- 50 is proposed. An older test expects water 500 read as 50 to be "not rejected, and never called proven". A limit above 50 would catch that misread too, but would change that test.
+- A limit also blocks drone and very low volume spraying. The app is for backpack sprayers.
+- Another five rows are blocked because the water names a tree or vine: Rodazim apple, ber and walnut, Milor black pepper, and Defung citrus.
+
+### Effect of checking the typed dose
+Worked out offline: a careful person types the printed dose and declared strength on each saved reading. No calls were made.
+
+| Saved results | Rows | Stand | Blocked, does not fit | Blocked, needs a second person |
+|---|---|---|---|---|
+| Phase 1 | 55 | 6 | 4 | 45 |
+| Retest | 50 | 6 | 8 | 36 |
+| Live batch | 58 | 42 | 6 | 10 |
+
+- The high numbers in the first two come from readings without column headings, so no dose had a unit to compare or check with.
+- In the live batch, 13 of the 16 are broken readings (7 Agfan Telugu, 6 Maizoate Hindi). The other 3 are Gamely grapes in each language, a right row that "ml/%" leaves without a unit.
+- No saved row ended as "the person corrected the AI".
+
+### Known gaps
+- If the A.I. dose is misread, a correctly typed dose can fail the check, and the row is blocked.
+- If the water cell is blank and the person says nothing is printed, the water limit has nothing to check.
+- Two ingredients with one combined A.I. dose stay "not checked". Adding the strengths up is not safe: for 8% + 64% and a dose of 1500, a wrong A.I. reading of 960 (one ingredient only) is off by 12.5% and would pass.
+- Milor's Hindi column calls 64.00% technical, and 64% is also the declared strength. The right strength is therefore refused on that column. The English column is not affected.
+- Waiting periods printed in weeks are refused, so no row on the Milor leaflet can pass.
+
+### Test leaflets
+Twelve new crops from six Albaugh leaflets, plus Gamely English and Maizoate Hindi: "clean print, one manufacturer, edge cases seen while writing rules". The last two come from the earlier leaflets. They do not count as unseen data in the accuracy study. The right answers were typed by the coding agent from the images before any live call. The live batch has not been run.

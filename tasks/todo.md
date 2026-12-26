@@ -104,6 +104,9 @@ You can see: one real label is read and one sentence is spoken from a single com
 - [ ] **5.2 Clef and Bulbul** | needed to submit | SPEC 9 | after: 5.1
   - Done when: Clef returns readable or not, and which side; Bulbul returns audio that is stored privately; both have mocks.
   - Check: contract tests; a person listens to one clip per language.
+- [ ] **5.4 Wrong printed area and typed values** | needed to submit | SPEC 10.2 | after: 5.1
+  - Done when: a row with a wrong printed area is blocked; the strength check runs on typed values; the water limit is approved by the owner; the 14-crop batch has been run and compared with the answers written before it.
+  - Check: `pnpm check`, `pnpm mutation`; then one approved live run with its own ₹20 limit.
 - [ ] **5.3 Saaras, Prism, Translate and Sarvam 105B** | makes it stronger | SPEC 9 | after: 5.1
   - Done when: four adapters with mocks; Prism takes the original text and the translation.
   - Check: contract tests; then one approved live run. Build this just before Phase 8.
@@ -244,3 +247,5 @@ You can see: the release checklist is fully ticked.
 - Compare each row's A.I. to formulation ratio with the rest of its table, to catch a misread inside the 15%.
 - Treat small printed doses as rounded, so 1.5 g printed as "2" does not fail.
 - Allow more room on the low side for dense liquids with a w/w strength.
+- Read waiting periods in weeks, after the owner decides how to say them.
+- Let a second person settle a row that one person corrected and no check could settle.

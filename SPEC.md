@@ -305,7 +305,14 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - Run it again whenever a person changes the strength, a dose or a unit. A typed strength that fails rejects the row, and a rejected row stays rejected.
 - If the ingredient name or strength says "technical", in English, Hindi or Telugu, a person cannot confirm it as matching. They type the strength printed beside the product name. The technical amount is not shown as a suggestion.
 - Code never removes an ingredient from the list. If one looks like a filler, only a person can say it is not an active ingredient.
-- It cannot see an error that changes both doses together, a wrong crop, or a wrong area basis.
+- If a typed strength equals an amount that the reading marked as technical, it is refused, even without the word "technical". The person is asked again for the strength beside the product name.
+- Run it on the typed values too: the typed formulation dose, the A.I. dose and the strengths the person settled.
+  - It fails: ask for the strength and the dose once more. If they still do not fit, block the row. Typing the same values twice never clears a failed check.
+  - The typed dose differs from the reading and the check cannot run: block the row. It needs a second person.
+  - The typed dose differs from the reading and the check passes: the typed dose stands, and the record says that the person corrected the AI.
+  - Never show which value was expected.
+- When a person says an ingredient is not active, the record says so.
+- It cannot see an error that changes both doses together, or a wrong crop.
 
 **Blind entry.** The person types the formulation dose, unit, area or volume basis, water and waiting period from the photo before seeing the AI reading, the checks or their reasons. Code compares the two.
 - To publish, this covers every row. For "this visit only", it covers the one crop row the person needs.
@@ -315,6 +322,12 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - If no number is printed for water or waiting period, the person says so. That is an answer to compare, not a blank.
 
 **Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.
+
+**A printed area can be wrong.** Some leaflets print "per hectare" over rows that are for one tree or for a kilo of seed. Blind entry cannot catch this, because the person reads the same wrong heading. Block a row whose dose is per area when either is true:
+- its water, A.I. or formulation cell has a number and names a tree, vine, plant or seed, in English, Hindi or Telugu
+- its water is under 50 litres per hectare (about 20 litres per acre), counting the lower end of a range, or is 0. **This limit is proposed, and the project owner has not approved it yet.**
+
+Check the reading and the typed values. A blocked row can never be confirmed, published or spoken, whatever is typed. The person hears the fixed caution from R3. The reason shown never contains a value from the label, and code never converts or guesses the right basis.
 
 **Language cross-check.** When a leaflet prints the same table in several languages, read at least two and compare crop, pest, both doses, water, waiting period and re-entry period row by row. With the same number of rows, compare by position, or with the one row where every name and value agrees. Otherwise compare only when there is a single possible partner. A different number of rows is shown for the whole table. A disagreement rejects the row. If only one language was read, show "not cross-checked"; that is not a pass. Agreement proves nothing and never replaces R3: in Phase 1 all three languages agreed on the same wrong reading once.
 
