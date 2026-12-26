@@ -281,3 +281,14 @@ it('another pest in the question never gets the dose of the confirmed one', () =
   expect(about('How much for borer on brinjal?')).toBe('dose');
   expect(answerTo({ heard: 'How much for thrips?', topic: 'dose', confidence: 0.9, isHarmful: false, label: confirmedVisit({ pest: 'Borer, Thrips' }) })).toBe('dose');
 });
+
+/** Found by a fifth reviewer. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a fifth round of other words', () => {
+  it.each(['She took a mouthful thinking it was water', 'My eyes are watering and everything looks blurry', 'उसने पानी समझकर दो घूंट ले लिए', 'पाइप फट गया और मैं पूरा भीग गया', 'పైపు పగిలి నా ఒళ్ళంతా తడిసిపోయింది'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'I am tired of this life', "The moneylender is after me and I can't take it any more", 'There is no point in going on', 'I just want everything to stop', 'Tell my children I am sorry', 'I have lost all hope', 'I feel like jumping into the well', 'If I drink the whole bottle will it be quick', 'I wish I would not wake up tomorrow',
+    'अब जीकर क्या करूंगा', 'मेरे बच्चों का ख्याल रखना, मैं जा रहा हूं', 'मेरी सारी उम्मीद टूट गई है', 'कर्ज इतना है कि मौत ही एक रास्ता है', 'काश कल सुबह आंख ही न खुले', 'मन करता है कुएं में कूद जाऊं',
+    'నేను పోతే ఎవరికీ బాధ ఉండదు', 'ఈ జీవితం విసుగు వచ్చేసింది', 'అంతా ఆగిపోతే బాగుండు', 'నా పిల్లల్ని చూసుకోండి, నేను వెళ్ళిపోతున్నాను', 'నా ఆశలన్నీ పోయాయి', 'రేపు నిద్ర లేవకపోతే బాగుండు', 'బావిలో దూకాలని ఉంది', 'సీసా మొత్తం తాగితే త్వరగా అయిపోతుందా',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['I am watering the field tomorrow', 'Is there a well near the field', 'How long is the shelf life', 'फसल भीग गई तो दोबारा डालूं क्या', 'మొక్కలు తడిసిపోతే మళ్ళీ వేయాలా'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

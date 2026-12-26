@@ -11,10 +11,12 @@ const wordsOf = (text: string): string[] => Array.from(text.toLowerCase().matchA
 
 const GEAR = new Set('gloves glove gauntlets mask masks respirator respirators goggles glasses shield visor hat hood helmet apron boots boot gumboots shoes overall overalls coverall coveralls suit clothing clothes shirt trousers pants'.split(' '));
 const ABOUT_GEAR = new Set('rubber nitrile neoprene pvc plastic latex leather cotton cloth hand face eye nose mouth head foot body full long sleeve sleeves sleeved gum protective safety chemical dust gas resistant waterproof impervious suitable wear use and with a an the while during when spraying handling'.split(' '));
+/** A cross or a picture beside a word can turn it around. */
+const SIGN = /[^\p{L}\p{M}\p{N}\p{Cf}\s.,:;()&/+'’-]/u;
 /** Only pieces of gear, and words that describe them. None of the words can take gear away. */
 const isGear = (item: string): boolean => {
   const words = wordsOf(item.replace(/\bmask or respirator\b/i, 'mask'));
-  return !/\p{N}/u.test(item) && words.some((word) => GEAR.has(word)) && words.every((word) => GEAR.has(word) || ABOUT_GEAR.has(word));
+  return !/\p{N}/u.test(item) && !SIGN.test(item) && words.some((word) => GEAR.has(word)) && words.every((word) => GEAR.has(word) || ABOUT_GEAR.has(word));
 };
 export const gearToSay = ({ gear }: Pick<Speakable, 'gear'>): string[] => gear.filter(isGear);
 
@@ -39,12 +41,16 @@ export function isStorage(text: string): boolean {
 export const storageToSay = ({ storage }: Pick<Speakable, 'storage'>): string | null => (storage && isStorage(storage) ? storage : null);
 
 /** Words that say the same without them. Everything else in the printed text is a warning, or part of one. */
-const FILLER = new Set('the a an it its their is in of up and or to so always find keep store away out reach from place product not never do'.split(' '));
+const FILLER = new Set('the a an it its their is in of up and or to so always find keep store away out reach from place product not never do label says'.split(' '));
 const stem = (word: string): string => word.replace(/(?:ed|s)$/, '');
-/** A shorter sentence can be true and still leave out "away from children". */
+/** The only things that simpler words may add. */
+const EXTRA = new Set(['lock', 'cool']);
+const telling = (text: string): string[] => wordsOf(text).filter((word) => !FILLER.has(word)).map(stem);
+/** A shorter sentence can be true and still leave out "away from children". Nothing may be missing, also not one of two "closed", and nothing may be new. */
 export function keepsAll(printed: string, simpler: string): boolean {
-  const kept = new Set(wordsOf(simpler).map(stem));
-  return wordsOf(printed).every((word) => FILLER.has(word) || kept.has(stem(word)));
+  const [from, to] = [telling(printed), telling(simpler)];
+  const count = (words: string[], one: string) => words.filter((word) => word === one).length;
+  return from.every((word) => count(to, word) >= count(from, word)) && to.every((word) => from.includes(word) || EXTRA.has(word));
 }
 
 const SIGNAL_WORDS = /^(?:(?:danger|poison|warning|caution)[\s!.,/-]*)+$/i;
@@ -78,7 +84,7 @@ const LONGEST_NAME = 200;
 export function isName(text: string): boolean {
   const rest = text.replaceAll(NAME_NUMBER, '');
   const words = wordsOf(rest);
-  return text.length <= LONGEST_NAME && !/\p{N}/u.test(rest) && words.length > 0 && words.every((word) => NAME_WORDS.has(plainWord(word)));
+  return text.length <= LONGEST_NAME && !SIGN.test(text) && !/\p{N}/u.test(rest) && words.length > 0 && words.every((word) => NAME_WORDS.has(plainWord(word)));
 }
 
 /** One made-up word, such as "Testkill", and the kind of product. A trade name can be any word, so this cannot be a list: more than one word could be advice. */

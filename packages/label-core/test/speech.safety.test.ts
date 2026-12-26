@@ -530,3 +530,15 @@ describe('simpler words that leave something out', () => {
   it.each(['Thrips 300-500 Leaf curl', 'Borer 1000 leaf folder', 'Borer 5 leaf folder', '300 spotted mite'])('no amount before a leaf or a spot: %s', (pest) => { expect(say('dose', confirmed({ pest }))).toBe(FIXED_TEXT.cropNotConfirmed.en); });
   it('28 spotted beetle is a name', () => { expect(say('dose', confirmed({ pest: '28-spotted beetle' }))).toContain('28-spotted beetle: 200 to 300 ml'); });
 });
+
+/** Found by a fifth reviewer. */
+describe('small gaps in the lists', () => {
+  const simple = (storage_disposal: string, text: string) => say('storage', confirmed({}, { storage_disposal }), EN, { text, support: 1 });
+  it.each([
+    ['Keep the container closed. Store in a cool, closed place.', 'Keep the container in a cool, closed place.'],
+    ['Keep away from children. Keep in the original container.', 'Keep away from children. Keep in the original container. Bury the container.'],
+    ['Keep away from food.', 'Keep away from food and sunlight.'],
+  ])('simpler words cannot merge two warnings or add an order: %s', (label, text) => { expect(simple(label, text)).toBe(`The label says: ${label}`); });
+  it.each(['Gloves ✗', 'Gloves ❌', 'Gloves 🚫'])('a crossed-out piece of gear is not read out: %s', (item) => { expect(say('gear', confirmed({}, { protective_gear: [item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} ${FIXED_TEXT.gearNotFound.en}`); });
+  it('a crossed-out pest gets no dose', () => { expect(say('dose', confirmed({ pest: 'Borer ✗' }))).toBe(FIXED_TEXT.cropNotConfirmed.en); });
+});

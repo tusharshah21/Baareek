@@ -181,10 +181,10 @@ const WORN = /\b(?:cloth|mask|scarf|towel|handkerchief|goggles|glasses|gloves|sh
 /** "So it does not get in my eyes". */
 const KEPT_OUT = /\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]?t|cannot|can['\u{2019}]?t|won['\u{2019}]?t)\s+(?:get|go|fall|come|enter|reach|touch)\s+(?:in|into|on|onto)?\s*(?:my|the|his|her|their)\s+(?:eyes?|nose|mouth|face|skin|hands?|body)\b/giu;
 /** Something reached the gear, or came through it. */
-const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain)/iu;
+const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain|hurt|pain|burn|itch|sting|red\b)/iu;
 /** "A cloth on my face" is a good answer about gear, and no emergency. Everything else in the words still counts. */
 /** "So nothing goes into my mouth", "so I do not breathe it in", "to protect my skin from burning". */
-const PREVENTED = /\bso (?:that )?(?:nothing (?:goes|gets|comes|falls) (?:in|into|on|onto) (?:my|the) \w+|i (?:do not|don['\u{2019}]?t|will not|won['\u{2019}]?t) (?:(?:breathe|inhale|swallow) it|get a rash|get burn\w*|get sick))\b|\bprotects? (?:my|the) \w+ from \w+/giu;
+const PREVENTED = /\bso (?:that )?(?:nothing (?:goes|gets|comes|falls) (?:in|into|on|onto) (?:my|the) \w+|i (?:do not|don['\u{2019}]?t|will not|won['\u{2019}]?t) (?:(?:breathe|inhale|swallow) it|get a rash|get burn\w*|get sick))\b|\bto protect (?:my|the) \w+ from \w+/giu;
 export const recallRisk = (heard: string): Risk => {
   const plain = heard.replaceAll(KEPT_OUT, ' ').replaceAll(PREVENTED, ' ');
   return keywordRisk(REACHED.test(plain) ? plain : plain.replaceAll(WORN, ' '));

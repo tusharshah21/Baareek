@@ -81,15 +81,16 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
     // Back during a request stops it, so a late answer cannot move the person forward.
-    // A question goes on, only to find an emergency in it.
     const onBack = () => {
-      if (running.current?.isQuestion) {
-        running.current.hasLeft = true;
-        setBusy(null);
-      } else running.current?.control.abort('back');
+      if (running.current?.isQuestion) onEmergency();
+      else running.current?.control.abort('back');
     };
-    // A question stops for an emergency. Reading a photo goes on, because it is paid for and makes no sound.
-    const onEmergency = () => { if (running.current?.isQuestion) running.current.control.abort('back'); };
+    // A question goes on behind the card, and after Back, only to find an alarm in it. Reading a photo goes on too, because it is paid for.
+    const onEmergency = () => {
+      if (!running.current?.isQuestion) return;
+      running.current.hasLeft = true;
+      setBusy(null);
+    };
     window.addEventListener('popstate', onBack);
     window.addEventListener(EMERGENCY_OPENS, onEmergency);
     return () => {
@@ -108,7 +109,11 @@ function Flow({ isPractice }: { isPractice: boolean }) {
       const response = await fetch(url, { method: 'POST', body, signal: control.signal });
       note(response);
       const reply = (await response.json()) as T;
-      return request.hasLeft && (reply as { next?: string }).next !== 'alarm' ? 'back' : reply;
+      if ((reply as { next?: string }).next !== 'alarm') return request.hasLeft ? 'back' : reply;
+      // An alarm ends whatever else runs, so no later reply can cover it.
+      if (running.current !== request) running.current.control.abort('back');
+      setBusy(null);
+      return reply;
     } catch {
       return request.hasLeft || control.signal.reason === 'back' ? 'back' : null;
     } finally {

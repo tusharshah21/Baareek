@@ -214,3 +214,44 @@ test('going back while the question is checked does not lose an emergency, and d
   release({ next: 'alarm', alarm: 'emergency' });
   await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
 });
+
+test('an emergency that comes after going back ends whatever runs then, and stays', async ({ page }) => {
+  await toAsk(page);
+  const releases: ((next: object) => void)[] = [];
+  await page.route('**/api/ask', async (route) => {
+    const next = await new Promise<object>((resolve) => { releases.push(resolve); });
+    await route.fulfill({ json: next }).catch(() => undefined);
+  });
+  const askAloud = async () => {
+    const asked = page.waitForRequest('**/api/ask');
+    await speak(page);
+    await asked;
+  };
+  await askAloud();
+  await page.evaluate(() => { window.history.back(); });
+  await press(page, 'Ask a question');
+  await askAloud();
+  await expect.poll(() => releases.length).toBe(2);
+  releases[0]?.({ next: 'alarm', alarm: 'emergency' });
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+  releases[1]?.({ next: 'answer', heard: 'x', say: 'dose', text: 'late answer', needsHelp: false });
+  await page.waitForTimeout(500);
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+});
+
+test('distress that comes after going back and opening Emergency is there when the card is closed', async ({ page }) => {
+  await toAsk(page);
+  let release: (next: object) => void = () => undefined;
+  await page.route('**/api/ask', async (route) => {
+    const next = await new Promise<object>((resolve) => { release = resolve; });
+    await route.fulfill({ json: next }).catch(() => undefined);
+  });
+  const asked = page.waitForRequest('**/api/ask');
+  await speak(page);
+  await asked;
+  await page.locator('.top .emergency').click();
+  release({ next: 'alarm', alarm: 'distress' });
+  await page.waitForTimeout(300);
+  await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('main a[href="tel:14416"]').first()).toBeVisible();
+});

@@ -190,3 +190,5 @@ describe('more natural answers', () => {
   it.each(['a cloth so nothing goes into my mouth', 'mask so I do not breathe it in', 'gloves so I do not get a rash', 'long clothes to protect my skin from burning'])('no emergency in good gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBeNull(); });
   it.each(['I do not breathe well', 'gloves, but my skin is burning', 'I got a rash'])('still an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
 });
+
+it.each(['The mask did not protect my eyes from burning', 'gloves never protect my hands from itching', 'I tied the cloth on my eyes, they hurt'])('gear that did not help is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
