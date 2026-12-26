@@ -8,6 +8,7 @@ const ICONS = {
   camera: 'M3 7h4l2-3h6l2 3h4v13H3Z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
   close: 'M5 5l14 14 M19 5 5 19',
   gallery: 'M3 4h18v16H3Z M3 16l5-5 4 4 3-3 6 6 M15 8v.5',
+  lock: 'M5 11h14v10H5Z M8 11V7a4 4 0 0 1 8 0v4',
   mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 11a7 7 0 0 0 14 0 M12 18v4',
   next: 'M4 12h16 M13 5l7 7-7 7',
   no: 'M5 5l14 14 M19 5 5 19',

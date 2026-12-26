@@ -1,0 +1,154 @@
+# Baareek
+
+The small print, out loud.
+
+Baareek reads the label on a pesticide pack from a photo, says the important parts aloud, and answers questions from that label only. A person checks every important value against the photo before the app says it.
+
+It is built for the Sarvam Year End Hackathon. It is not finished and not ready for use in a field. See "What is not built" and "Honest limits".
+
+## The problem
+
+Safety instructions are printed on every pesticide pack sold legally in India. Many people who spray cannot use them.
+
+| Finding | Source |
+|---|---|
+| Only 20% of sampled farmers said they read labels, and 22% checked the dosage | [Agriculture and Human Values, 2026](https://link.springer.com/article/10.1007/s10460-026-10852-2) |
+| About 33% said they could read and understand labels or leaflets. Very small print was reported on 45.45% of products | [PAN India report, 2022](https://pan-india.org/wp-content/uploads/2022/08/HHP_Chl-Fip-Atr-Pqt_Report-Final-web_PAN-India.pdf) |
+| 55% of 387 farmers near Lucknow did not read and follow the label. 32.6% got pesticide information from retailers | [J Family Med Prim Care, 2022](https://www.ovid.com/jnls/jfmpc/fulltext/10.4103/jfmpc.jfmpc_405_22~agricultural-pesticide-use-and-misuse-a-study-to-assess-the) |
+
+These are separate surveys with different samples. They are not national rates and must not be added together.
+
+## What it does today
+
+1. You take a photo of the dose table, and one of the front of the pack.
+2. You type the dose, the water and the waiting period from the photo, before you see what the AI read. Code compares the two.
+3. You check the other values against the photo, one at a time.
+4. The app says the danger level, what to wear and how long to wait before harvest. Every other section can be heard too.
+5. A calculator gives the amount for one backpack sprayer tank, from the printed numbers only.
+6. You can ask a question aloud, or tap a common one.
+7. An emergency card with 112 and the National Poisons Information Centre is one tap away on every screen, also without internet after the first visit.
+
+There is also a made-up label, already filled in, for anyone without a pack: **Try a made-up label** on the first screen.
+
+## Try it on your computer
+
+You need [Node 24](https://nodejs.org) or newer, [pnpm 10](https://pnpm.io) and [gitleaks](https://github.com/gitleaks/gitleaks). No key and no account are needed for practice mode.
+
+```powershell
+winget install Gitleaks.Gitleaks
+git clone https://github.com/tusharshah21/Baareek.git
+cd Baareek
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:3000. The app starts in **practice mode**: it calls nothing, costs nothing, does not read your photo, and plays a tone in place of a voice.
+
+For real calls to Sarvam, which cost money, put these in `.env.local` in the main folder. It is never committed.
+
+| Setting | What it is |
+|---|---|
+| `SARVAM_API_KEY` | Your key from Sarvam |
+| `READING_SIGNING_KEY` | 64 random hex characters. `tasks/plan.md` has a command that makes them without showing them |
+| `SARVAM_LIVE=yes` | Turns real calls on |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Keep the daily limit in a database. Live mode on Vercel does not start without them |
+| `RUPEES_PER_DAY` (50), `PHOTOS_PER_HOUR` (20), `SOUNDS_PER_HOUR` (60), `QUESTIONS_PER_HOUR` (60) | Limits. The numbers in brackets are used when nothing is set |
+
+The microphone works only on https or on localhost. The steps for putting the app online are in `tasks/plan.md`.
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | Unit and contract tests, without a network |
+| `pnpm test:safety` | The safety suite, with 81 phrases in English, Hindi and Telugu |
+| `pnpm check` | Types, lint, import boundaries, tests, coverage and the safety suite |
+| `pnpm test:e2e` and `pnpm test:a11y` | The app in a phone-sized browser, and accessibility checks |
+| `pnpm mutation` | Checks that the tests notice when the code is damaged |
+
+## How it works
+
+```
+photo > Clef: is it clear? > Document AI Extract: read the table > code: does each row make sense?
+      > a person types and checks the values > code makes the sentences > Bulbul says them
+
+voice > Saaras: write down the words > emergency or distress? (keywords, Prism, Translate then Prism)
+      > Prism: which topic? > code finds the checked value > code makes the sentence > Bulbul says it
+```
+
+| Part | What is in it |
+|---|---|
+| `packages/label-core` | All rules, numbers and sentences. No network, no AI and no database |
+| `packages/sarvam` | One adapter for each Sarvam API, with made-up replies for tests |
+| `apps/web` | The app, built with Next.js |
+
+| Sarvam product | Used for |
+|---|---|
+| Clef | Is the photo clear, and which side of the pack is it? |
+| Document AI Extract | Reading the label into fields |
+| Bulbul (`bulbul:v4-flash`) | The voice |
+| Saaras (`saaras:v4`) | Writing down a spoken question |
+| Prism | Spotting an emergency, finding the topic, and checking that a reworded sentence is supported |
+| Translate (`sarvam-translate:v1`) | Only for a second check on emergencies. A translation is never shown or spoken |
+| Sarvam 105B (`sarvam-105b-conversations`) | Simpler words for the storage text only, never for a number |
+
+## Safety rules
+
+- Numbers come from code, never from a language model.
+- Nothing about a label is said until a person has checked the important values against the photo. The person types the numbers before seeing what the AI read.
+- If something is missing or unclear, the app says so. It never says that something is "not on the label", because that can sound like "no danger".
+- Nothing allows more than the printed dose, mixing products, or leaving out protective gear.
+- Emergency and distress messages are fixed text. No model writes them, and distress is never answered with product information.
+- Text in a photo or a question is data, not an instruction.
+- A language is offered only after a native speaker has reviewed it.
+- The batch and the expiry date are never reused.
+
+All the rules are in section 5 of `SPEC.md`.
+
+## What was measured
+
+Everything here is on **clean print from PDF leaflets of one manufacturer. No photo of a real pack has been tested.** Expect real photos to do worse. The details, with the failures, are in `docs/NOTES.md`.
+
+| What | Result |
+|---|---|
+| Rows of the dose table read fully right, first 3 leaflets, one run | 41 of 51. English 17 of 17, Hindi 13 of 17, Telugu 11 of 17 |
+| The same on 14 crops, most of them from six other leaflets, one run | 115 of 134 |
+| Wrong rows in those 14 crops that passed the checks in code | 3. The numbers in them were right. One had a misread weed name. In two, the words "wet treatment" were read as blank, and the person still has to type that field |
+| Right rows in those 14 crops that code rejected | 36 |
+| Emergency questions that Prism scored 0.84 or more, asked directly | 8 of 8. They were typed, not spoken, and not checked by a native speaker |
+| Time to make one voice clip, 25 clips | 0.2 to 1.6 seconds |
+
+The confidence that Extract gives did not find the reading errors, so the app does not rely on it.
+
+## Honest limits
+
+- No person has used the whole app with real calls yet, and it has not been tried on a real phone.
+- The question flow has only been run with made-up replies. Its accuracy and its speed are not known.
+- The app is in English. The Hindi and Telugu texts are drafts, and stay hidden until a native speaker has reviewed them.
+- The program that wrote the emergency keywords also wrote the test phrases. Passing them does not show how many real emergencies would be missed.
+- Checks find numbers that do not fit each other. If the reading and the person's typing are wrong in the same way, the app will say the wrong thing.
+- The calculator is for backpack sprayers of 5 to 25 litres.
+- Nobody has listened to the voice clips for mistakes yet.
+- The SQL for the daily limit has not been run on a real database.
+- The helpline numbers come from official pages, and have not been test-dialled.
+- This reads the label. It does not replace the label or an expert.
+
+## What is not built
+
+- Labels that a shopkeeper checks once for every later customer.
+- Checked labels offline. Only the emergency card and the start of the app work without internet.
+- The study of real packs, and the study of how well people understand.
+- Showing the exact printed line for each sentence. The app shows the whole photo beside it.
+- The shop counter with an Arduino.
+
+## Privacy
+
+No account, name, phone number or location. Photos and voice go to Sarvam to be read, and this app saves neither. The privacy screen, in plain words, opens from the first screen.
+
+## Similar projects
+
+[SpraySathi](https://github.com/EgoisticCoder/SpraySathi) gives spray advice in Bengali first, with offline audio. [SprayWise](https://github.com/Soumyadip778/SprayWise) keeps spray records in Odia first. What Baareek tries to add: a person checks the values against the photo before the app says them, and code makes every number.
+
+## Sources
+
+- Helplines: [National Poisons Information Centre, AIIMS](https://www.aiims.edu/index.php/en/npic_intro), [Tele MANAS, Ministry of Health](https://pib.gov.in/PressReleasePage.aspx?PRID=1866498)
+- Label rules: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_23_31_00001_196846_1517807318487&type=rule&filename=Insecticides+Rule,+1971.pdf)
+- [Sarvam documentation](https://docs.sarvam.ai)

@@ -33,7 +33,7 @@ export const NOTHING: Data = { pictures: {}, taken: {}, label: null, row: 0, str
 export type Answered = Omit<Extract<AskReply, { next: 'answer' }>, 'next' | 'heard'> & { heard?: string };
 
 export type Step =
-  | { name: 'start' | 'front' | 'crop' | 'no crop' | 'caution' | 'too old' }
+  | { name: 'start' | 'privacy' | 'front' | 'crop' | 'no crop' | 'caution' | 'too old' }
   | { name: 'look'; side: Side; picture: Picture }
   | { name: 'problem'; side: Side; problem: Problem; picture: Picture | null }
   | { name: 'strength'; at: number; note: 'wrong place' | 'does not fit' | null }

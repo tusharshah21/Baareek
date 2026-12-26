@@ -305,3 +305,6 @@ You can see: the release checklist is fully ticked.
 - The keywords and test phrases for emergency and distress in Hindi and Telugu are my drafts. They only decide which card opens, but a native speaker should read them: `packages/label-core/src/question.ts` and `question.safety.test.ts`. Who can?
 - A question about something else gets the screen text "I can only answer questions about this label. Choose one below." It is not read aloud and it is not in the approved safety texts. Is the wording all right?
 - The SQL for the daily limit is ready to read: `apps/web/server/daily_spend.sql`. It has never run on a real database. Will you run it and tell me what its three checks say?
+- SPEC says the privacy page is spoken aloud. That needs a new fixed text and a change to the test line that lists all of them. May I?
+- Your commits show your email address in public on GitHub. GitHub can hide it for new commits. Is that all right as it is?
+- Before live mode: `READING_SIGNING_KEY` is not in your `.env.local`. The command is in `tasks/plan.md` under "Supabase setup". Will you run it?

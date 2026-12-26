@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectGoodScreen } from './look.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -34,3 +35,13 @@ for (const width of [320, 412, 768]) {
     }
   });
 }
+
+test('the privacy screen says where the photo and the voice go, and comes back to the start', async ({ page }) => {
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What happens to your photo and voice');
+  await expect(page.locator('main')).toContainText('We do not save your voice or your words.');
+  await expect(page.locator('main')).toContainText('Sarvam is another company.');
+  await expectGoodScreen(page);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Read a pesticide label');
+});

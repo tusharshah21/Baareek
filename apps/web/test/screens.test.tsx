@@ -10,6 +10,7 @@ import { TopBar } from '../app/emergency.tsx';
 import { JudgePanel, WhatHappened, workIn } from '../app/judge.tsx';
 import { ChooseLanguage, InLanguage } from '../app/language.tsx';
 import { Pictures } from '../app/pictures.tsx';
+import { PrivacyScreen } from '../app/privacy.tsx';
 import { ProblemScreen, type Problem } from '../app/problem.tsx';
 import { ResultScreen } from '../app/result.tsx';
 import { TypeField } from '../app/row.tsx';
@@ -37,6 +38,7 @@ const SCREENS: [string, ReactNode][] = [
   ['judge', <WhatHappened key="1" value={{ work: workIn('clef;dur=1, extract;dur=1, saaras;dur=1, prism;dur=1, translate;dur=1, words;dur=1, bulbul;dur=1;desc="practice"'), note: nothing }}><JudgePanel /></WhatHappened>],
   ...(['ask.notHeard', 'ask.notChecked', 'ask.noAnswer'] as const).map((note): [string, ReactNode] => [note, <AskScreen key="1" result={result} note={note} go={nothing} onClip={nothing} isPractice={note === 'ask.noAnswer'} />]),
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
+  ['privacy', <PrivacyScreen key="1" />],
   ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],
   ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} />],

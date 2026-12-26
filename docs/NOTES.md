@@ -381,3 +381,11 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - On Vercel, `READING_SIGNING_KEY` is needed in practice mode too.
 - The hourly limits for each phone are still in memory. On Vercel `x-forwarded-for` cannot be faked (https://vercel.com/docs/headers/request-headers). On other hosts it can.
 - When the daily limit is reached, the emergency card still opens and shows its text and numbers, but cannot be heard.
+
+## Phase 7.5: getting ready to submit (27 December 2026)
+
+- `pnpm dev` and `pnpm start` now read `.env.local` in the main folder. Before, Next.js looked only in `apps/web`, so live mode would not have found the keys. Tried: the live app starts with them, and no call was made.
+- `READING_SIGNING_KEY` is not in `.env.local` yet. Live mode does not start without it.
+- Whole git history, 62 commits: gitleaks found nothing. No sound, photo, PDF or file from `private/` was ever committed, and no file is larger than 200 KB. The only Sarvam models named are the ones in CLAUDE.md and one older translation model that is in the public docs. The program that looked did not know the name of the preview voice model, so it listed every Sarvam model name in place of searching for that one.
+- Every commit carries the owner's email address, which is public on GitHub.
+- The privacy screen can be read but not heard. Hearing it needs a new fixed text, and a test lists all fixed texts, so that line would have to change.

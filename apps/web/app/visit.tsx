@@ -15,6 +15,7 @@ import { WhatHappened, workIn } from './judge.tsx';
 import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
 import { Heard } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
+import { PrivacyScreen } from './privacy.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
 import { ResultScreen } from './result.tsx';
 import { TypeField } from './row.tsx';
@@ -226,6 +227,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   {say('common.offline')}
                 </p>
               )}
+              {step.name === 'privacy' && <PrivacyScreen />}
               {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
               {step.name === 'alarm' && <AlarmScreen alarm={step.alarm} />}
@@ -235,6 +237,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   <TakePhoto label="photo.table" onFile={again} />
                   <Button icon="next" onClick={() => void openSample()}>
                     {say('judge.open')}
+                  </Button>
+                  <Button icon="lock" onClick={() => { go({ name: 'privacy' }); }}>
+                    {say('privacy.open')}
                   </Button>
                 </Screen>
               )}

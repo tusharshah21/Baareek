@@ -191,6 +191,16 @@ export const SCREEN_TEXT = {
   'colour.blue': t('Blue', 'नीला', 'నీలం'),
   'colour.green': t('Green', 'हरा', 'ఆకుపచ్చ'),
 
+  'privacy.open': t('Privacy', 'निजता', 'గోప్యత'),
+  'privacy.title': t('What happens to your photo and voice', 'आपकी फ़ोटो और आवाज़ का क्या होता है', 'మీ ఫోటో, గొంతు ఏమవుతాయి'),
+  'privacy.name': t('This app does not ask for your name, phone number or location.', 'यह ऐप आपका नाम, फ़ोन नंबर या जगह नहीं पूछता।', 'ఈ యాప్ మీ పేరు, ఫోన్ నంబర్ లేదా ఉన్న చోటు అడగదు.'),
+  'privacy.photo': t('Your photo is made smaller on your phone, and the place where you took it is removed. Then it goes to our server and to Sarvam, whose AI reads it. We do not save it.', 'आपकी फ़ोटो फ़ोन पर ही छोटी की जाती है, और जहाँ खींची थी वह जगह हटा दी जाती है। फिर वह हमारे सर्वर और Sarvam को जाती है, जिसका AI उसे पढ़ता है। हम उसे नहीं रखते।', 'మీ ఫోటోను ఫోన్‌లోనే చిన్నదిగా చేసి, అది తీసిన చోటును తొలగిస్తుంది. తర్వాత అది మా సర్వర్‌కు, Sarvam కు వెళ్తుంది. దాని AI ఫోటోను చదువుతుంది. మేము దాన్ని దాచుకోము.'),
+  'privacy.voice': t('When you ask a question, your voice goes to our server and to Sarvam, whose AI writes down the words and finds the topic. We do not save your voice or your words.', 'जब आप सवाल पूछते हैं, तो आपकी आवाज़ हमारे सर्वर और Sarvam को जाती है, जिसका AI शब्द लिखता है और विषय पहचानता है। हम आपकी आवाज़ या शब्द नहीं रखते।', 'మీరు ప్రశ్న అడిగినప్పుడు, మీ గొంతు మా సర్వర్‌కు, Sarvam కు వెళ్తుంది. దాని AI మాటలను రాసి, విషయాన్ని గుర్తిస్తుంది. మీ గొంతును, మాటలను మేము దాచుకోము.'),
+  'privacy.sarvam': t('Sarvam is another company. Its own privacy policy says what it keeps.', 'Sarvam एक अलग कंपनी है। वह क्या रखती है, यह उसकी अपनी निजता नीति में लिखा है।', 'Sarvam వేరే సంస్థ. అది ఏమి దాచుకుంటుందో దాని సొంత గోప్యతా విధానంలో ఉంటుంది.'),
+  'privacy.phone': t('Your photo and answers stay on this phone only until you close the page. The phone keeps a copy of the app itself, so that Emergency opens without internet.', 'आपकी फ़ोटो और जवाब इस फ़ोन पर तभी तक रहते हैं जब तक आप पेज बंद नहीं करते। फ़ोन ऐप की एक कॉपी रखता है, ताकि "आपातकाल" बिना इंटरनेट के भी खुले।', 'మీ ఫోటో, జవాబులు మీరు పేజీ మూసే వరకే ఈ ఫోన్‌లో ఉంటాయి. ఇంటర్నెట్ లేకపోయినా "అత్యవసరం" తెరుచుకునేలా ఫోన్ యాప్ కాపీని ఉంచుకుంటుంది.'),
+  'privacy.address': t('To stop misuse, the server counts how often each internet address asks. It forgets this within a day.', 'गलत इस्तेमाल रोकने के लिए, सर्वर गिनता है कि हर इंटरनेट पते से कितनी बार पूछा गया। वह इसे एक दिन के अंदर भूल जाता है।', 'దుర్వినియోగాన్ని ఆపడానికి, ప్రతి ఇంటర్నెట్ చిరునామా నుండి ఎన్నిసార్లు అడిగారో సర్వర్ లెక్కిస్తుంది. ఒక రోజులోపు దాన్ని మర్చిపోతుంది.'),
+  'privacy.practice': t('In practice mode nothing goes to Sarvam.', 'अभ्यास में Sarvam को कुछ नहीं जाता।', 'సాధనలో Sarvam కు ఏమీ వెళ్ళదు.'),
+
   'ask.open': t('Ask a question', 'सवाल पूछें', 'ప్రశ్న అడగండి'),
   'ask.title': t('Ask about this label', 'इस लेबल के बारे में पूछें', 'ఈ లేబుల్ గురించి అడగండి'),
   'ask.help': t('Tap the button and speak. Tap it again when you are done.', 'बटन दबाएँ और बोलें। बोल चुकें तो फिर दबाएँ।', 'బటన్ నొక్కి మాట్లాడండి. మాట్లాడిన తర్వాత మళ్ళీ నొక్కండి.'),
