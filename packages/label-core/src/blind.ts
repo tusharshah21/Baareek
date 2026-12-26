@@ -52,6 +52,8 @@ const asRow = ({ dose, basis, water, waiting }: Typing): Row => ({
 export class BlindRow {
   /** The reading this was compared with, so it cannot be used for another row. */
   readonly #source: string;
+  /** True when the reading could not be trusted, so the person had to type the same values twice. */
+  readonly wasRejected: boolean;
   readonly crop: string | null;
   readonly pest: string | null;
   readonly dose: Dose & { unit: DoseUnit; basis: Basis };
@@ -59,8 +61,9 @@ export class BlindRow {
   readonly water: Water | null;
   readonly waiting: Time | null;
 
-  private constructor(row: Row, dose: BlindRow['dose'], typed: Typing) {
+  private constructor({ row, rejected }: BlindReading, dose: BlindRow['dose'], typed: Typing) {
     this.#source = JSON.stringify(row);
+    this.wasRejected = rejected;
     this.crop = row.crop;
     this.pest = row.pest;
     this.dose = dose;
@@ -83,7 +86,7 @@ export class BlindRow {
 
     const { value } = parseDose(last.dose, { unit: null, basis: last.basis });
     if (again.length > 0 || !value?.unit || !value.basis) return { row: null, again };
-    return { row: new BlindRow(reading.row, { ...value, unit: value.unit, basis: value.basis }, last), again: [] };
+    return { row: new BlindRow(reading, { ...value, unit: value.unit, basis: value.basis }, last), again: [] };
   }
 
   /** False for a copy, a cast, or a row whose reading has changed since. */

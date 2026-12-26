@@ -1,15 +1,18 @@
 import { BlindRow } from './blind.ts';
 import type { Reading } from './label.ts';
 import type { RowResult, Table } from './rows.ts';
+import { checkStrength, isTechnical, withoutTechnical } from './strength.ts';
 import { parseTime, type Time } from './values.ts';
 
 /** What a person decided about one critical field, looking at its photo. */
 export type Answer = { choice: 'matches' } | { choice: 'fixed'; text: string } | { choice: 'cannot read' };
+/** Only a person can say that something listed is not an active ingredient. Code never drops one. */
+export type StrengthAnswer = Answer | { choice: 'not active' };
 export type RowConfirmation = { index: number; crop: Answer; pest: Answer; reentry: Answer; blind: BlindRow };
 /** SPEC R3: every critical field has its own answer. */
 export type Confirmation = {
   /** One for each active ingredient, in the order read. */
-  strengths: Answer[];
+  strengths: StrengthAnswer[];
   formulation: Answer;
   signalWord: Answer;
   colour: Answer;
@@ -41,8 +44,25 @@ function freeze<T>(value: T): T {
   return Object.freeze(value);
 }
 
+/** SPEC 10.2: the strength check again, with the strengths a person settled. It can reject a row but never clear one. */
+export function recheckStrength(from: CheckedReading, strengths: StrengthAnswer[]): CheckedReading {
+  const ingredients = from.reading.active_ingredients.flatMap((item, index) => {
+    const answer = strengths[index];
+    if (answer?.choice === 'not active') return [];
+    return answer?.choice === 'fixed' ? { name: withoutTechnical(item.name), strength_text: answer.text } : item;
+  });
+  const checks = from.checks.map((result, index) => {
+    const row = from.reading.uses[index];
+    if (!row) return result;
+    const { status, reason } = checkStrength(row, from.headings, ingredients);
+    return { rejected: result.rejected || status === 'failed', checks: { ...result.checks, strength: { status, reason } } };
+  });
+  return { ...from, checks };
+}
+
 /** Collects the facts a person confirmed, and the name of everything still missing. Names only, never a value. */
-function collect({ reading, headings, checks }: CheckedReading, confirmation: Confirmation): { facts: Facts; missing: string[] } {
+function collect(from: CheckedReading, confirmation: Confirmation): { facts: Facts; missing: string[] } {
+  const { reading, headings, checks } = recheckStrength(from, confirmation.strengths);
   const missing: string[] = [];
   const settle = (name: string, answer: Answer, read: string | null, isRejected = false): string | null => {
     if (answer.choice === 'cannot read') return null;
@@ -53,10 +73,15 @@ function collect({ reading, headings, checks }: CheckedReading, confirmation: Co
   };
 
   const { strengths } = confirmation;
-  if (strengths.length === 0 || strengths.length !== reading.active_ingredients.length) missing.push('ingredient strength');
-  const ingredients = reading.active_ingredients.flatMap(({ name, strength_text }, index) =>
-    strengths.slice(index, index + 1).map((answer) => ({ name, strength: settle('ingredient strength', answer, strength_text) })),
+  const ingredients = reading.active_ingredients.flatMap((item, index) =>
+    strengths.slice(index, index + 1).flatMap((answer) => {
+      if (answer.choice === 'not active') return [];
+      const strength = settle('ingredient strength', answer, item.strength_text, isTechnical(item));
+      if (answer.choice === 'fixed' && isTechnical({ name: null, strength_text: strength })) missing.push('ingredient strength');
+      return { name: item.name, strength };
+    }),
   );
+  if (ingredients.length === 0 || strengths.length !== reading.active_ingredients.length) missing.push('ingredient strength');
   const formulation = settle('formulation', confirmation.formulation, reading.formulation);
   const signalWord = settle('signal word', confirmation.signalWord, reading.signal_word);
   const colour = settle('diamond colour', confirmation.colour, reading.triangle_colour);
@@ -65,11 +90,11 @@ function collect({ reading, headings, checks }: CheckedReading, confirmation: Co
 
   const rows = confirmation.rows.flatMap(({ index, blind, ...answers }) => {
     const row = reading.uses[index];
-    if (!row || !BlindRow.isFor(blind, row)) {
+    const isRejected = checks[index]?.rejected ?? true;
+    if (!row || !BlindRow.isFor(blind, row) || (isRejected && !blind.wasRejected)) {
       missing.push('blind entry');
       return [];
     }
-    const isRejected = checks[index]?.rejected ?? true;
     const name = (field: 'crop' | 'pest'): string => {
       const text = settle(field, answers[field], row[field], isRejected);
       if (text === null) missing.push(field);

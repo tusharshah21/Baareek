@@ -57,6 +57,11 @@ function basisSize(basis: Basis | null): { kind: string; size: number } | null {
   }
 }
 
+/** The composition list prints a "technical" amount. It is never the strength of the product. */
+export const isTechnical = ({ name, strength_text }: Ingredient): boolean => TECHNICAL.test(clean([name, strength_text].join(' ')) ?? 'technical');
+/** The same name without the word "technical", for a strength that a person typed. */
+export const withoutTechnical = (name: string | null): string | null => clean(name ?? '')?.split(TECHNICAL).join(' ') ?? name;
+
 export type StrengthResult = Check & { ratio: number | null };
 const result = (status: Check['status'], reason: string, ratio: number | null = null): StrengthResult => ({ status, reason, ratio });
 const isRange = (dose: Dose): boolean => dose.min !== dose.max;
@@ -89,7 +94,7 @@ export function checkStrength(
   if (words.some((word) => misfit.test(word))) return result('not checked', 'The dose unit does not fit this kind of product.');
   if (words.some((word) => SALT_OR_ACID.test(word))) return result('not checked', 'It is unclear if the dose is for the salt or the acid.');
   const strengths = ingredients.flatMap((item) => parseStrength(item.strength_text) ?? []);
-  if (words.some((word) => TECHNICAL.test(word)) || strengths.length === 0 || strengths.length < ingredients.length) {
+  if (ingredients.some(isTechnical) || strengths.length === 0 || strengths.length < ingredients.length) {
     return result('not checked', 'The strength is missing, not understood, or the amount of technical ingredient.');
   }
   const matching = isTotal ? [strengths.reduce((sum, strength) => sum + strength, 0)] : strengths;

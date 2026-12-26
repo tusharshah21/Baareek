@@ -200,3 +200,8 @@ Real photos: 0, not tested. These are clean crops from three manufacturer PDFs, 
 1. **The English column is the main reading.** Rows right: English 17 of 17, Hindi 13 of 17, Telugu 11 of 17 (clean print, one manufacturer, one run). Other columns are only a cross-check, and the spoken language does not depend on the column read. Recheck on real photos.
 2. The batch is not run again, and nothing is tuned for Agfan Telugu.
 3. "ml/%" stays rejected. Two units in one heading is unclear, so blocking is right.
+
+### Declared strength only (26 December 2026)
+- Extract is now asked for the strength printed beside the product name, and for active ingredients only. The new wording has not been tried on a live call yet.
+- Code does not rely on that. A strength or name that says "technical" cannot be confirmed as matching, a typed strength goes through the strength check, and only a person can say that something listed is not an active ingredient.
+- Known gap: the check allows 15%, so if someone types Gamely's 5.43% without the word "technical", it still passes against doses that work out to 5%.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BlindRow, type Typing } from '../src/blind.ts';
-import { Label, Speakable, type CheckedReading, type Confirmation, type RowConfirmation } from '../src/gate.ts';
+import { Label, recheckStrength, Speakable, type CheckedReading, type Confirmation, type RowConfirmation } from '../src/gate.ts';
 import { parseReading, type Reading } from '../src/label.ts';
 import { checkTable } from '../src/rows.ts';
 import { Speech } from '../src/speech.ts';
@@ -217,7 +217,7 @@ describe('every critical field needs its own answer', () => {
   });
 
   it('uses the corrected text, not the reading', () => {
-    const from = read();
+    const from = read({ uses: [{ ...use, ai_dose_text: '100' }] }); // 50% is right here, and 5% was misread
     const change = { formulation: fixed('SC'), colour: fixed('red'), signalWord: fixed('POISON'), strengths: [fixed('50% w/w')], rows: [confirmRow(from, 0, { crop: fixed('Chilli'), pest: fixed('Thrips'), reentry: fixed('2 days') })] };
     const { speakable } = Speakable.forVisit(from, confirm(from, [], change));
     expect(speakable).toMatchObject({ formulation: 'SC', colour: 'red', signalWord: 'POISON', ingredients: [{ strength: '50% w/w' }], rows: [{ crop: 'Chilli', pest: 'Thrips', reentry: { min: 2, unit: 'day' } }] });
@@ -291,5 +291,85 @@ describe('what a label never carries', () => {
 
   it('first aid, antidote and symptoms are for the photo only, never for speech', () => {
     expect(JSON.stringify(publish().label.speakable)).not.toMatch(/Printed (?:first aid|antidote|symptoms)/);
+  });
+});
+
+describe('the strength is the one printed beside the product name', () => {
+  const pack = (name: string | null, strength_text: string | null) => read({ active_ingredients: [{ name, strength_text }] });
+  const forRow = (from: CheckedReading, strengths: Confirmation['strengths'], rows = [confirmRow(from, 0)]) => Speakable.forVisit(from, confirm(from, [], { strengths, rows }));
+  const notActive = { choice: 'not active' } as const;
+
+  it.each([
+    ['Testin technical', '5.43% w/w'],
+    ['टेस्टिन टैक्नीकल', '5.43% भार/भार'],
+    ['టెస్టిన్ టెక్నికల్', '5.43% w/w'],
+    ['Testin', '5.43% technical'],
+    [null, '5.43% तकनीकी'],
+  ])('does not accept y for a technical amount: %s, %s', (name, strength) => {
+    const from = pack(name, strength);
+    expect(forRow(from, [matches])).toEqual({ speakable: null, missing: ['ingredient strength'] });
+    expect(publish(from, { strengths: [matches] }).missing).toEqual(['ingredient strength']);
+    expect(forRow(from, [fixed('5% SC')]).speakable?.ingredients).toEqual([{ name, strength: '5% SC' }]);
+    expect(forRow(from, [cannotRead]).speakable?.ingredients).toEqual([{ name, strength: null }]);
+  });
+
+  it('does not accept a typed technical amount either', () => {
+    expect(forRow(read(), [fixed('5.43% technical')]).missing).toEqual(['ingredient strength']);
+  });
+
+  it('checks a typed strength like a read one', () => {
+    const from = pack('Testin technical', '5.43% w/w');
+    const strength = (typedText: string) => recheckStrength(from, [fixed(typedText)]).checks[0]?.checks.strength.status;
+    expect(from.checks[0]?.checks.strength.status).toBe('not checked');
+    expect(strength('5% SC')).toBe('passed');
+    expect(strength('50% SC')).toBe('failed');
+    expect(strength('5')).toBe('not checked');
+  });
+
+  it('still says not checked when the name leaves the salt or acid unclear', () => {
+    const from = pack('Testin sodium salt technical', '5.43% w/w');
+    expect(recheckStrength(from, [fixed('5% SC')]).checks[0]?.checks.strength.status).toBe('not checked');
+  });
+
+  it('rejects the row when a typed strength does not fit, so everything on it is typed again', () => {
+    const from = read();
+    const after = recheckStrength(from, [fixed('50% SC')]);
+    expect(from.checks[0]?.rejected).toBe(false);
+    expect(after.checks[0]).toMatchObject({ rejected: true, checks: { strength: { status: 'failed' }, dose: { status: 'passed' } } });
+    const names = { crop: fixed('Brinjal'), pest: fixed('Borer'), reentry: fixed('24 hours') };
+    expect(forRow(from, [fixed('50% SC')]).missing).toContain('blind entry');
+    expect(forRow(from, [fixed('50% SC')], [confirmRow(from, 0, { ...names, blind: typed(after, 0) })]).missing).toEqual([]);
+    expect(forRow(from, [fixed('50% SC')], [confirmRow(from, 0, { blind: typed(after, 0) })]).missing).toEqual(['crop', 'pest', 're-entry period']);
+  });
+
+  it('never clears a rejected row', () => {
+    const from = read({ uses: [{ ...use, formulation_dose_text: '500 1000' }] });
+    expect(from.checks[0]?.rejected).toBe(true);
+    expect(recheckStrength(from, [fixed('5% SC')]).checks[0]?.rejected).toBe(true);
+    const wrongStrength = pack('Testin', '50%');
+    expect(wrongStrength.checks[0]?.rejected).toBe(true);
+    expect(recheckStrength(wrongStrength, [fixed('5% SC')]).checks[0]).toMatchObject({ rejected: true, checks: { strength: { status: 'passed' } } });
+  });
+
+  it('keeps a name that is too long to read as unclear', () => {
+    const from = pack('Testin '.repeat(50), '5%');
+    expect(forRow(from, [matches]).missing).toEqual(['ingredient strength']);
+    expect(recheckStrength(from, [fixed('5% SC')]).checks[0]?.checks.strength.status).toBe('not checked');
+  });
+
+  it('keeps the checks as they were for a row that is not in the reading', () => {
+    const from = read();
+    const extra = { ...from, reading: { ...from.reading, uses: [] } };
+    expect(recheckStrength(extra, [fixed('50% SC')]).checks).toEqual(from.checks);
+  });
+
+  it('drops an ingredient only when the person says it is not active', () => {
+    const from = read({ active_ingredients: [{ name: 'Testin', strength_text: '5%' }, { name: 'Lactose', strength_text: 'q.s.' }] });
+    expect(from.reading.active_ingredients).toHaveLength(2);
+    expect(forRow(from, [matches, matches]).speakable?.ingredients).toHaveLength(2);
+    expect(forRow(from, [matches]).missing).toEqual(['ingredient strength']);
+    expect(forRow(from, [matches, notActive]).speakable?.ingredients).toEqual([{ name: 'Testin', strength: '5%' }]);
+    expect(recheckStrength(from, [matches, notActive]).checks[0]?.checks.strength.status).toBe('passed');
+    expect(forRow(from, [notActive, notActive]).missing).toEqual(['ingredient strength']);
   });
 });
