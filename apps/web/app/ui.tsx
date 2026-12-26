@@ -1,6 +1,5 @@
 'use client';
 
-import { HELPLINES } from 'label-core';
 import { useEffect, useRef, type ReactNode } from 'react';
 
 const ICONS = {
@@ -37,18 +36,6 @@ export function Button({ icon, children, onClick, isMain = false, type = 'button
       <Icon name={icon} />
       <span>{children}</span>
     </button>
-  );
-}
-
-const SERVICES = { emergency: 'Call', poisons: 'Call poisons centre', distress: 'Call Tele MANAS', farming: 'Call Kisan Call Centre' };
-export function Call({ who, isMain = false }: { who: keyof typeof HELPLINES; isMain?: boolean }) {
-  return (
-    <a className={isMain ? 'button main-button' : 'button'} href={`tel:${HELPLINES[who].replaceAll(/[ -]/g, '')}`}>
-      <Icon name="phone" />
-      <span>
-        {SERVICES[who]} <span className="number">{HELPLINES[who]}</span>
-      </span>
-    </a>
   );
 }
 

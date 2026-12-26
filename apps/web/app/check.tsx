@@ -4,6 +4,7 @@ import type { Answer } from 'label-core';
 import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Ask, Box } from './amount.tsx';
+import { useWords } from './language.tsx';
 import { Button, Screen } from './ui.tsx';
 
 type Props = {
@@ -23,21 +24,23 @@ type Props = {
 };
 
 function Typed({ example, onDone }: { example: string | undefined; onDone: (text: string) => void }) {
+  const { say } = useWords();
   const [text, setText] = useState('');
   const finish = (): string | null => {
-    if (text.trim() === '') return 'Type what you see in the photo.';
+    if (text.trim() === '') return say('check.empty');
     onDone(text.trim());
     return null;
   };
   return (
     <Ask onNext={finish}>
-      <Box label={`Type what is printed${example ? `, such as ${example}` : ''}`} value={text} onChange={setText} />
+      <Box label={example ? say('check.typeSuch', { example }) : say('check.type')} value={text} onChange={setText} />
     </Ask>
   );
 }
 
 /** One field against the photo: it matches, fix it, or I can't read it (SPEC 7.2). */
 export function Check({ title, read, mustType = false, isNeeded = false, hint, example, picture, editor, children, onDone }: Props) {
+  const { say } = useWords();
   const [isFixing, setIsFixing] = useState(mustType || (read === null && isNeeded));
   const editing = useRef<HTMLDivElement>(null);
   /** The button that had the focus goes away, so the first box gets it. */
@@ -55,26 +58,26 @@ export function Check({ title, read, mustType = false, isNeeded = false, hint, e
           {read}
         </p>
       )}
-      {!isFixing && read === null && <p>I did not find it. Look at the photo.</p>}
+      {!isFixing && read === null && <p>{say('check.notFound')}</p>}
       {isFixing ? (
         <div ref={editing}>{editor?.(fixed) ?? <Typed example={example} onDone={fixed} />}</div>
       ) : read === null ? (
         <Button icon="pencil" isMain onClick={fix}>
-          I can see it. Type it
+          {say('check.typeIt')}
         </Button>
       ) : (
         <>
           <Button icon="yes" isMain onClick={() => { onDone({ choice: 'matches' }); }}>
-            It matches
+            {say('check.matches')}
           </Button>
           <Button icon="pencil" onClick={fix}>
-            Fix it
+            {say('check.fix')}
           </Button>
         </>
       )}
       {!isNeeded && (
         <Button icon="no" onClick={() => { onDone({ choice: 'cannot read' }); }}>
-          {read === null && !mustType ? 'It is not there, or I can\'t read it' : 'I can\'t read it'}
+          {say(read === null && !mustType ? 'check.notThere' : 'common.cannotRead')}
         </Button>
       )}
       {children}

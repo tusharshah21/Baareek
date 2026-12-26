@@ -4,10 +4,10 @@ import { openReading } from './read.ts';
 type Unfinished = RowStep | { next: 'missing'; fields: string[] } | { next: 'start again' };
 export type VisitReply = Unfinished | { next: 'result'; sentences: Sentence[]; colour: string | null; crop: string; pest: string } | ({ next: 'tank' } & TankStep);
 
-export function reviewedEnglish(): ReviewedLanguage {
-  const english = offeredLanguages().find(({ language }) => language === 'en');
-  if (!english) throw new Error('The English text has no recorded review (SPEC R12).');
-  return english;
+/** The language that the phone asks for, or English when it names none. Null for a language that nobody has reviewed (SPEC R12). */
+export function languageOf(body: unknown): ReviewedLanguage | null {
+  const { language = 'en' } = (body ?? {}) as { language?: unknown };
+  return offeredLanguages().find((reviewed) => reviewed.language === language) ?? null;
 }
 
 /** The visit so far, worked out again from the sealed reading and what the person typed. Null for anything else. */
@@ -25,12 +25,13 @@ export function settle(body: unknown): Unfinished | { next: 'done'; label: Speak
 
 /** The next step of a visit. */
 export function answerVisit(body: unknown): VisitReply | null {
+  const language = languageOf(body);
+  if (!language) return null;
   const step = settle(body);
   if (step?.next !== 'done') return step;
   const { label, visit } = step;
-  const english = reviewedEnglish();
   const [row] = label.rows;
   if (!row) throw new Error('A finished visit has one row.');
-  if (visit.tank) return { next: 'tank', ...tankFor(label, visit.tank, english) };
-  return { next: 'result', sentences: sentencesFor(label, english), colour: label.colour, crop: row.crop, pest: row.pest };
+  if (visit.tank) return { next: 'tank', ...tankFor(label, visit.tank, language) };
+  return { next: 'result', sentences: sentencesFor(label, language), colour: label.colour, crop: row.crop, pest: row.pest };
 }

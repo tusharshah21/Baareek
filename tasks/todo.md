@@ -294,4 +294,6 @@ You can see: the release checklist is fully ticked.
 
 ## Questions for the morning
 
-- The summary is about 17 seconds when the label has everything. When the waiting period or the danger level was not found, the approved "could not find" sentences make it longer than 20 seconds. I did not cut safety text. Do you want shorter approved sentences for the summary?
+- The summary is about 15 seconds when the label has everything. When the waiting period or the danger level was not found, the approved "could not find" sentences make it longer than 20 seconds. I did not cut safety text. Do you want shorter approved sentences for the summary?
+- Hindi and Telugu: 255 texts wait for a native speaker in `private/review-hi-te.csv`. Until a review is recorded, only English is offered, and there is no language screen to see. Who can read them?
+- Eleven Hindi and Telugu "could not find" texts are drafted in `UNREVIEWED` in `text.ts`, and in the review file. The app still says the caution there, because an old safety test asks for that. After the review, that test must change together with the texts. Is that all right?

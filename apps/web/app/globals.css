@@ -23,6 +23,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
+  font-family: var(--latin), var(--devanagari), var(--telugu), sans-serif;
   font-size: 1.25rem;
   line-height: 1.4;
 }

@@ -1,5 +1,5 @@
 import { Speech, spokenFor, TOPICS, type Topic } from 'label-core';
-import { reviewedEnglish, settle } from './visit.ts';
+import { languageOf, settle } from './visit.ts';
 
 /** Safety texts that need no label. */
 const FIXED = ['emergency', 'distress', 'caution', 'cropNotFound'] as const;
@@ -10,7 +10,8 @@ export type Say = Topic | (typeof FIXED)[number] | (typeof LABEL)[number];
 /** Made again through the gate each time, so sound and text cannot differ. Null when there is nothing that may be said. */
 export function speechFor(body: unknown): Speech[] | 'start again' | null {
   const { say } = (body ?? {}) as { say?: unknown };
-  const language = reviewedEnglish();
+  const language = languageOf(body);
+  if (!language) return null;
   const fixed = FIXED.find((name) => name === say);
   if (fixed) return [Speech.fixed(fixed, language)];
   const what = LABEL.find((name) => name === say);

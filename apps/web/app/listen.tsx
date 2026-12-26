@@ -2,10 +2,10 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Say } from '../server/speak.ts';
+import { useWords } from './language.tsx';
 import { Icon } from './ui.tsx';
 
 type State = 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'failed';
-const WORDS: Record<State, string> = { ready: 'Listen', loading: 'One moment', playing: 'Pause', paused: 'Go on', ended: 'Listen again', failed: 'Listen' };
 
 /** The checked visit, from which the server makes the words again. Null where only fixed texts can be heard. */
 export const Heard = createContext<object | null>(null);
@@ -23,6 +23,7 @@ type Props = { say: Say; /** What is heard, for a screen reader. */ about?: stri
 /** There is no download button: the sound must not be shared as a file (SPEC section 9). */
 export function Listen({ say, about, isMain = false }: Props) {
   const visit = useContext(Heard);
+  const { language, say: words } = useWords();
   const [state, setState] = useState<State>('ready');
   const audio = useRef<HTMLAudioElement | null>(null);
   const isHere = useRef(true);
@@ -38,7 +39,7 @@ export function Listen({ say, about, isMain = false }: Props) {
   }, []);
 
   const load = async (): Promise<HTMLAudioElement> => {
-    const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say }), signal: AbortSignal.timeout(30_000) });
+    const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language }), signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error('no sound');
     const made = new Audio(URL.createObjectURL(await response.blob()));
     made.addEventListener('playing', () => { setState('playing'); });
@@ -73,15 +74,16 @@ export function Listen({ say, about, isMain = false }: Props) {
     }
   };
 
+  const label = words(state === 'failed' ? 'listen.ready' : `listen.${state}`);
   return (
     <>
-      <button type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${WORDS[state]}: ${about}`} onClick={() => void press()}>
+      <button type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${label}: ${about}`} onClick={() => void press()}>
         <Icon name={state === 'playing' ? 'pause' : 'sound'} />
-        <span>{WORDS[state]}</span>
+        <span>{label}</span>
       </button>
       {state === 'failed' && (
         <p role="alert" className="note">
-          I cannot play the sound now. Please read the text, or ask someone to read it to you.
+          {words('listen.failed')}
         </p>
       )}
     </>

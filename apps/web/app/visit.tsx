@@ -1,6 +1,6 @@
 'use client';
 
-import type { StrengthAnswer, Tank, Typing } from 'label-core';
+import { offeredLanguages, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
@@ -8,6 +8,7 @@ import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.t
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
+import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
 import { Heard } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
@@ -30,8 +31,31 @@ const sent = ({ label, row, strengths, typings, isSecondTry, answers }: Data, ta
   visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank }) },
 });
 
-/** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
+/** Only reviewed languages (SPEC R12). With one, there is nothing to ask. */
+const OFFERED = offeredLanguages().map(({ language }) => language);
+
 export function Visit({ isPractice }: { isPractice: boolean }) {
+  const [language, setLanguage] = useState<Language | null>(OFFERED.length === 1 ? (OFFERED[0] ?? null) : null);
+  useEffect(() => {
+    if (language) document.documentElement.lang = language;
+  }, [language]);
+  return (
+    <InLanguage value={language ?? OFFERED[0] ?? 'en'}>
+      {language ? (
+        <Flow isPractice={isPractice} />
+      ) : (
+        <>
+          <TopBar />
+          <ChooseLanguage languages={OFFERED} onChoose={setLanguage} />
+        </>
+      )}
+    </InLanguage>
+  );
+}
+
+/** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
+function Flow({ isPractice }: { isPractice: boolean }) {
+  const { language, say } = useWords();
   const { step, data, at, go } = useScreens();
   const [busy, setBusy] = useState<Picture | 'checking' | null>(null);
   /** The screen where the connection was lost. The note belongs to that screen only. */
@@ -97,7 +121,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     const { typings, isSecondTry } = { ...data, ...change };
     setBusy('checking');
     setOfflineAt(null);
-    const body = JSON.stringify(sent({ ...data, ...change }, tank?.tank));
+    const body = JSON.stringify({ ...sent({ ...data, ...change }, tank?.tank), language });
     const reply = await ask<VisitReply>('/api/visit', body, 30);
     if (reply === 'back') return;
     if (!reply) {
@@ -142,78 +166,78 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
   return (
     <TakenPhotos value={Object.values(data.taken)}>
       <TopBar />
-      {isPractice && <p className="practice">{data.label ? 'Practice. This is a made-up label, not your photo.' : 'Practice. Your photo is not read. You will use a made-up label.'}</p>}
+      {isPractice && <p className="practice">{say(data.label ? 'practice.label' : 'practice.before')}</p>}
       {busy ? (
-        <Screen title={busy === 'checking' ? 'Checking' : 'Reading the label'}>
+        <Screen title={say(busy === 'checking' ? 'common.checking' : 'reading.title')}>
           <p className="large" role="status">
-            {busy === 'checking' ? 'One moment.' : 'This can take one minute. Keep this page open.'}
+            {say(busy === 'checking' ? 'common.moment' : 'reading.help')}
           </p>
-          {busy !== 'checking' && <img className="photo" src={busy.url} alt="Your photo" />}
+          {busy !== 'checking' && <img className="photo" src={busy.url} alt={say('photo.yours')} />}
         </Screen>
       ) : (
         <Heard key={at} value={sent(data, step.name === 'tank' ? step.tank : undefined)}>
-        <div className="step">
-          {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
-            <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
-          )}
-          {offlineAt === at && (
-            <p role="alert" className="note">
-              There is no connection. Go where the signal is better, then try again.
-            </p>
-          )}
-          {step.name === 'start' && (
-            <Screen title="Read a pesticide label">
-              <p className="large">Find the English table of crops and doses. It is on the pack, or on the paper inside.</p>
-              <TakePhoto label="Take a photo of the table" onFile={again} />
-            </Screen>
-          )}
-          {step.name === 'look' && (
-            <Screen title={step.side === 'table' ? 'Can you read the small print?' : 'Is this the front of the same pack?'}>
-              <img className="photo" src={step.picture.url} alt="Your photo" />
-              <Button icon="yes" isMain onClick={() => void read(step.side, step.picture)}>
-                Yes, use this photo
-              </Button>
-              <Button icon="again" onClick={() => { window.history.back(); }}>
-                No, take it again
-              </Button>
-            </Screen>
-          )}
-          {step.name === 'problem' && (
-            <ProblemScreen problem={step.problem} onFile={(file) => void look(step.side, file)} onRetry={() => { if (step.picture) void read(step.side, step.picture); }} onSkip={step.side === 'front' ? () => { go({ name: 'crop' }); } : null} />
-          )}
-          {step.name === 'front' && (
-            <Screen title="Now the front of the pack">
-              <p className="large">Look for the product name and the coloured diamond.</p>
-              <TakePhoto label="Take a photo of the front" onFile={(file) => void look('front', file)} />
-              <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
-                I do not have the front
-              </Button>
-            </Screen>
-          )}
-          {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
-          {step.name === 'no crop' && <CannotSay title="Your crop is not on the list" text="cropNotFound" onFile={again} />}
-          {step.name === 'caution' && <CannotSay title="I cannot tell you this one" text="caution" onFile={again} />}
-          {step.name === 'too old' && (
-            <Screen title="Please start again">
-              <p className="large">This visit was open for too long.</p>
-              <TakePhoto label="Take a photo of the table" onFile={again} />
-            </Screen>
-          )}
-          {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
-          {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
-          {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
-          {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} />}
-          {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
-          {step.name === 'tank' && (
-            <TankAnswer
-              tank={step.tank}
-              reply={step.reply}
-              dose={step.result.sentences.find(({ topic }) => topic === 'dose')?.text ?? ''}
-              onTank={(tank) => void send({}, { tank, result: step.result })}
-              onChange={() => { go({ name: 'tank size', result: step.result }); }}
-            />
-          )}
-        </div>
+          <div className="step">
+            {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
+              <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
+            )}
+            {offlineAt === at && (
+              <p role="alert" className="note">
+                {say('common.offline')}
+              </p>
+            )}
+            {step.name === 'start' && (
+              <Screen title={say('start.title')}>
+                <p className="large">{say('start.help')}</p>
+                <TakePhoto label="photo.table" onFile={again} />
+              </Screen>
+            )}
+            {step.name === 'look' && (
+              <Screen title={say(step.side === 'table' ? 'look.table' : 'look.front')}>
+                <img className="photo" src={step.picture.url} alt={say('photo.yours')} />
+                <Button icon="yes" isMain onClick={() => void read(step.side, step.picture)}>
+                  {say('look.yes')}
+                </Button>
+                <Button icon="again" onClick={() => { window.history.back(); }}>
+                  {say('look.no')}
+                </Button>
+              </Screen>
+            )}
+            {step.name === 'problem' && (
+              <ProblemScreen problem={step.problem} onFile={(file) => void look(step.side, file)} onRetry={() => { if (step.picture) void read(step.side, step.picture); }} onSkip={step.side === 'front' ? () => { go({ name: 'crop' }); } : null} />
+            )}
+            {step.name === 'front' && (
+              <Screen title={say('front.title')}>
+                <p className="large">{say('front.help')}</p>
+                <TakePhoto label="photo.front" onFile={(file) => void look('front', file)} />
+                <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
+                  {say('front.missing')}
+                </Button>
+              </Screen>
+            )}
+            {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
+            {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text="cropNotFound" onFile={again} />}
+            {step.name === 'caution' && <CannotSay title="caution.title" text="caution" onFile={again} />}
+            {step.name === 'too old' && (
+              <Screen title={say('old.title')}>
+                <p className="large">{say('old.help')}</p>
+                <TakePhoto label="photo.table" onFile={again} />
+              </Screen>
+            )}
+            {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
+            {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
+            {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
+            {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} />}
+            {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
+            {step.name === 'tank' && (
+              <TankAnswer
+                tank={step.tank}
+                reply={step.reply}
+                dose={step.result.sentences.find(({ topic }) => topic === 'dose')?.text ?? ''}
+                onTank={(tank) => void send({}, { tank, result: step.result })}
+                onChange={() => { go({ name: 'tank size', result: step.result }); }}
+              />
+            )}
+          </div>
         </Heard>
       )}
     </TakenPhotos>

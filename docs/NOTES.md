@@ -346,3 +346,11 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - Practice mode plays a quiet tone, about as long as the words would take. Emergency stops the sound of the label.
 - Sound counts towards the same daily limit as photos, and one phone may ask for 60 sounds in an hour.
 - Sound is WAV, about 44 KB for each second. A smaller format can be tried later on a slow connection.
+- Paid sound run, 27 December 2026, approved by the project owner with a stop at ₹20: the reviewed English fixed texts only. Worked out before it started: 25 texts, 3,116 characters, ₹7.35 with GST.
+- Really spent: ₹7.35 with GST, 25 calls, no errors. The voice speaks about 17 characters a second, so a complete summary of 250 characters takes about 15 seconds. Each clip took 0.2 to 1.6 seconds to make. No person has listened to the clips yet.
+
+## Phase 7: Hindi and Telugu
+
+- Every text on the screens is in `SCREEN_TEXT` in label-core, beside `FIXED_TEXT` and `WORDING`. A test draws every screen in Hindi and in Telugu and fails if an English word is left.
+- The Hindi and Telugu are drafts written by a program. No native speaker has read them, so nobody can see or hear them (R12). The server refuses a language without a review too.
+- `private/make-review.mjs` makes the file for the reviewer.

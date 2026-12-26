@@ -1,12 +1,15 @@
 'use client';
 
 import { useRef, type RefObject } from 'react';
+import type { ScreenText } from 'label-core';
+import { useWords } from './language.tsx';
 import { Button } from './ui.tsx';
 
-type Props = { label: string; onFile: (file: File) => void };
+type Props = { label: ScreenText; onFile: (file: File) => void };
 
 /** The camera first, and the gallery for a photo that someone sent. */
 export function TakePhoto({ label, onFile }: Props) {
+  const { say } = useWords();
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const input = (ref: RefObject<HTMLInputElement | null>, capture?: 'environment') => (
@@ -28,10 +31,10 @@ export function TakePhoto({ label, onFile }: Props) {
       {input(camera, 'environment')}
       {input(gallery)}
       <Button icon="camera" isMain onClick={() => camera.current?.click()}>
-        {label}
+        {say(label)}
       </Button>
       <Button icon="gallery" onClick={() => gallery.current?.click()}>
-        Choose a photo
+        {say('photo.choose')}
       </Button>
     </>
   );

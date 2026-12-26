@@ -1,46 +1,37 @@
 'use client';
 
-import { FIXED_TEXT, type Topic } from 'label-core';
+import { Call } from './call.tsx';
 import { Diamond, isColour } from './diamond.tsx';
+import { useWords } from './language.tsx';
 import { Listen } from './listen.tsx';
 import type { Go, Result } from './state.ts';
-import { Button, Call, keep, Screen } from './ui.tsx';
-
-const HEADINGS: Record<Topic, string> = {
-  product: 'Product',
-  danger: 'Danger',
-  gear: 'What to wear',
-  dose: 'How much',
-  water: 'Water',
-  waiting: 'Before harvest',
-  reentry: 'Before going back into the field',
-  storage: 'Storage',
-};
+import { Button, keep, Screen } from './ui.tsx';
 
 /** Only sentences that label-core made from what the person confirmed. */
 export function ResultScreen({ result, go, isPractice }: { result: Result; go: Go; isPractice: boolean }) {
+  const { say, fixed } = useWords();
   return (
-    <Screen title="What the label says">
+    <Screen title={say('result.title')}>
       <Listen say="summary" isMain />
       <p>
-        {FIXED_TEXT.aiVoice.en} {isPractice && 'In practice you hear a tone, not a voice.'}
+        {fixed('aiVoice')} {isPractice && say('practice.sound')}
       </p>
       {result.sentences.map(({ topic, text, needsHelp }) => (
         <section key={topic} className="fact">
-          <h2>{HEADINGS[topic]}</h2>
+          <h2>{say(`topic.${topic}`)}</h2>
           {topic === 'danger' && isColour(result.colour) && <Diamond colour={result.colour} />}
           <p className="large">{keep(text)}</p>
-          <Listen say={topic} about={HEADINGS[topic]} />
+          <Listen say={topic} about={say(`topic.${topic}`)} />
           {needsHelp && <Call who="farming" />}
         </section>
       ))}
-      <p>{FIXED_TEXT.expiry.en}</p>
-      <p className="note">{FIXED_TEXT.notice.en}</p>
+      <p>{fixed('expiry')}</p>
+      <p className="note">{fixed('notice')}</p>
       <Button icon="tank" onClick={() => { go({ name: 'tank size', result }); }}>
-        How much for my tank?
+        {say('tank.open')}
       </Button>
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
-        Another crop on this label
+        {say('result.another')}
       </Button>
     </Screen>
   );

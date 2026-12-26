@@ -1,27 +1,30 @@
 'use client';
 
-import { FIXED_TEXT } from 'label-core';
+import type { ScreenText } from 'label-core';
+import { Call } from './call.tsx';
+import { useWords } from './language.tsx';
 import { Listen } from './listen.tsx';
 import type { Data, Go } from './state.ts';
-import { Button, Call, Icon, keep, Screen } from './ui.tsx';
+import { Button, Icon, Screen } from './ui.tsx';
 import { TakePhoto } from './take.tsx';
 
 export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
+  const { say } = useWords();
   const { rows = [], pack } = data.label ?? {};
   const choose = (row: number) => {
     const isBlocked = rows[row]?.isBlocked ?? true;
     go(isBlocked ? { name: 'caution' } : pack?.strengths.length ? { name: 'strength', at: 0, note: null } : { name: 'caution' }, { row, strengths: [], typings: [], typed: {}, isSecondTry: false, confirm: null, answers: {} });
   };
   return (
-    <Screen title="Which crop will you spray?">
+    <Screen title={say('crop.title')}>
       <ul className="choices">
         {rows.map(({ crop, pest }, index) => (
           <li key={index}>
             <button type="button" className="button" onClick={() => { choose(index); }}>
               <span>
-                <strong>{crop ?? 'A crop I could not read'}</strong>
+                <strong>{crop ?? say('crop.notRead')}</strong>
                 <br />
-                {pest ?? 'pest not read'}
+                {pest ?? say('crop.pestNotRead')}
               </span>
               <Icon name="next" />
             </button>
@@ -29,20 +32,21 @@ export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
         ))}
       </ul>
       <Button icon="no" onClick={() => { go({ name: 'no crop' }); }}>
-        My crop is not here
+        {say('crop.missing')}
       </Button>
     </Screen>
   );
 }
 
 /** The approved words for a crop that was not read, or for a row that nobody can confirm. */
-export function CannotSay({ title, text, onFile }: { title: string; text: 'cropNotFound' | 'caution'; onFile: (file: File) => void }) {
+export function CannotSay({ title, text, onFile }: { title: ScreenText; text: 'cropNotFound' | 'caution'; onFile: (file: File) => void }) {
+  const { say, fixed } = useWords();
   return (
-    <Screen title={title}>
-      <p className="large">{keep(FIXED_TEXT[text].en)}</p>
+    <Screen title={say(title)}>
+      <p className="large">{fixed(text)}</p>
       <Listen say={text} />
       <Call who="farming" />
-      <TakePhoto label="Take the photo again" onFile={onFile} />
+      <TakePhoto label="photo.again" onFile={onFile} />
     </Screen>
   );
 }

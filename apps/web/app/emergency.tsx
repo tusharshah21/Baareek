@@ -1,9 +1,10 @@
 'use client';
 
-import { FIXED_TEXT } from 'label-core';
 import { createContext, useContext, useId, useRef } from 'react';
+import { Call } from './call.tsx';
+import { useWords } from './language.tsx';
 import { Listen, stopSound } from './listen.tsx';
-import { Button, Call, Icon, keep } from './ui.tsx';
+import { Button, Icon } from './ui.tsx';
 
 /** The photos that the person took, for a doctor. Never the made-up label. */
 export const TakenPhotos = createContext<string[]>([]);
@@ -14,6 +15,7 @@ export function Emergency() {
   const talk = useRef<HTMLDialogElement>(null);
   const photos = useContext(TakenPhotos);
   const title = useId();
+  const { say, fixed } = useWords();
   const open = () => {
     stopSound();
     card.current?.showModal();
@@ -22,33 +24,33 @@ export function Emergency() {
     <>
       <button type="button" className="emergency" onClick={open}>
         <Icon name="alert" />
-        <span>Emergency</span>
+        <span>{say('emergency.button')}</span>
       </button>
-      <dialog ref={card} className="sheet" aria-label="Emergency">
-        <h2>Emergency</h2>
-        <p className="large">{keep(FIXED_TEXT.emergency.en)}</p>
+      <dialog ref={card} className="sheet" aria-label={say('emergency.button')}>
+        <h2>{say('emergency.button')}</h2>
+        <p className="large">{fixed('emergency')}</p>
         <Call who="emergency" isMain />
         <Call who="poisons" />
         <Listen say="emergency" />
         <Button icon="talk" onClick={() => { stopSound(); talk.current?.showModal(); }}>
-          I need to talk to someone
+          {say('emergency.talk')}
         </Button>
-        {photos.length > 0 && <p>Show this photo to the doctor.</p>}
+        {photos.length > 0 && <p>{say('emergency.photo')}</p>}
         {photos.map((url) => (
-          <img key={url} className="for-doctor" src={url} alt="Your photo of the label" />
+          <img key={url} className="for-doctor" src={url} alt={say('emergency.photoName')} />
         ))}
         <Button icon="close" onClick={() => card.current?.close()}>
-          Close
+          {say('common.close')}
         </Button>
       </dialog>
       <dialog ref={talk} className="sheet" aria-labelledby={title}>
-        <h2 id={title}>You are not alone</h2>
-        <p className="large">{keep(FIXED_TEXT.distress.en)}</p>
+        <h2 id={title}>{say('emergency.talkTitle')}</h2>
+        <p className="large">{fixed('distress')}</p>
         <Call who="distress" isMain />
         <Call who="emergency" />
         <Listen say="distress" />
         <Button icon="close" onClick={() => talk.current?.close()}>
-          Close
+          {say('common.close')}
         </Button>
       </dialog>
     </>

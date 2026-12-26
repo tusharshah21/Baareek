@@ -4,6 +4,7 @@ export { asciiDigits } from './digits.ts';
 export * from './gate.ts';
 export * from './label.ts';
 export * from './numbers.ts';
+export * from './screens.ts';
 export * from './speech.ts';
 export * from './rows.ts';
 export * from './strength.ts';

@@ -1,0 +1,63 @@
+import type { Language } from 'label-core';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import { Amount } from '../app/amount.tsx';
+import { Confirm, type Question } from '../app/confirm.tsx';
+import { CannotSay, ChooseCrop } from '../app/crop.tsx';
+import { TopBar } from '../app/emergency.tsx';
+import { ChooseLanguage, InLanguage } from '../app/language.tsx';
+import { Pictures } from '../app/pictures.tsx';
+import { ProblemScreen, type Problem } from '../app/problem.tsx';
+import { ResultScreen } from '../app/result.tsx';
+import { TypeField } from '../app/row.tsx';
+import { NOTHING, type Data } from '../app/state.ts';
+import { Strength } from '../app/strength.tsx';
+import { TankAnswer, TankSize } from '../app/tank.tsx';
+
+const nothing = () => undefined;
+const EMPTY: Data = { ...NOTHING, label: { sealed: '', rows: [{ crop: null, pest: null, isBlocked: false }], pack: { brand: null, formulation: null, signalWord: null, colour: null, gear: [], storage: null, strengths: [{ name: null, text: null, mustType: false }] } } };
+const QUESTIONS: Question[] = ['crop', 'pest', 'reentry', 'formulation', 'brand', 'signalWord', 'colour', 'isGearListComplete', 'storage'];
+const PROBLEMS: Problem[] = ['blurry', 'dark', 'unclear', 'wrong side', 'partly read', 'no rows', 'no answer', 'not a photo', 'no credits', 'daily limit', 'busy'];
+const TANK = { next: 'tank', text: '', needsHelp: false } as const;
+const amount = { ...TANK, kind: 'amount', working: { byArea: 5, byWater: 6, unit: 'g' } } as unknown as Parameters<typeof TankAnswer>[0]['reply'];
+const ask = { ...TANK, kind: 'ask', tanks: 13.5 } as unknown as Parameters<typeof TankAnswer>[0]['reply'];
+const result = { next: 'result', sentences: ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 'reentry', 'storage'].map((topic) => ({ topic, text: '', needsHelp: true })), colour: null, crop: '', pest: '' } as unknown as Parameters<typeof ResultScreen>[0]['result'];
+
+const SCREENS: [string, ReactNode][] = [
+  ['top', <TopBar key="1" />],
+  ['crop', <ChooseCrop key="1" data={EMPTY} go={nothing} />],
+  ['no crop', <CannotSay key="1" title="crop.missingTitle" text="cropNotFound" onFile={nothing} />],
+  ['pictures', <Pictures key="1" pictures={{ table: 'x', front: 'y' }} first="table" isFixed />],
+  ['strength', <Strength key="1" data={EMPTY} step={{ name: 'strength', at: 0, note: 'does not fit' }} onDone={nothing} />],
+  ['amount', <Amount key="1" units={{ days: 'unit.days' }} canBeEmpty onDone={nothing} />],
+  ['result', <ResultScreen key="1" result={result} go={nothing} isPractice />],
+  ['tank size', <TankSize key="1" onDone={nothing} />],
+  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} />],
+  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} />],
+  ...QUESTIONS.map((question): [string, ReactNode] => [question, <Confirm key="1" question={question} data={EMPTY} onDone={nothing} />]),
+  ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
+  ...PROBLEMS.flatMap((problem): [string, ReactNode][] => [
+    [problem, <ProblemScreen key="1" problem={problem} onFile={nothing} onRetry={nothing} onSkip={null} />],
+    [`${problem} (front)`, <ProblemScreen key="1" problem={problem} onFile={nothing} onRetry={nothing} onSkip={nothing} />],
+  ]),
+];
+
+/** What a person sees or a screen reader says, without the tags. */
+const wordsOf = (html: string) => `${[...html.matchAll(/(?:aria-label|alt)="([^"]*)"/g)].map(([, text]) => text).join(' ')} ${html.replaceAll(/<[^>]*>/g, ' ')}`.replaceAll(/&[a-z#0-9]+;/g, ' ');
+/** Printed on the pack or the sprayer, the name of the app, or "AI", which the drafts keep as it is. */
+const PRINTED = /Baareek|Formulation|Product|A\.I\.|Water|Dilution|Waiting period|Re-entry period|\b(?:AI|POISON|DANGER|CAUTION|SG|SC|EC|HA|ml|kg|g)\b/g;
+
+describe.each<[Language, RegExp]>([['hi', /\p{Script=Devanagari}/u], ['te', /\p{Script=Telugu}/u]])('the screens in %s', (language, script) => {
+  it.each(SCREENS)('%s has no English left in it', (_, screen) => {
+    const text = wordsOf(renderToStaticMarkup(<InLanguage value={language}>{screen}</InLanguage>));
+    expect(text).toMatch(script);
+    expect(text.replaceAll(PRINTED, '').match(/\p{Script=Latin}+/gu)).toBeNull();
+  });
+});
+
+it('the language screen shows each language in its own script, and only what it is given', () => {
+  const page = (languages: Language[]) => renderToStaticMarkup(<ChooseLanguage languages={languages} onChoose={nothing} />);
+  expect(page(['en', 'hi'])).toContain('हिन्दी');
+  expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
+});

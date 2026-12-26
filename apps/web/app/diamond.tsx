@@ -1,5 +1,5 @@
 export type Colour = 'red' | 'yellow' | 'blue' | 'green';
-export const COLOURS: Record<Colour, string> = { red: 'Red', yellow: 'Yellow', blue: 'Blue', green: 'Green' };
+export const COLOURS = { red: 'colour.red', yellow: 'colour.yellow', blue: 'colour.blue', green: 'colour.green' } as const;
 const INK: Record<Colour, string> = { red: '#c8102e', yellow: '#f5c400', blue: '#1f5fbf', green: '#1b8a3a' };
 export const isColour = (name: string | null): name is Colour => name !== null && name in COLOURS;
 

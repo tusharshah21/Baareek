@@ -223,3 +223,15 @@ describe('sound', () => {
     expect(limits.start('b', 2, 1, 'sound')).toBe('daily limit');
   });
 });
+
+describe('the language', () => {
+  it('is refused until a native speaker has reviewed it (SPEC R12)', () => {
+    expect(speechFor({ say: 'emergency', language: 'en' })).toHaveLength(1);
+    for (const language of ['hi', 'te', 'xx', 1, null]) expect(speechFor({ say: 'emergency', language })).toBeNull();
+  });
+
+  it('is refused for the written answer too', async () => {
+    const visit = { row: 0, strengths: [], typings: [], isSecondTry: false };
+    expect(answerVisit({ sealed: await sealed(), visit, language: 'hi' })).toBeNull();
+  });
+});
