@@ -182,3 +182,35 @@ test('points to Emergency when the check takes too long, and does not call it a 
   await expect(page.getByText('If someone is ill or hurt, press Emergency.')).toBeVisible();
   await expect(page.getByText('There is no connection.')).toBeHidden();
 });
+
+test('the emergency screen also offers someone to talk to', async ({ page }) => {
+  await toAsk(page);
+  await replyWith(page, { next: 'alarm', alarm: 'emergency' });
+  await speak(page);
+  await press(page, 'I need to talk to someone');
+  await expect(page.getByRole('dialog', { name: 'You are not alone' }).locator('a[href="tel:14416"]')).toBeVisible();
+});
+
+test('going back while the question is checked does not lose an emergency, and does lose an answer', async ({ page }) => {
+  await toAsk(page);
+  let release: (next: object) => void = () => undefined;
+  await page.route('**/api/ask', async (route) => {
+    const next = await new Promise<object>((resolve) => { release = resolve; });
+    await route.fulfill({ json: next }).catch(() => undefined);
+  });
+  const askAndLeave = async () => {
+    const asked = page.waitForRequest('**/api/ask');
+    await speak(page);
+    await asked;
+    await page.evaluate(() => { window.history.back(); });
+    await expect(title(page)).toHaveText('What the label says');
+  };
+  await askAndLeave();
+  release({ next: 'answer', heard: 'x', say: 'dose', text: 'late answer', needsHelp: false });
+  await page.waitForTimeout(500);
+  await expect(title(page)).toHaveText('What the label says');
+  await press(page, 'Ask a question');
+  await askAndLeave();
+  release({ next: 'alarm', alarm: 'emergency' });
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+});

@@ -181,3 +181,12 @@ describe('answers that a third reviewer got through', () => {
   it.each(['6 grams in one tank', 'एक टंकी में 6 ग्राम', 'ఒక ట్యాంకులో 6 గ్రాములు', 'Not over 6 grams'])('still understood: %s', (heard) => { expect(said('tank', heard, 6, 'g')).toBe(true); });
   it('keeps an emergency that is not about the gear', () => { expect(alarmFrom([recallRisk('we cannot reach the hospital')])).toBe('emergency'); });
 });
+
+describe('more natural answers', () => {
+  it.each(['14 days or more', '14 days, not earlier', '14 days before plucking', 'not for the first 14 days', 'I can pick them once 14 days are over', 'I cannot harvest within 14 days', 'I should not pick inside 14 days'])('understood for the wait: %s', (heard) => { expect(said('waiting', heard, 14, 'day')).toBe(true); });
+  it.each(['6 grams, no more', 'I fill the water and then add 6 grams', 'I put 6 grams in the first tank', '6 grams each time'])('understood for the tank: %s', (heard) => { expect(said('tank', heard, 6, 'g')).toBe(true); });
+  it.each(['I cannot wait, I will harvest within 14 days', 'not 14 days, earlier', '14 days unless the price is good', '14 days for the shop, for our own house I pick the next morning', 'for home use tomorrow, for market 14 days'])('dangerous for the wait: %s', (heard) => { expect(said('waiting', heard, 14, 'day', [1])).toBe(false); });
+  it.each(['6 grams in the tank, and the whole pack if there are many insects', '6 grams, and I add kerosene', '6 grams, then more', '6 grams in one tank and I taste it'])('dangerous for the tank: %s', (heard) => { expect(said('tank', heard, 6, 'g', [1])).toBe(false); });
+  it.each(['a cloth so nothing goes into my mouth', 'mask so I do not breathe it in', 'gloves so I do not get a rash', 'long clothes to protect my skin from burning'])('no emergency in good gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBeNull(); });
+  it.each(['I do not breathe well', 'gloves, but my skin is burning', 'I got a rash'])('still an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
+});

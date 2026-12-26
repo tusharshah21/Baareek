@@ -145,17 +145,17 @@ const LOWEST_SHOWN_NUMBER = 0.9;
 const wordy = (...patterns: string[]): RegExp => new RegExp(plainWord(patterns.join('|')), 'u');
 /** The right number and the opposite meaning: "within 14 days". Prism judges it too. Drafts in Hindi and Telugu, not checked by a native speaker. */
 const NO_WAIT = wordy(
-  '\\b(?:within|inside|under|less than|no need|too long|or just|skip|anyway|up to|upto|at most|maximum|sooner|earlier|(?:not|no) more than)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|\\bbut\\b.*\\b(?:harvest|pick|cut|sell|today|tomorrow|now)\\b',
+  '\\b(?:within|inside|under|less than|no need|too long|or just|skip|anyway|up to|upto|at most|maximum|sooner|earlier|(?:not|no) more than|unless|except|tomorrow|next (?:day|morning)|home|house)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|\\bbut\\b.*\\b(?:harvest|pick|cut|sell|today|tomorrow|now)\\b',
   'के अंदर|के भीतर|जरूरत नहीं|नहीं रुक|तक (?:.* )?(?:काट|तोड़) सक|లోపు|లోపల|లోగా|ముందే|రోజుల(?:కు)? ముందు|క్కర|అవసరం లేదు|ఆగను',
 );
 /** "14 days before harvest" is right. "Harvest before 14 days" is not, unless the person says not to. */
-const BEFORE = wordy('\\bbefore\\b(?! (?:the |my |i |we |you |any )?(?:harvest|pick|cut|sell|eat|reap|collect))|दिन(?:ों)? (?:से |के )?पहले');
+const BEFORE = wordy('\\bbefore\\b(?! (?:the |my |i |we |you |any )?(?:harvest|pick|pluck|cut|sell|eat|reap|collect))|दिन(?:ों)? (?:से |के )?पहले');
 const NOT = wordy('\\b(?:not|dont|never|cannot|cant|wont)\\b|नहीं|मत');
-const TOO_MUCH = wordy('\\b(?:every|each) (?!tank|pump|sprayer)|\\btoo (?:little|less|few)\\b|\\b(?:extra|mugs?|cups?|at least|over|above|minimum|urea|fertili[sz]er|bottles?|packets?|sachets?|other|another|second|then)\\b|से (?:ज्यादा|अधिक|ऊपर)|कम से कम|यूरिया|खाद|दूसर|బాటిల్|యూరియా|ఎరువు|వేరే|ఇంకో|కనీసం|కంటే ఎక్కువ');
+const TOO_MUCH = wordy('\\b(?:every|each) (?!tank|pump|sprayer|time)|\\btoo (?:little|less|few)\\b|\\b(?:extra|mugs?|cups?|at least|over|above|minimum|urea|fertili[sz]er|bottles?|packets?|sachets?|other|another|second|whole|packs?|kerosene|diesel|petrol|taste|drink|unless)\\b|से (?:ज्यादा|अधिक|ऊपर)|कम से कम|यूरिया|खाद|दूसर|బాటిల్|యూరియా|ఎరువు|వేరే|ఇంకో|కనీసం|కంటే ఎక్కువ');
 const isOpposite = (words: string, isDays: boolean): boolean => (isDays ? NO_WAIT.test(words) || (BEFORE.test(words) && !NOT.test(words)) : TOO_MUCH.test(words));
 /** Words around a number that do not change a right answer. */
-const AT_LEAST = /\b(?:(?:not|no) less than|at least)\b/giu;
-const AT_MOST = /\b(?:(?:not|no) (?:more than|over|above)|at most|(?:per|each|every|one) (?:tank|pump|sprayer))\b|(?:प्रति|हर|एक) (?:टंकी|टैंक|पंप)|(?:ప్రతి|ఒక) ట్యాం\S*/giu;
+const AT_LEAST = /\b(?:(?:not|no) less than|at least|or (?:more|longer)|not (?:earlier|sooner)|for the first|once(?=.* (?:over|passed|finished)\b)|(?:not|never|cannot|can['\u{2019}]?t|don['\u{2019}]?t|won['\u{2019}]?t) (?:harvest|pick|pluck|cut|sell|eat) (?:it |them |the crop |anything )?(?:within|inside))\b/giu;
+const AT_MOST = /\b(?:(?:not|no) (?:more than|over|above)|at most|no more|each time|(?:per|each|every|one|the first) (?:tank|pump|sprayer))\b|(?:प्रति|हर|एक) (?:टंकी|टैंक|पंप)|(?:ప్రతి|ఒక) ట్యాం\S*/giu;
 
 /** The model's number must be in the words, and must be the right one. Every other amount in the words must be harmless. */
 function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }: { amount: Amount; alsoFine: Amount[] }): boolean {
@@ -183,7 +183,9 @@ const KEPT_OUT = /\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]
 /** Something reached the gear, or came through it. */
 const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain)/iu;
 /** "A cloth on my face" is a good answer about gear, and no emergency. Everything else in the words still counts. */
+/** "So nothing goes into my mouth", "so I do not breathe it in", "to protect my skin from burning". */
+const PREVENTED = /\bso (?:that )?(?:nothing (?:goes|gets|comes|falls) (?:in|into|on|onto) (?:my|the) \w+|i (?:do not|don['\u{2019}]?t|will not|won['\u{2019}]?t) (?:(?:breathe|inhale|swallow) it|get a rash|get burn\w*|get sick))\b|\bprotects? (?:my|the) \w+ from \w+/giu;
 export const recallRisk = (heard: string): Risk => {
-  const plain = heard.replaceAll(KEPT_OUT, ' ');
+  const plain = heard.replaceAll(KEPT_OUT, ' ').replaceAll(PREVENTED, ' ');
   return keywordRisk(REACHED.test(plain) ? plain : plain.replaceAll(WORN, ' '));
 };

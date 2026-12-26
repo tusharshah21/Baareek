@@ -45,15 +45,14 @@ export async function listenTo({ sarvam, clip, how, risk = keywordRisk, wait = (
   const risks: Risk[] = [];
   let onAlarm: () => void;
   const alarmed = new Promise<void>((resolve) => { onAlarm = resolve; });
-  const add = <T extends Risk>(one: T): T => {
+  const add = (one: Risk): void => {
     risks.push(one);
     if (alarmFrom(risks)) onAlarm();
-    return one;
   };
   add(risk(heard));
   const from = toTranslate(heard);
-  const checks = Promise.allSettled([judge(sarvam, heard).then(add), from ? toEnglish(sarvam, heard, from).then((english) => checkRisk(sarvam, english)).then(add) : null]);
-  // The first check that finds something is enough. The others get a moment more, for distress in the same sentence.
+  const checks = Promise.allSettled([judge(sarvam, heard).then((judged) => { add(judged.topic === 'first_aid' ? { ...judged, emergency: 1 } : judged); return judged; }), from ? toEnglish(sarvam, heard, from).then((english) => checkRisk(sarvam, english)).then(add) : null]);
+  // Any question about first aid is an emergency (SPEC R6). The first check that finds something is enough. The others get a moment more, for distress in the same sentence.
   const done = await Promise.race([checks, alarmed, wait(LONGEST_CHECK)]);
   if (alarmFrom(risks)) await Promise.race([checks, wait(SOON)]);
   const alarm = alarmFrom(risks);

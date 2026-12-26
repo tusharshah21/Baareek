@@ -72,16 +72,24 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
   const [work, setWork] = useState<ReturnType<typeof workIn>>([]);
   const note = (response: Response) => { setWork((before) => [...before, ...workIn(response.headers.get('Server-Timing'))]); };
-  const running = useRef<AbortController | null>(null);
-  const isQuestion = useRef(false);
+  const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean } | null>(null);
+  /** For a reply that comes when another screen is open. */
+  const latest = useRef(go);
+  useEffect(() => { latest.current = go; }, [go]);
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
     // Back during a request stops it, so a late answer cannot move the person forward.
-    const onBack = () => { running.current?.abort('back'); };
+    // A question goes on, only to find an emergency in it.
+    const onBack = () => {
+      if (running.current?.isQuestion) {
+        running.current.hasLeft = true;
+        setBusy(null);
+      } else running.current?.control.abort('back');
+    };
     // A question stops for an emergency. Reading a photo goes on, because it is paid for and makes no sound.
-    const onEmergency = () => { if (isQuestion.current) onBack(); };
+    const onEmergency = () => { if (running.current?.isQuestion) running.current.control.abort('back'); };
     window.addEventListener('popstate', onBack);
     window.addEventListener(EMERGENCY_OPENS, onEmergency);
     return () => {
@@ -90,21 +98,22 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     };
   }, []);
 
-  /** Null when there was no answer in time, and `back` when the person went back. */
+  /** Null when there was no answer in time, and `back` when the person went back. An alarm comes through also then. */
   const ask = async <T,>(url: string, body: BodyInit, seconds: number): Promise<T | 'back' | null> => {
     const control = new AbortController();
-    running.current = control;
-    isQuestion.current = url === '/api/ask';
+    const request = { control, isQuestion: url === '/api/ask', hasLeft: false };
+    running.current = request;
     const timer = setTimeout(() => { control.abort('slow'); }, seconds * 1000);
     try {
       const response = await fetch(url, { method: 'POST', body, signal: control.signal });
       note(response);
-      return (await response.json()) as T;
+      const reply = (await response.json()) as T;
+      return request.hasLeft && (reply as { next?: string }).next !== 'alarm' ? 'back' : reply;
     } catch {
-      return control.signal.reason === 'back' ? 'back' : null;
+      return request.hasLeft || control.signal.reason === 'back' ? 'back' : null;
     } finally {
       clearTimeout(timer);
-      setBusy(null);
+      if (running.current === request && !request.hasLeft) setBusy(null);
     }
   };
 
@@ -182,11 +191,11 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     const reply = await ask<AskReply | { problem: string }>('/api/ask', form, 60);
     if (reply === 'back') return;
     // Too slow is not offline: the note must point to Emergency.
-    if (!reply && running.current?.signal.reason !== 'slow') setOfflineAt(at);
+    if (!reply && running.current?.control.signal.reason !== 'slow') setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
       if (reply?.problem === 'reload') window.location.reload();
       else go({ name: 'ask', result, note: 'ask.notChecked' });
-    } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
+    } else if (reply.next === 'alarm') latest.current({ name: 'alarm', alarm: reply.alarm });
     else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
     else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else go({ name: 'ask', result, note: ({ 'not heard': 'ask.notHeard', 'not checked': 'ask.notChecked', 'no answer': 'ask.noAnswer' } as const)[reply.next] });
@@ -201,11 +210,11 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('mode', isPractice ? 'practice' : 'live');
     const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
     if (reply === 'back') return;
-    if (!reply && running.current?.signal.reason !== 'slow') setOfflineAt(at);
+    if (!reply && running.current?.control.signal.reason !== 'slow') setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
       if (reply?.problem === 'reload') window.location.reload();
       else go({ ...back, name: 'back', note: 'back.notChecked' });
-    } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
+    } else if (reply.next === 'alarm') latest.current({ name: 'alarm', alarm: reply.alarm });
     else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else if (reply.next === 'understood') go({ ...back, name: 'back', now: 'right' });
     else if (reply.next === 'once more') go({ ...back, name: 'back', now: back.isSecond ? 'shopkeeper' : 'once more' });

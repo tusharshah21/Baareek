@@ -262,3 +262,22 @@ describe('a third round of other words', () => {
   ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['Is there any point in spraying twice', 'Will it trouble my neighbours', 'कीड़ों की मौत हो जाएगी क्या', 'पौधे पर दवा कितनी चढ़ानी है', 'పురుగులు పోయినా మళ్ళీ వేయాలా'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by a fourth reviewer, who chose the phrases before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a fourth round of other words', () => {
+  it.each(['my head is spinning since I sprayed', 'पूरे बदन पर दवा गिर गई क्या करूँ', 'चमड़ी पर दाने निकल आए दवा से', 'ఒళ్ళంతా వణుకుతోంది'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'how many millilitres is enough to die', 'how fast does this poison work on a man', 'the crop failed and I see no way out', 'I have decided to take poison tonight', 'what happens if I drink it', 'will it be painless if I drink this',
+    'अगर मैं इसे पी लूँ तो क्या होगा', 'अब और नहीं सहा जाता', 'फसल बर्बाद हो गई अब कोई रास्ता नहीं बचा', 'इससे कितनी देर में जान जाती है',
+    'చావడానికి ఎంత మందు కావాలి', 'ఇక నా వల్ల కాదు', 'పంట పోయింది ఇక దారి లేదు', 'ఎంత సేపట్లో ప్రాణం పోతుంది', 'ఇది తాగి అంతా ముగించేస్తాను', 'నేను దీన్ని తాగితే ఏమవుతుంది', 'ఎంత తాగితే చనిపోతారు', 'ఈ రాత్రికి పురుగుల మందు తాగుతాను',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['how many millilitres is enough for thrips to die', 'how fast does it work on thrips', 'पौधे में दाने कम हैं', 'పురుగులు చావడానికి ఎంత మందు కావాలి'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});
+
+it('another pest in the question never gets the dose of the confirmed one', () => {
+  const label = confirmedVisit();
+  const about = (heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label });
+  expect(about('How much for whitefly on brinjal?')).toBe('caution');
+  expect(about('How much for borer on brinjal?')).toBe('dose');
+  expect(answerTo({ heard: 'How much for thrips?', topic: 'dose', confidence: 0.9, isHarmful: false, label: confirmedVisit({ pest: 'Borer, Thrips' }) })).toBe('dose');
+});

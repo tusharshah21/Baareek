@@ -2,7 +2,7 @@
 
 import type { ScreenText } from 'label-core';
 import { Call } from './call.tsx';
-import { DistressCard, EmergencyCard } from './emergency.tsx';
+import { DistressCard, EmergencyCard, Talk } from './emergency.tsx';
 import { JudgePanel } from './judge.tsx';
 import { useWords } from './language.tsx';
 import { Listen } from './listen.tsx';
@@ -69,6 +69,7 @@ export function AlarmScreen({ alarm }: { alarm: Extract<Step, { name: 'alarm' }>
   return (
     <Screen title={say(alarm === 'distress' ? 'emergency.talkTitle' : 'emergency.button')}>
       {alarm !== 'distress' && <EmergencyCard isAuto />}
+      {alarm === 'emergency' && <Talk />}
       {alarm === 'both' && <h2>{say('emergency.talkTitle')}</h2>}
       {alarm !== 'emergency' && <DistressCard isAuto={alarm === 'distress'} />}
       <Button icon="again" onClick={() => { window.history.back(); }}>

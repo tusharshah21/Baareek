@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useId, useRef } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Call } from './call.tsx';
 import { useWords } from './language.tsx';
 import { EMERGENCY_OPENS, Listen, stopSound } from './listen.tsx';
@@ -40,6 +40,29 @@ export function DistressCard({ isAuto = false }: { isAuto?: boolean }) {
   );
 }
 
+/** Opens the card for distress. It is beside every emergency text, because a question about poison can be either (SPEC R7). */
+export function Talk() {
+  const talk = useRef<HTMLDialogElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const title = useId();
+  const { say } = useWords();
+  useEffect(() => { if (isOpen) talk.current?.showModal(); }, [isOpen]);
+  return (
+    <>
+      <Button icon="talk" onClick={() => { stopSound(); setIsOpen(true); }}>
+        {say('emergency.talk')}
+      </Button>
+      <dialog ref={talk} className="sheet" aria-labelledby={title} onClose={(event) => { event.stopPropagation(); stopSound(); setIsOpen(false); }}>
+        <h2 id={title}>{say('emergency.talkTitle')}</h2>
+        {isOpen && <DistressCard />}
+        <Button icon="close" onClick={() => talk.current?.close()}>
+          {say('common.close')}
+        </Button>
+      </dialog>
+    </>
+  );
+}
+
 /** On every screen, and inside anything that covers a screen. */
 export function EmergencyButton() {
   const { say } = useWords();
@@ -54,8 +77,6 @@ export function EmergencyButton() {
 /** One card for all the buttons, in the top bar that is always there, so going back cannot close it. The words are fixed (SPEC R6, R7). */
 function Cards() {
   const card = useRef<HTMLDialogElement>(null);
-  const talk = useRef<HTMLDialogElement>(null);
-  const title = useId();
   const { say } = useWords();
   useEffect(() => {
     const open = () => {
@@ -66,25 +87,14 @@ function Cards() {
     return () => { window.removeEventListener(EMERGENCY_OPENS, open); };
   }, []);
   return (
-    <>
-      <dialog ref={card} className="sheet" aria-label={say('emergency.button')}>
-        <h2>{say('emergency.button')}</h2>
-        <EmergencyCard />
-        <Button icon="talk" onClick={() => { stopSound(); talk.current?.showModal(); }}>
-          {say('emergency.talk')}
-        </Button>
-        <Button icon="close" onClick={() => card.current?.close()}>
-          {say('common.close')}
-        </Button>
-      </dialog>
-      <dialog ref={talk} className="sheet" aria-labelledby={title}>
-        <h2 id={title}>{say('emergency.talkTitle')}</h2>
-        <DistressCard />
-        <Button icon="close" onClick={() => talk.current?.close()}>
-          {say('common.close')}
-        </Button>
-      </dialog>
-    </>
+    <dialog ref={card} className="sheet" aria-label={say('emergency.button')} onClose={stopSound}>
+      <h2>{say('emergency.button')}</h2>
+      <EmergencyCard />
+      <Talk />
+      <Button icon="close" onClick={() => card.current?.close()}>
+        {say('common.close')}
+      </Button>
+    </dialog>
   );
 }
 

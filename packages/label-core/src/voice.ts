@@ -38,6 +38,15 @@ export function isStorage(text: string): boolean {
 }
 export const storageToSay = ({ storage }: Pick<Speakable, 'storage'>): string | null => (storage && isStorage(storage) ? storage : null);
 
+/** Words that say the same without them. Everything else in the printed text is a warning, or part of one. */
+const FILLER = new Set('the a an it its their is in of up and or to so always find keep store away out reach from place product not never do'.split(' '));
+const stem = (word: string): string => word.replace(/(?:ed|s)$/, '');
+/** A shorter sentence can be true and still leave out "away from children". */
+export function keepsAll(printed: string, simpler: string): boolean {
+  const kept = new Set(wordsOf(simpler).map(stem));
+  return wordsOf(printed).every((word) => FILLER.has(word) || kept.has(stem(word)));
+}
+
 const SIGNAL_WORDS = /^(?:(?:danger|poison|warning|caution)[\s!.,/-]*)+$/i;
 export const signalToSay = ({ signalWord }: Pick<Speakable, 'signalWord'>): string | null => (signalWord && SIGNAL_WORDS.test(signalWord) ? signalWord : null);
 
@@ -64,7 +73,7 @@ const NAME_WORDS = new Set(
   ].flatMap((line) => line.split(' ').map(plainWord)),
 );
 /** "Two spotted mite" and "2-3 leaf stage" are names. Any other number may be an amount. */
-const NAME_NUMBER = /(?:\p{N}+(?:\s*(?:-|to)\s*\p{N}+)?|\btwo)[\s-]*(?=(?:leaf|leaves|spotted|spot)\b)/giu;
+const NAME_NUMBER = /(?<!\p{N})(?:\d(?:\s*(?:-|to)\s*\d)?(?=[\s-]*(?:leaf|leaves)[\s-]*stage\b)|(?:\d{1,2}|\btwo)(?=[\s-]*spotted\b))/giu;
 const LONGEST_NAME = 200;
 export function isName(text: string): boolean {
   const rest = text.replaceAll(NAME_NUMBER, '');

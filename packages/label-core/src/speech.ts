@@ -2,7 +2,7 @@ import { calculateTank, isBackpack, type NoAmount, type Tank, type TankResult } 
 import { Speakable, type ConfirmedRow } from './gate.ts';
 import { numbersMatch } from './numbers.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
-import { brandToSay, gearToSay, isName, isStorage, signalToSay, storageToSay } from './voice.ts';
+import { brandToSay, gearToSay, isName, isStorage, keepsAll, signalToSay, storageToSay } from './voice.ts';
 import { spokenName } from './words.ts';
 
 export const TOPICS = ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 'reentry', 'storage'] as const;
@@ -111,7 +111,8 @@ export class Speech {
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
     const text = template(label, ask.row, topic, language);
-    const isDraftSafe = draft && storageToSay(label) && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language) && isStorage(draft.text.replace(text, 'Lock it.'));
+    const printed = storageToSay(label);
+    const isDraftSafe = draft && printed && keepsAll(printed, draft.text) && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language) && isStorage(draft.text.replace(text, 'Lock it.'));
     return new Speech(isDraftSafe ? draft.text : text, language);
   }
 

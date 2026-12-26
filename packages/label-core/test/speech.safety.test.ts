@@ -516,3 +516,17 @@ describe('a crop, a pest and a brand are names and nothing else', () => {
   it.each(['Use a full cap when spraying', 'Use the chemical with a cap', 'Gloves or mask'])('no dose and no choice in the gear: %s', (item) => { expect(say('gear', confirmed({}, { protective_gear: [item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} ${FIXED_TEXT.gearNotFound.en}`); });
   it.each(['Store in a separate bottle.', 'Keep in a cool, dry bottle.', 'Keep in a separate container.', 'Keep in a clean box.'])('nothing that sounds like pouring it into another pack: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en); });
 });
+
+/** Found by a fourth reviewer: a shorter sentence is fully supported by the label, and still leaves out a warning. */
+describe('simpler words that leave something out', () => {
+  const simple = (storage_disposal: string, text: string) => say('storage', confirmed({}, { storage_disposal }), EN, { text, support: 1 });
+  it.each([
+    ['Keep locked away from children, food and animals. Never reuse empty containers.', 'Keep it away.'],
+    ['Keep in original container, out of reach of children and away from food. Destroy empty containers.', 'Keep it away from food.'],
+    ['Store below 30 degrees celsius, away from children.', 'Store it away from children.'],
+    ['Keep away from food.', 'Lock it away from children.'],
+  ])('are thrown away: %s', (label, text) => { expect(simple(label, text)).toBe(`The label says: ${label}`); });
+  it.each([['Keep locked, away from food and children.', 'Lock it away from children and food.'], ['Store in a cool and dry place. Destroy the empty container.', 'Keep it in a dry, cool place. Destroy empty containers.']])('are used when nothing is missing: %s', (label, text) => { expect(simple(label, text)).toBe(text); });
+  it.each(['Thrips 300-500 Leaf curl', 'Borer 1000 leaf folder', 'Borer 5 leaf folder', '300 spotted mite'])('no amount before a leaf or a spot: %s', (pest) => { expect(say('dose', confirmed({ pest }))).toBe(FIXED_TEXT.cropNotConfirmed.en); });
+  it('28 spotted beetle is a name', () => { expect(say('dose', confirmed({ pest: '28-spotted beetle' }))).toContain('28-spotted beetle: 200 to 300 ml'); });
+});

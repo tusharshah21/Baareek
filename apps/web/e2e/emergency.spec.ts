@@ -85,3 +85,24 @@ test('the card stays open when the phone goes back, also when it was opened over
   await expect(card(page)).toBeVisible();
   await expect(card(page).getByRole('link', { name: 'Call 112' })).toBeVisible();
 });
+
+test('closing the card stops its sound', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'pause')?.value as () => void;
+    Object.assign(window, { pauses: 0 });
+    HTMLMediaElement.prototype.pause = function pause(this: HTMLMediaElement) {
+      (window as unknown as { pauses: number }).pauses += 1;
+      real.call(this);
+    };
+  });
+  const pauses = () => page.evaluate(() => (window as unknown as { pauses: number }).pauses);
+  await page.goto('/');
+  await page.locator('.emergency').click();
+  const played = page.waitForResponse('**/api/speak');
+  await card(page).getByRole('button', { name: 'Listen' }).click();
+  await played;
+  await page.waitForTimeout(200);
+  const before = await pauses();
+  await card(page).getByRole('button', { name: 'Close' }).click();
+  await expect.poll(pauses).toBeGreaterThan(before);
+});

@@ -22,7 +22,6 @@ export async function checkBack({ sarvam, clip, body, wait }: Question): Promise
   const isGear = question !== 'start again' && question.topic === 'gear';
   const said = await listenTo({ sarvam, clip, wait, how: { mode: 'verbatim' }, ...(isGear && { risk: recallRisk }) });
   if (said.next !== 'heard') return said;
-  if (said.judged.topic === 'first_aid') return { next: 'alarm', alarm: 'emergency' };
   if (question === 'start again') return { next: question };
   const { topic, recall, tank } = question;
   const { heard } = said;

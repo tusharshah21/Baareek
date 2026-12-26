@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { clipFrom, SarvamError } from 'sarvam';
 import { answerQuestion } from '../../../server/ask.ts';
 import { checkBack, rightAnswer } from '../../../server/back.ts';
@@ -34,6 +35,8 @@ export async function POST(request: Request): Promise<Response> {
   } finally {
     // The reply does not wait for every check. None may start a call that is not counted.
     sarvam.stop();
-    await spend.finish(isLive() ? sarvam.mostSpent : 0);
+    // An alarm does not wait for the money to be counted. If this never runs, the highest price stays counted.
+    const spent = isLive() ? sarvam.mostSpent : 0;
+    after(() => spend.finish(spent));
   }
 }

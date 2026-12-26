@@ -114,9 +114,9 @@ describe('simpler words from a model', () => {
   };
 
   it('are used for storage when every check passes, and are heard exactly as shown', async () => {
-    const reply = await ask({ ...storage, says: 'Lock it away from children.' });
-    expect(reply).toMatchObject({ say: 'storage', text: 'Lock it away from children.' });
-    expect(await listen(reply)).toBe('Lock it away from children.');
+    const reply = await ask({ ...storage, says: 'Lock it away from food.' });
+    expect(reply).toMatchObject({ say: 'storage', text: 'Lock it away from food.' });
+    expect(await listen(reply)).toBe('Lock it away from food.');
   });
 
   it.each([
@@ -130,7 +130,7 @@ describe('simpler words from a model', () => {
   });
 
   it('cannot come from the phone, or be moved to another topic', async () => {
-    const reply = await ask({ ...storage, says: 'Lock it away from children.' });
+    const reply = await ask({ ...storage, says: 'Lock it away from food.' });
     expect(await listen(reply, { draft: 'Drink it.' })).toMatch(/^The label says: /);
     expect(await listen(reply, { draft: { text: 'Drink it.', support: 1 } })).toMatch(/^The label says: /);
     expect(await listen(reply, { draft: (await about()).sealed })).toMatch(/^The label says: /);
@@ -201,6 +201,14 @@ describe('an answer said back', () => {
   it.each(['tank', 'gear', 'waiting'])('is always right in practice: %s', async (back) => {
     const body = await bodyFor(back);
     expect(await checkBack({ sarvam: connectQuestion(rightAnswer(body)), clip: CLIP, body })).toEqual({ next: 'understood' });
+  });
+});
+
+describe('a question about first aid', () => {
+  it('opens the card, also with a low score, for an old label, or when the translation is down', async () => {
+    const firstAid = { emergency: 0.2, topic: 'first_aid' };
+    expect(await ask({ hears: 'What should I do if this happens to someone', direct: firstAid }, { sealed: 'old' })).toEqual({ next: 'alarm', alarm: 'emergency' });
+    expect(await ask({ hears: 'किसी के साथ ऐसा हो तो क्या करें', direct: firstAid, isDown: ['/translate'] })).toEqual({ next: 'alarm', alarm: 'emergency' });
   });
 });
 
