@@ -1,3 +1,4 @@
+export * from './calculator.ts';
 export { asciiDigits } from './digits.ts';
 export * from './label.ts';
 export * from './rows.ts';
