@@ -128,6 +128,11 @@ if (positionals.length !== 1 || !['en', 'hi', 'te'].includes(flags.lang)) {
   console.log('Use: pnpm demo:label <image> [--lang en|hi|te] [--limit rupees] [--mock]');
   process.exit(2);
 }
+// Only a person may confirm a label. Piped answers could come from a program or an AI.
+if (!flags.mock && !process.stdin.isTTY) {
+  console.log('A person has to type at the keyboard. Nothing was sent.');
+  process.exit(1);
+}
 const { ask, close } = asker();
 let sarvam = null;
 try {

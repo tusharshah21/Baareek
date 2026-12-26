@@ -61,7 +61,14 @@ test('shows the time and cost of each step', () => {
   assert.match(out, /read the label +\d+\.\d s +₹1\.18/);
 });
 
-for (const script of ['demo-label', 'test-live']) {
+test('a live journey refuses typed values that do not come from a keyboard', () => {
+  const { out, status } = demo(['yes', '1', ...RIGHT, ...ALL_MATCH], { args: [photo], env: { SARVAM_API_KEY: PLACEHOLDER } });
+  assert.match(out, /A person has to type at the keyboard/);
+  assert.doesNotMatch(out, /Type yes|1\. Is the photo clear/);
+  assert.equal(status, 1);
+});
+
+for (const script of ['test-live']) {
   test(`${script} sends nothing without a yes`, () => {
     for (const reply of ['', 'no', 'y', 'yes please']) {
       const { out } = demo([reply], { script, args: [photo], env: { SARVAM_API_KEY: PLACEHOLDER } });
