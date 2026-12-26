@@ -1,6 +1,7 @@
 import { SarvamError, soundPrice, speak } from 'sarvam';
-import { isOtherSite, phoneOf, readJson, timing } from '../../../server/request.ts';
-import { connectSound, isLive, limits } from '../../../server/sarvam.ts';
+import { isOtherSite, readJson, timing } from '../../../server/request.ts';
+import { connectSound, isLive } from '../../../server/sarvam.ts';
+import { reserve } from '../../../server/spend.ts';
 import { speechFor } from '../../../server/speak.ts';
 
 const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
@@ -13,8 +14,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const sarvam = connectSound(speech);
   const price = soundPrice(speech);
-  const refused = limits.start(phoneOf(request), price, Date.now(), 'sound');
-  if (refused) return no(refused, 429);
+  const spend = await reserve(request, price, 'sound');
+  if ('refused' in spend) return no(spend.refused, 429);
   try {
     // no-store: the sound stays in the page that asked for it (SPEC section 9).
     const sound = await speak(sarvam, speech);
@@ -24,6 +25,6 @@ export async function POST(request: Request): Promise<Response> {
     console.error(`Sarvam: ${error.code}, ${String(error.status)}`);
     return no(error.code, 502);
   } finally {
-    limits.finish(price, isLive() ? sarvam.spent : 0);
+    await spend.finish(isLive() ? sarvam.spent : 0);
   }
 }

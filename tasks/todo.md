@@ -150,6 +150,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 - [ ] **6.7 The daily limit in the database** | needed to submit | SPEC 8, 16 | after: 6.4, your account, your yes to the SQL
   - Done when: one SQL file makes only the `daily_spend` table and the function that adds to it; only the server can use them; the daily limit holds across server restarts. No sign-in, no reviewers and no photo storage.
   - Check: a test that two calls at the same moment cannot pass the limit together; a stranger can read and change nothing.
+  - Built on `phase-7-night` and tested against a fake. **Not tried on a real database.** Left open: you read `apps/web/server/daily_spend.sql`, run it, and run the checks at its end.
 
 ### Part C: needs real photos
 
@@ -303,3 +304,4 @@ You can see: the release checklist is fully ticked.
 - Asking aloud is built with mocks. A live run on the test phrases is the next check. I would estimate it first and ask you. Shall I prepare it?
 - The keywords and test phrases for emergency and distress in Hindi and Telugu are my drafts. They only decide which card opens, but a native speaker should read them: `packages/label-core/src/question.ts` and `question.safety.test.ts`. Who can?
 - A question about something else gets the screen text "I can only answer questions about this label. Choose one below." It is not read aloud and it is not in the approved safety texts. Is the wording all right?
+- The SQL for the daily limit is ready to read: `apps/web/server/daily_spend.sql`. It has never run on a real database. Will you run it and tell me what its three checks say?

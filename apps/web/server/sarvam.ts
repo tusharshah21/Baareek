@@ -15,7 +15,8 @@ const number = (name: string, usual: number): number => {
   const value = Number(process.env[name]);
   return value > 0 ? value : usual;
 };
-export const limits = new Limits({ photosPerHour: number('PHOTOS_PER_HOUR', 20), soundsPerHour: number('SOUNDS_PER_HOUR', 60), questionsPerHour: number('QUESTIONS_PER_HOUR', 60), rupeesPerDay: number('RUPEES_PER_DAY', 50) });
+export const RUPEES_PER_DAY = number('RUPEES_PER_DAY', 50);
+export const limits = new Limits({ photosPerHour: number('PHOTOS_PER_HOUR', 20), soundsPerHour: number('SOUNDS_PER_HOUR', 60), questionsPerHour: number('QUESTIONS_PER_HOUR', 60), rupeesPerDay: RUPEES_PER_DAY });
 
 /** The front of the made-up pack. public/made-up-front.svg shows the same. */
 const FRONT = { ...EXTRACT_REPLY, result: { ...EXTRACT_REPLY.result, uses: [], signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: [], storage_disposal: null } };

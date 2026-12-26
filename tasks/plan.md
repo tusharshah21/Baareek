@@ -75,9 +75,9 @@ Never paste a key or password into chat. Sources: https://supabase.com/docs/guid
 2. Data API settings (https://supabase.com/dashboard/project/_/integrations/data_api/settings): turn **Automatically expose new tables** off.
 3. Authentication, Sign In / Providers (https://supabase.com/dashboard/project/_/auth/providers): turn **Allow new users to sign up** off. Keep Email on, and set the minimum password length to 12.
 4. Not before 6.8: Authentication, Users (https://supabase.com/dashboard/project/_/auth/users): **Add user**, and create the reviewer with an email and a password, already confirmed.
-5. Settings, API Keys (https://supabase.com/dashboard/project/_/settings/api-keys): copy the publishable key (`sb_publishable_`) and a secret key (`sb_secret_`) into `.env.local`. Do not use the older `anon` and `service_role` keys.
-6. In 6.7 you get one SQL file to read. After your yes, paste it into the SQL Editor and run it. It makes only the daily limit table and its function, so do not make any by hand.
-7. Not before 6.8: add the reviewer's user ID to the `reviewers` table, with the line at the end of that file.
+5. Settings, API Keys (https://supabase.com/dashboard/project/_/settings/api-keys): copy a secret key (`sb_secret_`) into `.env.local`. The publishable key is not needed before 6.8. Do not use the older `anon` and `service_role` keys.
+6. Read `apps/web/server/daily_spend.sql`. If you agree with it, paste it into the SQL Editor and run it, then run the checks at its end. It makes only the daily limit table and its function, so do not make any by hand.
+7. Not before 6.8: add the reviewer's user ID to the `reviewers` table, with a line you will get in 6.8.
 
 A Free project is paused after 1 week without activity. Open it before the judging.
 
@@ -87,8 +87,7 @@ A Free project is paused after 1 week without activity. Open it before the judgi
 |---|---|---|
 | `SARVAM_API_KEY` | already there | no |
 | `READING_SIGNING_KEY` | random, made on your machine (needed from 6.4) | no |
-| `NEXT_PUBLIC_SUPABASE_URL` | the project URL | yes, that is safe |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | yes, that is safe |
+| `SUPABASE_URL` | the project URL | no |
 | `SUPABASE_SECRET_KEY` | `sb_secret_...` | never. It passes every access rule |
 
 This makes the signing key without showing it (PowerShell):

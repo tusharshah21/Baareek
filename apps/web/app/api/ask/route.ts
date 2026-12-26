@@ -1,7 +1,8 @@
 import { clipFrom, SarvamError } from 'sarvam';
 import { answerQuestion } from '../../../server/ask.ts';
-import { isOtherSite, parseJson, phoneOf, timing } from '../../../server/request.ts';
-import { connectQuestion, isLive, limits, MOST_FOR_ONE_QUESTION } from '../../../server/sarvam.ts';
+import { isOtherSite, parseJson, timing } from '../../../server/request.ts';
+import { connectQuestion, isLive, MOST_FOR_ONE_QUESTION } from '../../../server/sarvam.ts';
+import { reserve } from '../../../server/spend.ts';
 
 const MOST_BYTES = 3_000_000;
 const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
@@ -16,8 +17,8 @@ export async function POST(request: Request): Promise<Response> {
   if (mode !== (isLive() ? 'live' : 'practice')) return no('reload', 409);
 
   const sarvam = connectQuestion();
-  const refused = limits.start(phoneOf(request), MOST_FOR_ONE_QUESTION, Date.now(), 'question');
-  if (refused) return no(refused, 429);
+  const spend = await reserve(request, MOST_FOR_ONE_QUESTION, 'question');
+  if ('refused' in spend) return no(spend.refused, 429);
   try {
     const reply = await answerQuestion({ sarvam, clip: clipFrom(new Uint8Array(await clip.arrayBuffer())), body: parseJson(about) });
     if (!reply) return no('no answer', 400);
@@ -27,6 +28,6 @@ export async function POST(request: Request): Promise<Response> {
     console.error(`Sarvam: ${error.code}, ${String(error.status)}`);
     return no(error.code, 502);
   } finally {
-    limits.finish(MOST_FOR_ONE_QUESTION, isLive() ? sarvam.mostSpent : 0);
+    await spend.finish(isLive() ? sarvam.mostSpent : 0);
   }
 }

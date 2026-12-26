@@ -3,7 +3,8 @@ const dayInIndia = (now: number): string => new Date(now).toLocaleDateString('en
 
 /**
  * How many photos, sounds and questions one phone may ask for in an hour, and how many rupees the whole app may spend in a day.
- * ponytail: kept in memory, so it starts again with the server. Task 6.7 moves the day limit to the database.
+ * Kept in memory, so it starts again with the server. The day limit of a public server is in the database: see spend.ts.
+ * ponytail: the hourly limits stay in memory, so on a host with many copies a phone gets them once for each copy.
  */
 type Most = { photosPerHour: number; rupeesPerDay: number; soundsPerHour?: number; questionsPerHour?: number };
 export class Limits {

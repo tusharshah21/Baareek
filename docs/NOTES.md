@@ -371,3 +371,13 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - Recordings: Saaras takes WebM, Ogg, MP4 and WAV, among others (docs, speech to text). Chrome on Android makes WebM with Opus. Safari made MP4 with AAC until 18.3 (https://webkit.org/blog/11353/mediarecorder-api/), and also WebM from 18.4 (found only in a third-party guide). The server knows the kind by the first bytes. **Not tried on a real phone.**
 - The microphone needs https, or localhost. On a phone over plain Wi-Fi (http://192...), the app says that it cannot use the microphone and offers the common questions.
 - Highest price for one question: ₹4 with GST, counted in the daily limit. 60 questions an hour for each phone (`QUESTIONS_PER_HOUR`).
+
+## Phase 6.7: the daily limit in the database (27 December 2026)
+
+- **Not tried on a real database.** The SQL has not run anywhere. The server code is tested against a fake that does what the SQL should do.
+- The highest price is added before a paid call, and what was not used is given back afterwards, on the same day it was taken from. One update locks the row, so two calls at once cannot pass the limit together.
+- If Supabase does not answer, nothing is paid. If it stops answering after a call, the highest price stays counted.
+- Live mode refuses to start on Vercel without Supabase settings (tried on the built server: every page gives an error and the log says why). On any other host without them it starts, but pays only for requests to this computer or a private network address. That second check reads the Host header, which an attacker can fake on a host that does not check it, so use Vercel or set Supabase.
+- On Vercel, `READING_SIGNING_KEY` is needed in practice mode too.
+- The hourly limits for each phone are still in memory. On Vercel `x-forwarded-for` cannot be faked (https://vercel.com/docs/headers/request-headers). On other hosts it can.
+- When the daily limit is reached, the emergency card still opens and shows its text and numbers, but cannot be heard.
