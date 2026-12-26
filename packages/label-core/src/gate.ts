@@ -1,6 +1,6 @@
 import { BlindRow } from './blind.ts';
 import type { Reading } from './label.ts';
-import type { RowResult, Table } from './rows.ts';
+import { whyBlocked, type RowResult, type Table } from './rows.ts';
 import { checkStrength, isTechnical, withoutTechnical } from './strength.ts';
 import { parseTime, type Time } from './values.ts';
 
@@ -55,7 +55,7 @@ export function recheckStrength(from: CheckedReading, strengths: StrengthAnswer[
     const row = from.reading.uses[index];
     if (!row) return result;
     const { status, reason } = checkStrength(row, from.headings, ingredients);
-    return { rejected: result.rejected || status === 'failed', checks: { ...result.checks, strength: { status, reason } } };
+    return { ...result, rejected: result.rejected || status === 'failed', checks: { ...result.checks, strength: { status, reason } } };
   });
   return { ...from, checks };
 }
@@ -93,6 +93,11 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
     const isRejected = checks[index]?.rejected ?? true;
     if (!row || !BlindRow.isFor(blind, row) || (isRejected && !blind.wasRejected)) {
       missing.push('blind entry');
+      return [];
+    }
+    // Both the reading and the typing are checked: typing cannot clear a print that is wrong.
+    if (whyBlocked(row, headings, null) ?? whyBlocked(row, headings, { basis: blind.dose.basis, water: blind.water })) {
+      missing.push('a printed area that fits the row');
       return [];
     }
     const name = (field: 'crop' | 'pest'): string => {

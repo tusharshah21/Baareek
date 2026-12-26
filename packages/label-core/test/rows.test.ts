@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../src/label.ts';
-import { checkTable, type CheckName, type Table } from '../src/rows.ts';
+import { checkTable, readAmounts, type CheckName, type Table } from '../src/rows.ts';
 
 // "Testkill 5%" is made up. So are its crops, pests and doses.
 const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };
@@ -483,4 +483,80 @@ it('no reason ever contains a number, because blind entry must not see one', () 
   });
   expect(reasons.length).toBeGreaterThan(100);
   expect(reasons.filter((reason) => /\d/.test(reason) || reason === '')).toEqual([]);
+});
+
+// "Testazim 50%" is made up. The kinds of row come from a printed leaflet that says "per hectare" over all of them.
+describe('a printed area that cannot be right', () => {
+  const HALF = { ingredients: [{ name: 'Testazim', strength_text: '50% WP' }], headings: { ...HEADINGS, formulation: 'gm', ai: 'gm' } };
+  const NORMAL = { ai_dose_text: '150', formulation_dose_text: '300', water_text: '600' };
+  const result = (change: Partial<Row>) => check([row({ ...NORMAL, ...change })], [], HALF).rows[0];
+  const blocked = (change: Partial<Row> = {}) => result(change)?.blocked;
+
+  it.each([
+    ['rose', { ai_dose_text: '0.5', formulation_dose_text: '1', water_text: '2' }],
+    ['tapioca', { ai_dose_text: '0.5', formulation_dose_text: '1', water_text: '1' }],
+    ['a seed treatment with no water', { ai_dose_text: '1.25', formulation_dose_text: '2.5', water_text: '0' }],
+  ])('blocks too little water for a field, though the strength fits: %s', (_, change) => {
+    expect(result(change)).toMatchObject({ rejected: true, blocked: 'The water is too little for spraying a field. The printed area may be wrong.', checks: { strength: { status: 'passed' } } });
+  });
+
+  it.each([
+    '10ltr/tree', '10 ली./पेड़', '10 ली/ पेड', '2 lit/vine (spraying)', '2 ली/ लतिका', '2 L per plant', '2 ली प्रति पौधा', '1 lit./10kg seed', '1 ली./ 10 किलो बीज',
+    'చెట్టుకు 10 లీటర్లు', '2 లీ/మొక్క', '2 లీ/తీగ', '1 లీ/10 కిలో విత్తనాలు',
+  ])('blocks water that is for a tree, vine, plant or seed: %s', (water_text) => {
+    expect(blocked({ water_text })).toBe('The dose is per area, but another value on this row is not. The printed area may be wrong.');
+  });
+
+  it('blocks a dose cell that names a tree, vine, plant or seed under a heading per area', () => {
+    expect(blocked({ formulation_dose_text: '2.5 g/ vine or 0.125%' })).toMatch(/^The dose is per area/);
+    expect(blocked({ ai_dose_text: '1.8 g a.i./vine' })).toMatch(/^The dose is per area/);
+  });
+
+  it('leaves a normal row alone', () => {
+    expect(result({})).toMatchObject({ rejected: false, blocked: null });
+    expect(blocked({ water_text: '250-500' })).toBeNull();
+    expect(blocked({ water_text: '-' })).toBeNull();
+    expect(blocked({ water_text: 'As per the size of the tree' })).toBeNull();
+    expect(blocked({ water_text: null })).toBeNull();
+  });
+
+  it('draws the line at 50 litres per hectare, and counts acres', () => {
+    expect(blocked({ water_text: '49' })).not.toBeNull();
+    expect(blocked({ water_text: '49-500' })).not.toBeNull();
+    expect(blocked({ water_text: '50' })).toBeNull();
+    expect(blocked({ water_text: '20', area_basis: 'per acre' })).not.toBeNull();
+    expect(blocked({ water_text: '21', area_basis: 'per acre' })).toBeNull();
+    expect(blocked({ water_text: '20 L/acre' })).not.toBeNull();
+  });
+
+  it('says nothing about a dose that names its own basis', () => {
+    expect(blocked({ ai_dose_text: '1gm/kg seed', formulation_dose_text: '2gm/kg seed', water_text: '1 lit./10kg seed' })).toBeNull();
+    expect(blocked({ ai_dose_text: '10 g/100 lit water', formulation_dose_text: '20 g/100 lit water', water_text: '10 ltr/tree' })).toBeNull();
+    expect(blocked({ area_basis: null, water_text: '10ltr/tree' })).toBeNull();
+  });
+
+  it('never puts a value in the reason', () => {
+    for (const water_text of ['2', '10ltr/tree', '0', '1 lit./10kg seed']) expect(blocked({ water_text })).not.toMatch(/\d|tree|seed|litre/i);
+  });
+});
+
+// Behaviour that must stay as it is.
+describe('printed forms that are refused', () => {
+  const WEEKS = { headings: { ...HEADINGS, waiting: 'Weeks' } };
+
+  it.each(['Not less than 7 weeks', 'कम से कम 7 सप्ताह', '7 weeks', '7'])('a waiting period in weeks is never read as days: %s', (waiting_period_text) => {
+    expect(get([row({ waiting_period_text })], 'waiting period', 0, [], WEEKS)?.status).not.toBe('passed');
+    expect(readAmounts(row({ waiting_period_text }), WEEKS.headings).waiting.value?.unit ?? null).toBeNull();
+  });
+
+  it.each(['2500 or 0.5%', '2500 या 0.5%', '2500\nor\n0.5%'])('an amount or a percentage: %j', (formulation_dose_text) => {
+    expect(get([row({ formulation_dose_text })], 'dose')?.status).toBe('failed');
+    expect(check([row({ formulation_dose_text })]).rows[0]?.rejected).toBe(true);
+  });
+
+  it('two ingredients with one A.I. dose is not checked', () => {
+    const ingredients = [{ name: 'Testanil', strength_text: '8%' }, { name: 'Testozeb', strength_text: '64% WP' }];
+    const one = row({ ai_dose_text: '1080', formulation_dose_text: '1500' });
+    expect(get([one], 'strength', 0, [], { ingredients, headings: { ...HEADINGS, formulation: 'g' } })).toEqual({ status: 'not checked', reason: 'It is unclear which ingredient the A.I. dose is for.' });
+  });
 });

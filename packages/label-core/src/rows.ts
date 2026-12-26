@@ -1,6 +1,6 @@
 import type { Ingredient, Row } from './label.ts';
-import { checkStrength, parseParts, type Check, type StrengthResult } from './strength.ts';
-import { clean, parseDose, parseTime, parseWater, type Basis, type Dose, type Read, type Why } from './values.ts';
+import { ACRES_PER_HECTARE, checkStrength, parseParts, type Check, type StrengthResult } from './strength.ts';
+import { clean, namesOtherBasis, parseBasis, parseDose, parseTime, parseWater, type Basis, type Dose, type Read, type Water, type Why } from './values.ts';
 
 type Box = { top: number; bottom: number };
 type Boxes = Partial<Record<keyof Row, Box>>;
@@ -31,8 +31,11 @@ export type CheckName =
   | 'strength'
   | 'languages';
 
-/** Rejected means a check failed. Not rejected never means proven right. */
-export type RowResult = { rejected: boolean; checks: Record<CheckName, Check> };
+/**
+ * Rejected means a check failed. Not rejected never means proven right.
+ * Blocked is the reason why nobody may confirm the row, even by typing it: the print itself cannot be right.
+ */
+export type RowResult = { rejected: boolean; blocked: string | null; checks: Record<CheckName, Check> };
 
 const passed = (reason: string): Check => ({ status: 'passed', reason });
 const failed = (reason: string): Check => ({ status: 'failed', reason });
@@ -167,6 +170,28 @@ function checkCutRows(entries: Entry[], words: Words): Map<number, Check> {
   return found;
 }
 
+/** Litres per hectare. The lowest printed for a field in the leaflets seen so far is 250, and the misprints are 0 to 10. */
+const LEAST_FIELD_WATER = 50;
+
+function isTooLittle({ min, basis }: Water, dose: Basis): boolean {
+  return min * ((basis ?? dose).per === 'acre' ? ACRES_PER_HECTARE : 1) < LEAST_FIELD_WATER;
+}
+
+/** SPEC 10.2: some leaflets print "per hectare" over rows that are for one tree or a kilo of seed. `typed` is what a person typed. */
+export function whyBlocked(row: Row, headings: Table['headings'], typed: { basis: Basis; water: Water | null } | null): string | null {
+  const read = parseDose(row.formulation_dose_text, { unit: headings.formulation, basis: row.area_basis }).value;
+  const basis = typed?.basis ?? (read ? read.basis : parseBasis(row.area_basis));
+  if (basis?.per !== 'hectare' && basis?.per !== 'acre') return null;
+  if ([row.water_text, row.ai_dose_text, row.formulation_dose_text].some(namesOtherBasis)) {
+    return 'The dose is per area, but another value on this row is not. The printed area may be wrong.';
+  }
+  const water = parseWater(row.water_text, { unit: 'L', basis: row.area_basis }).value;
+  const isZero = /^0+(?:\.0+)?(?![\d.])/.test(clean(row.water_text ?? '') ?? '');
+  return isZero || [water, typed?.water].some((one) => one && isTooLittle(one, basis))
+    ? 'The water is too little for spraying a field. The printed area may be wrong.'
+    : null;
+}
+
 type Verdict = 'agree' | 'differ' | 'unknown';
 
 function compareAmounts(a: Read<Amount>, b: Read<Amount>): Verdict {
@@ -270,7 +295,8 @@ export function checkTable(table: Table, others: Table[], words: Words): { rows:
         oneLanguage,
       ),
     };
-    return { rejected: Object.values(checks).some(({ status }) => status === 'failed'), checks };
+    const blocked = whyBlocked(row, table.headings, null);
+    return { rejected: blocked !== null || Object.values(checks).some(({ status }) => status === 'failed'), blocked, checks };
   });
   return { rows, rowCount: countRows(table, others) };
 }

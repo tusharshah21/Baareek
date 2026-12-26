@@ -45,6 +45,13 @@ const BASIS_WORDS = table<BasisWord>([
   ['filler', 'per of in dose dosage formulation प्रति मात्रा में ప్రతి మోతాదు'],
 ]);
 
+/** Things other than a field that a printed dose or volume can be for. "According to the size of the tree" has no number, so it is not one. */
+const OTHER_BASIS = new RegExp('tree|vine|plant|seed|पेड|पौध|लतिका|बेल|बीज|చెట్టు|చెట్లు|మొక్క|తీగ|విత్తన'.normalize('NFC'));
+export function namesOtherBasis(text: string | null): boolean {
+  const cell = clean(text ?? '') ?? '';
+  return /\d/.test(cell) && OTHER_BASIS.test(cell);
+}
+
 export const TIME_WORDS = table<Time['unit'] | 'filler'>([
   ['day', 'day days दिन दिनों दिवस रोज రోజు రోజులు రోజుల రోజుల్లో దినములు'],
   ['hour', 'hour hours hr hrs घंटा घंटे घण्टा घण्टे గంట గంటలు గంటల గంటలలో'],

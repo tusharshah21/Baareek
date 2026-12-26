@@ -373,3 +373,32 @@ describe('the strength is the one printed beside the product name', () => {
     expect(forRow(from, [notActive, notActive]).missing).toEqual(['ingredient strength']);
   });
 });
+
+describe('a row whose printed area cannot be right', () => {
+  const AREA = 'a printed area that fits the row';
+  const twice = (from: CheckedReading, typing: Partial<Typing>) => {
+    const full = { ...TYPED, ...typing };
+    const row = from.reading.uses[0];
+    const { row: blind } = row ? BlindRow.compare([full, full], { row, headings: HEADINGS, rejected: true }) : { row: null };
+    if (!blind) throw new Error('blind entry did not finish');
+    return [confirmRow(from, 0, { crop: fixed('Rose'), pest: fixed('Mildew'), reentry: cannotRead, blind })];
+  };
+  const missing = (from: CheckedReading, typing: Partial<Typing>) => Speakable.forVisit(from, confirm(from, [], { rows: twice(from, typing) }));
+
+  it.each(['2', '0', '10ltr/tree'])('cannot be confirmed, whatever is typed: water %s', (water_text) => {
+    const from = read({ uses: [{ ...use, water_text }] });
+    for (const typing of [{}, { water: 'nothing printed' }]) expect(missing(from, typing)).toEqual({ speakable: null, missing: [AREA] });
+  });
+
+  it('is found from the typed values when the reading looked right, or gave no area', () => {
+    expect(missing(read({ uses: [use] }), { water: '2 L' }).missing).toEqual([AREA]);
+    expect(missing(read({ uses: [{ ...use, area_basis: null, water_text: '10ltr/tree' }] }), { water: 'nothing printed' }).missing).toEqual([AREA]);
+  });
+
+  it('cannot be published, and speaks only the caution', () => {
+    const from = read({ uses: [{ ...use, water_text: '2' }] });
+    const { label } = inReview(from).publish(confirm(from, [], { rows: twice(from, {}) }), REVIEWER, TODAY);
+    expect(label.speakable).toBeNull();
+    expect(about(label.speakable)).toBe(CAUTION);
+  });
+});
