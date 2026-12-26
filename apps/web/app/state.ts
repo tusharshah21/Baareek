@@ -23,8 +23,10 @@ export type Data = {
   typed: Partial<Typing>;
   confirm: Confirm | null;
   answers: Partial<Answers>;
+  /** The made-up label of judge mode, also when the app is live. */
+  isMadeUp: boolean;
 };
-export const NOTHING: Data = { pictures: {}, taken: {}, label: null, row: 0, strengths: [], typings: [], isSecondTry: false, typed: {}, confirm: null, answers: {} };
+export const NOTHING: Data = { pictures: {}, taken: {}, label: null, row: 0, strengths: [], typings: [], isSecondTry: false, typed: {}, confirm: null, answers: {}, isMadeUp: false };
 
 export type Step =
   | { name: 'start' | 'front' | 'crop' | 'no crop' | 'caution' | 'too old' }

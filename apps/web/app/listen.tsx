@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Say } from '../server/speak.ts';
+import { WhatHappened } from './judge.tsx';
 import { useWords } from './language.tsx';
 import { Icon } from './ui.tsx';
 
@@ -24,6 +25,7 @@ type Props = { say: Say; /** What is heard, for a screen reader. */ about?: stri
 export function Listen({ say, about, isMain = false }: Props) {
   const visit = useContext(Heard);
   const { language, say: words } = useWords();
+  const { note } = useContext(WhatHappened);
   const [state, setState] = useState<State>('ready');
   const audio = useRef<HTMLAudioElement | null>(null);
   const isHere = useRef(true);
@@ -41,6 +43,7 @@ export function Listen({ say, about, isMain = false }: Props) {
   const load = async (): Promise<HTMLAudioElement> => {
     const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language }), signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error('no sound');
+    note(response);
     const made = new Audio(URL.createObjectURL(await response.blob()));
     made.addEventListener('playing', () => { setState('playing'); });
     made.addEventListener('pause', () => { setState(made.ended ? 'ended' : 'paused'); });

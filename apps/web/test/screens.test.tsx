@@ -6,6 +6,7 @@ import { Amount } from '../app/amount.tsx';
 import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
+import { JudgePanel, WhatHappened, workIn } from '../app/judge.tsx';
 import { ChooseLanguage, InLanguage } from '../app/language.tsx';
 import { Pictures } from '../app/pictures.tsx';
 import { ProblemScreen, type Problem } from '../app/problem.tsx';
@@ -32,6 +33,7 @@ const SCREENS: [string, ReactNode][] = [
   ['strength', <Strength key="1" data={EMPTY} step={{ name: 'strength', at: 0, note: 'does not fit' }} onDone={nothing} />],
   ['amount', <Amount key="1" units={{ days: 'unit.days' }} canBeEmpty onDone={nothing} />],
   ['result', <ResultScreen key="1" result={result} go={nothing} isPractice />],
+  ['judge', <WhatHappened key="1" value={{ work: workIn('clef;dur=1, extract;dur=1, saaras;dur=1, prism;dur=1, translate;dur=1, words;dur=1, bulbul;dur=1;desc="practice"'), note: nothing }}><JudgePanel /></WhatHappened>],
   ['tank size', <TankSize key="1" onDone={nothing} />],
   ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} />],
   ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} />],
@@ -46,7 +48,7 @@ const SCREENS: [string, ReactNode][] = [
 /** What a person sees or a screen reader says, without the tags. */
 const wordsOf = (html: string) => `${[...html.matchAll(/(?:aria-label|alt)="([^"]*)"/g)].map(([, text]) => text).join(' ')} ${html.replaceAll(/<[^>]*>/g, ' ')}`.replaceAll(/&[a-z#0-9]+;/g, ' ');
 /** Printed on the pack or the sprayer, the name of the app, or "AI", which the drafts keep as it is. */
-const PRINTED = /Baareek|Formulation|Product|A\.I\.|Water|Dilution|Waiting period|Re-entry period|\b(?:AI|POISON|DANGER|CAUTION|SG|SC|EC|HA|ml|kg|g)\b/g;
+const PRINTED = /Baareek|Formulation|Product|A\.I\.|Water|Dilution|Waiting period|Re-entry period|Clef|Document AI Extract|Saaras|Prism|Translate|Sarvam(?: 105B)?|Bulbul|\b(?:AI|POISON|DANGER|CAUTION|SG|SC|EC|HA|ml|kg|g)\b/g;
 
 describe.each<[Language, RegExp]>([['hi', /\p{Script=Devanagari}/u], ['te', /\p{Script=Telugu}/u]])('the screens in %s', (language, script) => {
   it.each(SCREENS)('%s has no English left in it', (_, screen) => {

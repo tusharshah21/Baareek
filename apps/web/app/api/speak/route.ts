@@ -1,5 +1,5 @@
 import { SarvamError, soundPrice, speak } from 'sarvam';
-import { isOtherSite, phoneOf, readJson } from '../../../server/request.ts';
+import { isOtherSite, phoneOf, readJson, timing } from '../../../server/request.ts';
 import { connectSound, isLive, limits } from '../../../server/sarvam.ts';
 import { speechFor } from '../../../server/speak.ts';
 
@@ -17,7 +17,8 @@ export async function POST(request: Request): Promise<Response> {
   if (refused) return no(refused, 429);
   try {
     // no-store: the sound stays in the page that asked for it (SPEC section 9).
-    return new Response(await speak(sarvam, speech), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' } });
+    const sound = await speak(sarvam, speech);
+    return new Response(sound, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'Server-Timing': timing(sarvam, isLive()) } });
   } catch (error) {
     if (!(error instanceof SarvamError)) throw error;
     console.error(`Sarvam: ${error.code}, ${String(error.status)}`);

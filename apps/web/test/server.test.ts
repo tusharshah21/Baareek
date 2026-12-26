@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Limits } from '../server/limits.ts';
 import { readPhoto } from '../server/read.ts';
 import { connect, connectSound } from '../server/sarvam.ts';
+import { timing } from '../server/request.ts';
+import { openSample } from '../server/sample.ts';
 import { open, seal } from '../server/seal.ts';
 import { speechFor } from '../server/speak.ts';
 import { answerVisit } from '../server/visit.ts';
@@ -233,5 +235,32 @@ describe('the language', () => {
   it('is refused for the written answer too', async () => {
     const visit = { row: 0, strengths: [], typings: [], isSecondTry: false };
     expect(answerVisit({ sealed: await sealed(), visit, language: 'hi' })).toBeNull();
+  });
+});
+
+describe('the sample label', () => {
+  it('goes through the same gate as every other label, and costs nothing', async () => {
+    const { sample, sarvam } = await openSample({ language: 'en' });
+    if (sample?.result.next !== 'result') throw new Error('no result');
+    expect(sample.isMadeUp).toBe(true);
+    expect(sample.result.sentences.find(({ topic }) => topic === 'dose')?.text).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
+    expect(answerVisit({ sealed: sample.label.sealed, visit: sample.visit })).toEqual(sample.result);
+    expect(sarvam.calls).toHaveLength(4);
+  });
+
+  it('is practice also when the app is live, so nothing is paid', async () => {
+    vi.stubEnv('SARVAM_LIVE', 'yes');
+    vi.stubEnv('READING_SIGNING_KEY', 'a'.repeat(64));
+    const send = vi.spyOn(globalThis, 'fetch');
+    expect((await openSample({})).sample?.result.next).toBe('result');
+    expect(send).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('names each Sarvam product with its time, and marks practice', async () => {
+    const { sarvam } = await openSample({});
+    expect(timing(sarvam, false)).toMatch(/^clef;dur=\d+;desc="practice", extract;dur=\d+;desc="practice"/);
+    expect(timing(sarvam, true)).not.toContain('practice');
   });
 });

@@ -2,6 +2,7 @@
 
 import { Call } from './call.tsx';
 import { Diamond, isColour } from './diamond.tsx';
+import { JudgePanel } from './judge.tsx';
 import { useWords } from './language.tsx';
 import { Listen } from './listen.tsx';
 import type { Go, Result } from './state.ts';
@@ -33,6 +34,7 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
         {say('result.another')}
       </Button>
+      <JudgePanel />
     </Screen>
   );
 }

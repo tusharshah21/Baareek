@@ -172,7 +172,7 @@ You can see: a stranger opens the public link, tries a real checked label, hears
 - [ ] **7.3 Emergency screen (built, without offline sound)** | needed to submit | SPEC 4 (F8), 5 (R6, R7), 14 | after: 4.7, 5.2
   - Done when: one tap from every screen; works in flight mode after the first visit; helplines dial; "I need to talk to someone" plays the distress message with no product facts; offline sound uses Sarvam audio only if Sarvam has agreed (SPEC 10.7), otherwise a person's recording; label first aid is shown only as a photo.
   - Check: `pnpm test:e2e` with the network off; you try it in flight mode.
-- [ ] **7.4 Judge mode** | needed to submit | SPEC 4 (F11), 7.3 | after: 7.1, 7.2, 7.3
+- [ ] **7.4 Judge mode (built with the made-up label, the real checked label is missing)** | needed to submit | SPEC 4 (F11), 7.3 | after: 7.1, 7.2, 7.3
   - Done when: one tap opens a checked label with no sign-in. It is a file in the repo that a person made through the app from a real label, and the server signs or verifies it. No program types its values. Until that file exists, the made-up label is used and clearly marked as made up; the panel shows which Sarvam product did each step and how long it took; own photos can be uploaded.
   - Check: `pnpm test:e2e`; someone new finishes it unaided on a phone.
 - [ ] **7.5 Submit** | needed to submit | SPEC 1, 3, 16, 19 | after: 7.4
@@ -297,3 +297,4 @@ You can see: the release checklist is fully ticked.
 - The summary is about 15 seconds when the label has everything. When the waiting period or the danger level was not found, the approved "could not find" sentences make it longer than 20 seconds. I did not cut safety text. Do you want shorter approved sentences for the summary?
 - Hindi and Telugu: 255 texts wait for a native speaker in `private/review-hi-te.csv`. Until a review is recorded, only English is offered, and there is no language screen to see. Who can read them?
 - Eleven Hindi and Telugu "could not find" texts are drafted in `UNREVIEWED` in `text.ts`, and in the review file. The app still says the caution there, because an old safety test asks for that. After the review, that test must change together with the texts. Is that all right?
+- Judge mode opens the made-up label. The place for your real checked label is marked in `apps/web/server/sample.ts`. The app cannot save a finished visit as a file yet, because nothing saves labels before 6.8. Shall I add a small "save this checked label as a file" step for you only?

@@ -398,14 +398,16 @@ form,
   vertical-align: middle;
 }
 
-.fact {
+.fact,
+.judge {
   display: grid;
   gap: 0.5rem;
   padding-top: 0.75rem;
   border-top: var(--rule);
 }
 
-.fact h2 {
+.fact h2,
+.judge h2 {
   font-size: 1.25rem;
 }
 

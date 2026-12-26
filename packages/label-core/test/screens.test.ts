@@ -4,7 +4,7 @@ import { FIXED_TEXT, UNREVIEWED } from '../src/text.ts';
 
 const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 /** English words are kept only when they are printed on the pack or the sprayer. */
-const LATIN = /"A\.I\."|["(]?(?:Formulation|Product|Water|Dilution|Waiting period|Re-entry period|SG|SC|EC|POISON|DANGER|CAUTION|HA|ml|kg|g)\b[").]?|\{\w+\}/g;
+const LATIN = /"A\.I\."|["(]?(?:Formulation|Product|Water|Dilution|Waiting period|Re-entry period|Clef|Document AI Extract|Saaras|Prism|Translate|Sarvam 105B|Sarvam|Bulbul|AI|SG|SC|EC|POISON|DANGER|CAUTION|HA|ml|kg|g)\b[").]?|\{\w+\}/g;
 
 describe('the texts on the screens', () => {
   it.each(Object.entries(SCREEN_TEXT))('%s is written in each language, in its own script', (_, { en, hi, te }) => {
