@@ -141,7 +141,7 @@ No Sarvam calls. All tests use made-up products, so they show that the rules wor
 - **Speech:** only the `Speech` class can become sound. It is made from fixed text or from a label a person confirmed. A plain string, an unconfirmed reading or an unreviewed language does not compile, and is refused again when the code runs.
 - **Number check:** a model's words may contain a number only inside a whole sentence that code built, word for word. An earlier version allowed a confirmed number among other words. Three review rounds kept finding right numbers with a wrong meaning, such as the water volume spoken as the dose, or "harvest before 14 days".
 - **Models may word only storage and disposal.** Dose, water, waiting, re-entry, gear and danger always use the template.
-- **Hindi and Telugu** texts, templates and crop and pest names are drafts. No language is offered until its review is recorded in `text.ts`, and that includes English.
+- **Hindi and Telugu** texts, templates and crop and pest names are drafts. No language is offered until its review is recorded in `text.ts`. English was reviewed by Tushar Shah on 26 December 2026, including the emergency and distress texts. Hindi and Telugu are not reviewed.
 - **Mutation tests** use 4 workers and a 20 second limit. With more workers on battery, slow tests counted as caught mistakes and the score was too high.
 
 ### Known gaps

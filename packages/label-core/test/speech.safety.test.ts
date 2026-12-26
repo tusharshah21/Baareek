@@ -74,8 +74,8 @@ describe('fixed text', () => {
 });
 
 describe('languages', () => {
-  it('stay hidden until a native speaker has checked them: none is offered today', () => {
-    expect(offeredLanguages()).toEqual([]);
+  it('stay hidden until someone has checked them: only English is offered today', () => {
+    expect(offeredLanguages().map(({ language }) => language)).toEqual(['en']);
   });
 
   it('are offered once every part is checked', () => {

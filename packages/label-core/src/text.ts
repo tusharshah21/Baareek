@@ -95,7 +95,9 @@ export type FixedText = keyof typeof FIXED_TEXT;
 /** Who checked a language, when, and which parts (SPEC R12). */
 export type LanguageReview = { language: Language; reviewer: string; date: string; emergency: boolean; distress: boolean; templates: boolean };
 /** Add a row only after a native speaker has read every text above and every sentence in WORDING. */
-const REVIEWS: LanguageReview[] = [];
+const REVIEWS: LanguageReview[] = [
+  { language: 'en', reviewer: 'Tushar Shah', date: '2026-12-26', emergency: true, distress: true, templates: true },
+];
 
 /** A language that may be used. Only a full review can make one, so an unreviewed language cannot be spoken. */
 export class ReviewedLanguage {
