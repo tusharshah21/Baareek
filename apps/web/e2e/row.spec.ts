@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { takePhoto as toPhoto } from './photo.ts';
 import { expectGoodScreen } from './look.ts';
 import { press, title, toCrops, toRow, typeAmount, typeRow } from './steps.ts';
 
@@ -146,4 +147,68 @@ test('a reading that was changed or is too old starts again', async ({ page }) =
   await toRow(page);
   await typeRow(page);
   await expect(title(page)).toHaveText('Please start again');
+});
+
+test('says so when the AI could not read a cell, instead of blaming the person', async ({ page }) => {
+  await toRow(page);
+  await page.route('**/api/visit', (route) => route.fulfill({ json: { next: 'type again', fields: ['water', 'waiting'], notRead: ['water'] } }), { times: 1 });
+  await typeRow(page);
+  await expect(page.getByText('I could not read this in the photo.')).toBeVisible();
+  await typeAmount(page, 'How much water?', '500');
+  await expect(title(page)).toHaveText('How many days before harvest?');
+  await expect(page.getByText('Please check this once more.')).toBeVisible();
+});
+
+test('says what is wrong with a number before it is sent', async ({ page }) => {
+  await toRow(page);
+  const next = async (first: string, second: string, message: string) => {
+    await typeAmount(page, 'How much of the product?', first, second, 'g (gram)');
+    await expect(page.getByText(message)).toBeVisible();
+  };
+  await next('2,5', '', 'Type 2.5 for two and a half, and 1000 for one thousand.');
+  await next('300', '200', 'The second number must be larger than the first.');
+  await next('0', '', 'I cannot use 0.');
+});
+
+test('a value that nobody can read gives the caution and a call', async ({ page }) => {
+  await toRow(page);
+  await press(page, 'I can\'t read it');
+  await expect(title(page)).toHaveText('I cannot tell you this one');
+  await expect(page.getByRole('link', { name: /1800-180-1551/ })).toBeVisible();
+});
+
+test('Back during a check goes to the last question, and a late answer changes nothing', async ({ page }) => {
+  await toRow(page);
+  let answer = () => {};
+  const late = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('**/api/visit', async (route) => { await late; await route.continue().catch(() => {}); }, { times: 1 });
+  await typeRow(page);
+  await expect(title(page)).toHaveText('Checking');
+  await page.goBack();
+  await expect(title(page)).toHaveText('How much water?');
+  answer();
+  await page.waitForTimeout(500);
+  await expect(title(page)).toHaveText('How much water?');
+});
+
+test('the note about the connection goes away on another screen', async ({ page }) => {
+  await toRow(page);
+  await page.route('**/api/visit', (route) => route.abort(), { times: 1 });
+  await typeRow(page);
+  await expect(page.getByText('There is no connection.')).toBeVisible();
+  await page.goBack();
+  await expect(title(page)).toHaveText('How much water?');
+  await expect(page.getByText('There is no connection.')).toHaveCount(0);
+});
+
+test('after a reload, Back never jumps forward', async ({ page }) => {
+  await toCrops(page);
+  await page.reload();
+  await expect(title(page)).toHaveText('Read a pesticide label');
+  await toPhoto(page);
+  await expect(title(page)).toHaveText('Can you read the small print?');
+  await page.goBack();
+  await expect(title(page)).toHaveText('Read a pesticide label');
+  await page.goBack();
+  await expect(title(page)).toHaveText('Read a pesticide label');
 });

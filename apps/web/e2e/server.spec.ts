@@ -30,3 +30,10 @@ test('refuses a reading that was changed', async ({ page }) => {
 test('refuses another site', async ({ page }) => {
   expect((await send(page, {}, { 'sec-fetch-site': 'cross-site' })).status()).toBe(403);
 });
+
+test('does not read a photo from a page that shows the other mode', async ({ page }) => {
+  const reply = await send(page, { mode: 'live' });
+  expect(reply.status()).toBe(409);
+  expect(await reply.json()).toEqual({ problem: 'reload' });
+  expect((await send(page, { mode: 'practice' })).status()).toBe(200);
+});

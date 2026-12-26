@@ -281,6 +281,7 @@ You can see: the release checklist is fully ticked.
 
 ## Later
 
+- If Extract ever puts a dose inside a crop or pest name, the phone shows it before the person types the dose. Not seen in any reading so far. Check for it in 6.9.
 - Let the strength check use the formulation field, so grams for a liquid such as SC are not checked against it (13.1).
 - Test the checks on new products and real phone photos before trusting them.
 - Test crop, enlargement and instruction one at a time.

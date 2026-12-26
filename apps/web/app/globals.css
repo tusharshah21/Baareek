@@ -412,3 +412,15 @@ form,
   width: 100%;
   border: 2px solid var(--ink);
 }
+
+/* A second tap must not answer a question that nobody has seen yet. */
+.step {
+  animation: arrive 400ms;
+}
+
+@keyframes arrive {
+  from,
+  to {
+    pointer-events: none;
+  }
+}

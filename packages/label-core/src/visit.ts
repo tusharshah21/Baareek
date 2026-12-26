@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { BlindRow, type BlindField } from './blind.ts';
 import type { Tank } from './calculator.ts';
 import { checkTyped, recheckStrength, Speakable, type CheckedReading, type Confirmation, type StrengthAnswer } from './gate.ts';
-import { notRead } from './rows.ts';
+import { notRead, type NotRead } from './rows.ts';
 import { Speech, tankOf, TOPICS, type Topic } from './speech.ts';
 import { isTechnical, isTechnicalAmount } from './strength.ts';
 import { FIXED_TEXT, type FixedText, type ReviewedLanguage } from './text.ts';
@@ -47,7 +47,8 @@ export type FinishedVisit = Visit & { answers: NonNullable<Visit['answers']> };
 export const parseVisit = (input: unknown): Visit | null => VisitSchema.safeParse(input).data ?? null;
 
 export type RowStep =
-  | { next: 'type again'; fields: BlindField[] }
+  /** `notRead`: the cells the AI could not read. The person is told, so it does not look like their mistake (SPEC 10.2). */
+  | { next: 'type again'; fields: BlindField[]; notRead?: NotRead[] }
   | { next: 'strength again'; why: 'wrong place' | 'does not fit' }
   /** Nobody can confirm this row. The person gets the caution. */
   | { next: 'blocked' }
@@ -64,6 +65,9 @@ function areStrengthsUsable({ reading }: CheckedReading, strengths: StrengthAnsw
   return strengths.length === ingredients.length && strengths.some(({ choice }) => choice !== 'not active') && strengths.every(isUsable);
 }
 
+/** After this many typings that never agree, the person gets the caution and a call, not the same question for ever. */
+const MOST_TRIES = 4;
+
 type Confirm = Extract<RowStep, { next: 'confirm' }>;
 function settleRow(from: CheckedReading, { row: index, strengths, typings, isSecondTry }: Visit): { step: Exclude<RowStep, Confirm>; blind: null } | { step: Confirm; blind: BlindRow } {
   const stop = (step: Exclude<RowStep, Confirm>) => ({ step, blind: null });
@@ -75,7 +79,11 @@ function settleRow(from: CheckedReading, { row: index, strengths, typings, isSec
 
   const rejected = recheckStrength(from, strengths).checks[index]?.rejected !== false;
   const { row: blind, again } = BlindRow.compare(typings, { row, headings: from.headings, rejected });
-  if (!blind) return stop({ next: 'type again', fields: again });
+  if (!blind && typings.length >= MOST_TRIES) return stop({ next: 'blocked' });
+  if (!blind) {
+    const blank = notRead(row).filter((field) => again.includes(field));
+    return stop({ next: 'type again', fields: again, ...(blank.length > 0 && { notRead: blank }) });
+  }
   const { status, needsPerson } = checkTyped(from, index, blind, strengths);
   if (status === 'failed' && !isSecondTry) return stop({ next: 'strength again', why: 'does not fit' });
   if (needsPerson || (isSecondTry && status !== 'passed')) return stop({ next: 'blocked' });

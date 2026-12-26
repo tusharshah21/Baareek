@@ -99,3 +99,24 @@ test('another crop on the same label starts with a clean row', async ({ page }) 
   await expect(title(page)).toHaveText('How much of the product?');
   await expect(page.getByLabel('Number', { exact: true })).toHaveValue('');
 });
+
+test('a double tap does not confirm the next field unseen', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await expect(title(page)).toHaveText('Is this the crop?');
+  const button = page.getByRole('button', { name: 'It matches', exact: true });
+  await button.click({ trial: true });
+  const box = await button.boundingBox();
+  if (!box) throw new Error('no button');
+  // Low on the button, where the button of the next screen also is.
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height - 4);
+  await page.waitForTimeout(600);
+  await expect(title(page)).toHaveText('Is this the pest?');
+});
+
+test('Fix it puts the cursor in the box', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await press(page, 'Fix it');
+  await expect(page.getByLabel('Type what is printed')).toBeFocused();
+});

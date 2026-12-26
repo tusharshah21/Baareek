@@ -1,7 +1,7 @@
 'use client';
 
 import type { StrengthAnswer, Tank, Typing } from 'label-core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
 import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
@@ -12,7 +12,7 @@ import { Pictures } from './pictures.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
 import { ResultScreen } from './result.tsx';
 import { TypeField } from './row.tsx';
-import { NOTHING, type Answers, type Data, type Result, type Side } from './state.ts';
+import { NOTHING, type Answers, type Data, type Result, type Side, type Step } from './state.ts';
 import { Strength } from './strength.tsx';
 import { TankAnswer, TankSize } from './tank.tsx';
 import { TakePhoto } from './take.tsx';
@@ -26,12 +26,34 @@ const ON_FRONT = new Set<keyof Answers>(['formulation', 'brand', 'signalWord', '
 export function Visit({ isPractice }: { isPractice: boolean }) {
   const { step, data, at, go } = useScreens();
   const [busy, setBusy] = useState<Picture | 'checking' | null>(null);
-  const [isOffline, setIsOffline] = useState(false);
+  /** The screen where the connection was lost. The note belongs to that screen only. */
+  const [offlineAt, setOfflineAt] = useState<number | null>(null);
+  const running = useRef<AbortController | null>(null);
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
+    // Back during a request stops it, so a late answer cannot move the person forward.
+    const onBack = () => { running.current?.abort('back'); };
+    window.addEventListener('popstate', onBack);
+    return () => { window.removeEventListener('popstate', onBack); };
   }, []);
+
+  /** Null when there was no answer in time, and `back` when the person went back. */
+  const ask = async <T,>(url: string, body: BodyInit, seconds: number): Promise<T | 'back' | null> => {
+    const control = new AbortController();
+    running.current = control;
+    const timer = setTimeout(() => { control.abort('slow'); }, seconds * 1000);
+    try {
+      const response = await fetch(url, { method: 'POST', body, signal: control.signal });
+      return (await response.json()) as T;
+    } catch {
+      return control.signal.reason === 'back' ? 'back' : null;
+    } finally {
+      clearTimeout(timer);
+      setBusy(null);
+    }
+  };
 
   const look = async (side: Side, file: File) => {
     const picture = await prepare(file);
@@ -45,12 +67,15 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     const form = new FormData();
     form.set('photo', picture.blob);
     form.set('side', side);
+    form.set('mode', isPractice ? 'practice' : 'live');
     if (side === 'front' && data.label) form.set('sealed', data.label.sealed);
-    const reply = await fetch('/api/read', { method: 'POST', body: form })
-      .then((response) => response.json() as Promise<Read | { problem: string }>)
-      .catch(() => ({ problem: 'no answer' }));
-    setBusy(null);
+    const reply = (await ask<Read | { problem: string }>('/api/read', form, 300)) ?? { problem: 'no answer' };
+    if (reply === 'back') return;
     if ('problem' in reply) {
+      if (reply.problem === 'reload') {
+        window.location.reload();
+        return;
+      }
       if (reply.problem === 'start again') go({ name: 'too old' }, NOTHING);
       else go({ name: 'problem', side, problem: problemFrom(reply.problem), picture });
       return;
@@ -63,16 +88,15 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
   const send = async (change: Partial<Data>, tank?: { tank: Tank; result: Result }) => {
     const { label, row, strengths, typings, isSecondTry, answers } = { ...data, ...change };
     setBusy('checking');
-    setIsOffline(false);
-    const reply = await fetch('/api/visit', { method: 'POST', body: JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank: tank.tank }) } }) })
-      .then((response) => response.json() as Promise<VisitReply>)
-      .catch(() => null);
-    setBusy(null);
+    setOfflineAt(null);
+    const body = JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank: tank.tank }) } });
+    const reply = await ask<VisitReply>('/api/visit', body, 30);
+    if (reply === 'back') return;
     if (!reply) {
-      setIsOffline(true);
+      setOfflineAt(at);
       return;
     }
-    if (reply.next === 'type again') go({ name: 'type', fields: reply.fields, isAgain: typings.length > 0 }, { ...change, typed: {}, answers: {} });
+    if (reply.next === 'type again') go({ name: 'type', fields: reply.fields, isAgain: typings.length > 0, ...(reply.notRead && { notRead: reply.notRead }) }, { ...change, typed: {}, answers: {} });
     else if (reply.next === 'strength again') go({ name: 'strength', at: 0, note: reply.why }, { ...change, strengths: [], typed: {}, isSecondTry: isSecondTry || reply.why === 'does not fit' });
     else if (reply.next === 'confirm') go({ name: 'confirm' }, { ...change, confirm: reply, answers: answeredAlready(data) });
     else if (reply.next === 'tank' && tank) go({ name: 'tank', ...tank, reply });
@@ -86,10 +110,10 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     if (index + 1 < (data.label?.pack.strengths.length ?? 0)) go({ name: 'strength', at: index + 1, note: null }, { strengths });
     else go({ name: 'type', fields: [...ALL_FIELDS], isAgain: data.isSecondTry }, { strengths, typed: {} });
   };
-  const answerField = (value: Partial<Typing>, [, ...rest]: (typeof ALL_FIELDS)[number][], isAgain: boolean) => {
+  const answerField = (value: Partial<Typing>, { fields: [, ...rest], ...step }: Extract<Step, { name: 'type' }>) => {
     const typed = { ...data.typed, ...value };
     if (rest.length > 0) {
-      go({ name: 'type', fields: rest, isAgain }, { typed });
+      go({ ...step, fields: rest }, { typed });
       return;
     }
     const last = data.typings.at(-1) ?? { dose: '', basis: '', water: '', waiting: '' };
@@ -119,13 +143,13 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
           {busy !== 'checking' && <img className="photo" src={busy.url} alt="Your photo" />}
         </Screen>
       ) : (
-        <div key={at}>
+        <div key={at} className="step">
           {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
             <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
           )}
-          {isOffline && (
+          {offlineAt === at && (
             <p role="alert" className="note">
-              There is no connection. Go where the signal is better, then press Next again.
+              There is no connection. Go where the signal is better, then try again.
             </p>
           )}
           {step.name === 'start' && (
@@ -146,7 +170,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
             </Screen>
           )}
           {step.name === 'problem' && (
-            <ProblemScreen problem={step.problem} onFile={(file) => void look(step.side, file)} onRetry={() => { if (step.picture) void read(step.side, step.picture); }} />
+            <ProblemScreen problem={step.problem} onFile={(file) => void look(step.side, file)} onRetry={() => { if (step.picture) void read(step.side, step.picture); }} onSkip={step.side === 'front' ? () => { go({ name: 'crop' }); } : null} />
           )}
           {step.name === 'front' && (
             <Screen title="Now the front of the pack">
@@ -167,7 +191,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
             </Screen>
           )}
           {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
-          {step.name === 'type' && field && <TypeField field={field} row={row} isAgain={step.isAgain} onDone={(typed) => { answerField(typed, step.fields, step.isAgain); }} />}
+          {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
           {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
           {step.name === 'result' && <ResultScreen result={step.result} go={go} />}
           {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}

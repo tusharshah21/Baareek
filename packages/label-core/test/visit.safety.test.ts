@@ -36,6 +36,17 @@ describe('typing the row', () => {
     expect(checkRow(read(), visit({ typings: [] }))).toEqual({ next: 'type again', fields: ['dose', 'basis', 'water', 'waiting'] });
   });
 
+  it('says which cells the AI could not read, when it asks for them again (SPEC 10.2)', () => {
+    expect(checkRow(read({ water_text: null }), visit())).toEqual({ next: 'type again', fields: ['water'], notRead: ['water'] });
+    expect(checkRow(read({ waiting_period_text: ' ' }), visit({ typings: [{ ...RIGHT, water: '400 L' }] }))).toEqual({ next: 'type again', fields: ['water', 'waiting'], notRead: ['waiting'] });
+  });
+
+  it('stops asking after four tries that never agree', () => {
+    const tries = ['400 L', '410 L', '420 L', '430 L'].map((water) => ({ ...RIGHT, water }));
+    expect(checkRow(read(), visit({ typings: tries.slice(0, 3) }))).toMatchObject({ next: 'type again' });
+    expect(checkRow(read(), visit({ typings: tries }))).toEqual({ next: 'blocked' });
+  });
+
   it('has everything typed twice when a check rejected the row, and the names typed too', () => {
     const from = read({ formulation_dose_text: '200 300' });
     expect(checkRow(from, visit())).toEqual({ next: 'type again', fields: ['dose', 'basis', 'water', 'waiting'] });

@@ -12,7 +12,7 @@ export type Question = keyof Answers;
 const ALL: Question[] = ['crop', 'pest', 'reentry', 'formulation', 'brand', 'signalWord', 'colour', 'isGearListComplete', 'storage'];
 const NOT_FOUND = { choice: 'cannot read' } as const;
 
-/** What does not need a question: these are not critical fields (SPEC R3), and the AI read nothing to compare. */
+/** What gets no question, because the AI read nothing to compare. The person hears that it was not found, and gear keeps the fixed minimum. */
 export function answeredAlready({ label }: Data): Partial<Answers> {
   const pack = label?.pack;
   return { ...(!pack?.brand && { brand: NOT_FOUND }), ...(!pack?.storage && { storage: NOT_FOUND }), ...(!pack?.gear.length && { isGearListComplete: 'left out' as const }) };

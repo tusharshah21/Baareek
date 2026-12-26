@@ -1,10 +1,17 @@
 'use client';
 
+import { asciiDigits } from 'label-core';
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from './ui.tsx';
 
 /** Digits in any Indian script, with one decimal point. The server reads the number. */
-export const isNumber = (text: string): boolean => /^\p{Nd}+(?:[.,]\p{Nd}+)?$/u.test(text.trim());
+export const isNumber = (text: string): boolean => /^\p{Nd}+(?:\.\p{Nd}+)?$/u.test(text.trim());
+export const toNumber = (text: string): number => Number(asciiDigits(text.trim()) ?? NaN);
+/** Null when the number can be used. */
+export function wrongNumber(text: string): string | null {
+  if (text.includes(',')) return 'Do not use a comma. Type 2.5 for two and a half, and 1000 for one thousand.';
+  return isNumber(text) ? null : 'Type the number in the first box. Use only digits.';
+}
 
 export function Choices<T extends string>({ legend, options, value, onChange, picture }: { legend: string; options: Record<T, string>; value: T | null; onChange: (value: T) => void; picture?: (value: T) => ReactNode }) {
   const name = useId();
@@ -71,8 +78,11 @@ export function Amount<U extends string>({ units, canBeEmpty, onDone }: Props<U>
       if (words.trim() === '') return 'Type the words that you see in the photo.';
       onDone(words);
     } else {
-      if (!isNumber(first)) return 'Type the number in the first box. Use only digits.';
+      const wrong = wrongNumber(first);
+      if (wrong) return wrong;
+      if (toNumber(first) === 0) return 'I cannot use 0. Look at the photo again. If 0 is printed, press "I can\'t read it".';
       if (second.trim() !== '' && !isNumber(second)) return 'Type only digits in the second box, or leave it empty.';
+      if (second.trim() !== '' && toNumber(second) <= toNumber(first)) return 'The second number must be larger than the first. Look at the photo again.';
       if (!unit) return 'Choose what is printed after the number.';
       onDone(`${first.trim()}${second.trim() && `-${second.trim()}`} ${unit}`);
     }

@@ -14,12 +14,16 @@ export async function POST(request: Request): Promise<Response> {
   const [photo, side, before] = [form?.get('photo'), form?.get('side'), form?.get('sealed')];
   if (!(photo instanceof Blob) || photo.size > MOST_BYTES || (side !== 'table' && side !== 'front')) return no('not a photo', 400);
 
+  // A page from before the mode changed would show the wrong picture beside the questions.
+  const mode = form?.get('mode') ?? null;
+  if (mode !== null && mode !== (isLive() ? 'live' : 'practice')) return no('reload', 409);
+
+  const sarvam = connect(side);
   const phone = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
   const refused = limits.start(phone, MOST_FOR_ONE_PHOTO);
   if (refused) return no(refused, 429);
   let spent = MOST_FOR_ONE_PHOTO;
   try {
-    const sarvam = connect(side);
     const reply = await readPhoto({ sarvam, bytes: new Uint8Array(await photo.arrayBuffer()), side, ...(typeof before === 'string' && { before }) });
     spent = isLive() ? sarvam.spent : 0;
     return Response.json(reply, { status: 'problem' in reply ? 422 : 200, headers: { 'Cache-Control': 'no-store' } });

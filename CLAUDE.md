@@ -46,7 +46,7 @@ Keep this list true as the project grows.
 - `pnpm dev`: the app on this computer, http://localhost:3000. Practice mode with a made-up label unless `SARVAM_LIVE=yes`
 - `pnpm build`, then `pnpm start`: the built app, also open to phones on the same Wi-Fi
 - `pnpm test:e2e`: the app in a phone-sized browser, with mocks. The first time, run `pnpm --filter web exec playwright install chromium`
-- `pnpm test:a11y`: axe, 7:1 contrast and the colour rule on every screen
+- `pnpm test:a11y`: axe, 7:1 contrast and the colour rule on the start screen and the emergency card. `pnpm test:e2e` runs the same checks on the other screens
 
 ## Working style
 - Use Addy Osmani's agent skills by name, such as `test-driven-development`. One task at a time, failing test first, one commit per task.

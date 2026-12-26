@@ -31,7 +31,7 @@ export type Step =
   | { name: 'look'; side: Side; picture: Picture }
   | { name: 'problem'; side: Side; problem: Problem; picture: Picture | null }
   | { name: 'strength'; at: number; note: 'wrong place' | 'does not fit' | null }
-  | { name: 'type'; fields: BlindField[]; isAgain: boolean }
+  | { name: 'type'; fields: BlindField[]; isAgain: boolean; notRead?: BlindField[] }
   | { name: 'confirm' }
   | { name: 'result' | 'tank size'; result: Result }
   | { name: 'tank'; result: Result; tank: Tank; reply: Extract<VisitReply, { next: 'tank' }> };

@@ -1,7 +1,8 @@
 'use client';
 
 import type { Answer } from 'label-core';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Ask, Box } from './amount.tsx';
 import { Button, Screen } from './ui.tsx';
 
@@ -38,6 +39,12 @@ function Typed({ example, onDone }: { example: string | undefined; onDone: (text
 /** One field against the photo: it matches, fix it, or I can't read it (SPEC 7.2). */
 export function Check({ title, read, mustType = false, isNeeded = false, hint, example, picture, editor, children, onDone }: Props) {
   const [isFixing, setIsFixing] = useState(mustType || (read === null && isNeeded));
+  const editing = useRef<HTMLDivElement>(null);
+  /** The button that had the focus goes away, so the first box gets it. */
+  const fix = () => {
+    flushSync(() => { setIsFixing(true); });
+    editing.current?.querySelector('input')?.focus();
+  };
   const fixed = (text: string) => { onDone({ choice: 'fixed', text }); };
   return (
     <Screen title={title}>
@@ -50,9 +57,9 @@ export function Check({ title, read, mustType = false, isNeeded = false, hint, e
       )}
       {!isFixing && read === null && <p>I did not find it. Look at the photo.</p>}
       {isFixing ? (
-        (editor?.(fixed) ?? <Typed example={example} onDone={fixed} />)
+        <div ref={editing}>{editor?.(fixed) ?? <Typed example={example} onDone={fixed} />}</div>
       ) : read === null ? (
-        <Button icon="pencil" isMain onClick={() => { setIsFixing(true); }}>
+        <Button icon="pencil" isMain onClick={fix}>
           I can see it. Type it
         </Button>
       ) : (
@@ -60,7 +67,7 @@ export function Check({ title, read, mustType = false, isNeeded = false, hint, e
           <Button icon="yes" isMain onClick={() => { onDone({ choice: 'matches' }); }}>
             It matches
           </Button>
-          <Button icon="pencil" onClick={() => { setIsFixing(true); }}>
+          <Button icon="pencil" onClick={fix}>
             Fix it
           </Button>
         </>

@@ -1,15 +1,14 @@
 'use client';
 
-import { asciiDigits, FIXED_TEXT, TANK_CHOICES, type Tank } from 'label-core';
+import { FIXED_TEXT, TANK_CHOICES, type Tank } from 'label-core';
 import { useState } from 'react';
-import { Ask, Box, Choices, isNumber } from './amount.tsx';
+import { Ask, Box, Choices, isNumber, toNumber } from './amount.tsx';
 import type { VisitReply } from '../server/visit.ts';
 import { Button, Call, Screen } from './ui.tsx';
 
 export type TankReply = Extract<VisitReply, { next: 'tank' }>;
 const OTHER = 'other';
 const SIZES: Record<string, string> = { ...Object.fromEntries(TANK_CHOICES.map((litres) => [`t${String(litres)}`, `${String(litres)} litres`])), [OTHER]: 'Another size' };
-const toNumber = (text: string): number => Number(asciiDigits(text.trim())?.replace(',', '.'));
 
 export function TankSize({ onDone }: { onDone: (litres: number) => void }) {
   const [size, setSize] = useState<string | null>(null);

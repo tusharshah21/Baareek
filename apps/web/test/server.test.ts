@@ -1,7 +1,8 @@
 import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam } from 'sarvam';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Limits } from '../server/limits.ts';
 import { readPhoto } from '../server/read.ts';
+import { connect } from '../server/sarvam.ts';
 import { open, seal } from '../server/seal.ts';
 import { answerVisit } from '../server/visit.ts';
 
@@ -95,6 +96,16 @@ describe('the sealed reading', () => {
     for (const at of [0, 20, text.length - 2]) expect(open(text.slice(0, at) + (text[at] === 'A' ? 'B' : 'A') + text.slice(at + 1))).toBeNull();
     expect(open('')).toBeNull();
     expect(open(text, Date.now() + 13 * 60 * 60 * 1000)).toBeNull();
+  });
+});
+
+describe('live mode', () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('does not start a paid reading that it could not seal', () => {
+    vi.stubEnv('SARVAM_LIVE', 'yes');
+    vi.stubEnv('READING_SIGNING_KEY', '');
+    expect(() => connect('table')).toThrow('READING_SIGNING_KEY');
   });
 });
 

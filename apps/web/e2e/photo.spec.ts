@@ -88,3 +88,36 @@ test('a file that is not a photo says so', async ({ page }) => {
   await page.locator('input[capture]').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a photo') });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('I cannot open this file.');
 });
+
+test('a page from before the mode changed loads again, with the right notice', async ({ page }) => {
+  await page.route('**/api/read', (route) => route.fulfill({ status: 409, json: { problem: 'reload' } }));
+  await page.goto('/');
+  await takePhoto(page);
+  const loaded = page.waitForEvent('load');
+  await page.getByRole('button', { name: 'Yes, use this photo' }).click();
+  await loaded;
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Read a pesticide label');
+});
+
+const FRONT_PROBLEMS = {
+  'wrong side': 'Turn the pack. Look for the product name and the coloured diamond.',
+  unclear: 'Go closer, until the front of the pack fills the photo.',
+  'partly read': 'Go closer. Take only the side with the product name and the coloured diamond.',
+  'daily limit': 'Your photo is fine.',
+};
+for (const [problem, next] of Object.entries(FRONT_PROBLEMS)) {
+  test(`the front of the pack has its own words, and can be left out, when the problem is: ${problem}`, async ({ page }) => {
+    await page.goto('/');
+    await takePhoto(page);
+    await page.getByRole('button', { name: 'Yes, use this photo' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Now the front of the pack');
+    await reply(page, { problem });
+    await takePhoto(page);
+    await page.getByRole('button', { name: 'Yes, use this photo' }).click();
+    await expect(page.getByText(next)).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('table');
+    await expectGoodScreen(page);
+    await page.getByRole('button', { name: 'Go on without the front' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which crop will you spray?');
+  });
+}

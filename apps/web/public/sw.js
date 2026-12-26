@@ -4,6 +4,7 @@ const FILES = /\/_next\/static\/[^"'\\\s<>)]+/g;
 
 /** The page, its scripts and styles, and the fonts that the styles name. Files of an older version are removed. */
 async function keepPage(response) {
+  if (!response.ok) throw new Error('The page did not load, so the last good one is kept.');
   const cache = await caches.open(CACHE);
   const html = await response.clone().text();
   const files = new Set(html.match(FILES));

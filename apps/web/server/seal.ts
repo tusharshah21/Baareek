@@ -4,7 +4,8 @@ const VISIT = 12 * 60 * 60 * 1000;
 /** Only for practice. It changes each time the server starts. */
 const practiceKey = randomBytes(32);
 
-function key(): Buffer {
+/** Throws in live mode without a key. */
+export function key(): Buffer {
   const text = process.env.READING_SIGNING_KEY ?? '';
   if (/^[0-9a-f]{64}$/i.test(text)) return Buffer.from(text, 'hex');
   if (process.env.SARVAM_LIVE === 'yes') throw new Error('READING_SIGNING_KEY must be 64 hex characters.');
