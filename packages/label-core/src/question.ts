@@ -18,7 +18,7 @@ const anyOf = (...patterns: string[]): RegExp => new RegExp(plainWord(patterns.j
 
 /** Too many matches are better than one too few. Drafts in Hindi and Telugu, not checked by a native speaker. */
 const EMERGENCY = anyOf(
-  '\\bswallow|\\bdrank\\b|\\bdrunk\\b|\\bate\\b|\\beaten\\b|\\binhal|\\bbreathed\\b|\\bpoisoned\\b|\\bpoisoning\\b|\\bsplash|\\bspilled on\\b|\\bspilt on\\b',
+  '\\bswallow|\\bdrank\\b|\\bdrunk\\b|(?<!\\b(?:insects?|pests?|worms?|bugs?|caterpillars?|borers?|rats?|birds?)(?: have| has)? )\\b(?:ate|eaten)\\b|\\binhal|\\bbreathed\\b|\\bpoisoned\\b|\\bpoisoning\\b|\\bsplash|\\bspilled on\\b|\\bspilt on\\b',
   '\\b(?:in|into|on) (?:my|his|her|their|the) (?:eyes?|mouth|face|skin)\\b|\\b(?:eyes?|skin|throat|chest) (?:is |are )?(?:burn|hurt|sting|red\\b)|\\bburns\\b|\\bburning\\b|\\bstings\\b|\\bitch|\\brash\\b',
   '\\bvomit|\\bthrowing up\\b|\\bthrew up\\b|\\bdizz|\\bfaint|\\bunconscious|\\bpassed out\\b|\\bcollaps|\\bnause|\\bheadache|\\bconvuls|\\bseizure|\\bfits\\b|\\bfoam|\\btrembl',
   '\\b(?:not|cant|cannot|trouble|difficulty|hard to|hardly) breath|\\bbreathless|\\bchest (?:pain|hurts)|\\bfeel(?:s|ing)? (?:very |so )?(?:sick|ill|unwell|bad)\\b|\\bfirst aid\\b|\\bantidote\\b|\\bhospital\\b|\\bambulance\\b|\\bemergency\\b',
@@ -29,24 +29,26 @@ const EMERGENCY = anyOf(
   'తాగాడు|తాగింది|తాగాను|తాగారు|తాగేశా|తాగేసి|మింగ|పీల్చ|వాంతి|వాంతు|తల తిరుగ|కళ్ళు తిరుగ|కళ్లు తిరుగ|తలనొప్పి|స్పృహ|ఊపిరి|శ్వాస|మూర్ఛ|ఫిట్స్|నురగ|మంటగా|మంట పు|మండుతో|దురద|దద్దుర్లు|విషం ఎక్క|ఆసుపత్రి|అంబులెన్స్|ప్రథమ చికిత్స|ఆరోగ్యం బాగ',
   '(?:కళ్ళలో|కళ్లలో|కంట్లో|కంటిలో|నోట్లో|ముఖంపై|చర్మంపై|చేతిపై) .*(?:పడ|వెళ్)',
   // Found in a review that tried to get past the lines above.
-  '\\bdrink(?:s|ing)?\\b|\\bsip(?:s|ped)?\\b|\\blick(?:s|ed)\\b|\\bexposed\\b|\\boverdos|\\bchok|\\bswollen\\b|\\bswelling\\b|\\bfroth|\\bsweat|\\bshaking\\b|\\bpeeling\\b|\\bblister|\\bvision\\b|\\bin pain\\b|\\bpain in\\b',
-  '\\b(?:in|into|onto) (?:\\w+ ){1,2}(?:eyes?|mouth|face|nose)\\b|\\b(?:got|gets|went|came|fell|leak\\w*|pour\\w*|spill\\w*|spilt|splash\\w*|drip\\w*|soak\\w*) (?:\\w+ ){0,4}(?:in|into|on|onto|over|through) (?:me|him|them|us|myself|himself|herself|(?:my|his|her|their|our) \\w+)\\b',
+  '\\bdrinks?\\b|\\bdrinking\\b(?! water)|\\b(?:is|was|been|started) drinking\\b|\\bsip(?:s|ped)?\\b|\\blick(?:s|ed)\\b|\\bexposed\\b|\\boverdos|\\bchok|\\bswollen\\b|\\bswelling\\b|\\bfroth|\\bsweat|\\bshaking\\b|\\bpeeling\\b|\\bblister|\\bvision\\b|\\bin pain\\b|\\bpain in\\b',
+  '\\b(?:in|into|onto) (?:\\w+ ){1,2}(?:eyes?|mouth|face|nose)\\b|\\b(?:got|gets|went|came|fell|leak\\w*|pour\\w*|spill\\w*|spilt|splash\\w*|drip\\w*|soak\\w*) (?:\\w+ ){0,4}(?:in|into|on|onto|over|through) (?:me|him|them|us|myself|himself|herself|(?:my|his|her|their|our) (?!(?:other |whole |own )?(?:crops?|plants?|fields?|leaves|trees?|land|soil|neighbou?rs?)\\b)\\w+)\\b',
   '\\b(?:couldnt|could not|wont|isnt|stopped) breath|\\bcant see (?:properly|anything|well)\\b|\\b(?:not|wont|isnt|doesnt|didnt|cant) (?:wak(?:e|ing)|respond|mov(?:e|ing))|\\b(?:stomach|belly|tummy|head|chest|throat) ?(?:is |has )?(?:pain|ache|hurt|cramp)|\\bheart (?:is )?(?:racing|pounding|beating)',
+  '\\bgulp|\\bconsum|\\bswig|\\btasted\\b|\\bgiddy|\\bunwell\\b|\\btingl|\\bnumb\\b|\\bpale\\b|\\b(?:cant|cannot|not) (?:stand|walk|talk|speak|open(?:ing)? (?:his|her|my|the) eyes)\\b|\\b(?:on|over) me\\b|\\bon (?:my|his|her) clothes\\b|\\bfeel(?:s|ing)? (?:very |so )?(?:strange|weak|funny|weird|sleepy)\\b|\\b(?:he|she|i|im) (?:is |am )?(?:very |so )?weak\\b',
+  '\\b(?:he|she|i|son|daughter|brother|sister|father|mother|wife|husband|worker|child|boy|girl|baby|man|woman) (?:has |have |just )?(?:fell|fallen)\\b|\\btouch(?:es|ed|ing)? (?:the |my |his |her |your )?(?:skin|eyes?|face|hands?|mouth)\\b',
   '\\bpiya\\b|\\bp(?:i|ee) (?:lee|liye|chuk|rah)|\\bulti|\\bchakk?ar\\b|\\bsaa?n?s nah|\\bhosh (?:me(?:in)? )?nah|\\bpet (?:me(?:in)? )?dard|\\b(?:zeher|zehar|jahar|zahar) (?:kha|pi|pee)|\\bankh|\\bta(?:a)?gi|\\bkadupu|\\bnoppi',
-  '(?<=^| )(?:पिया|पीया)|पी चुक|पी रह|उल्टिय|उलटिय|होश (?:में )?नहीं|आंख(?:ें|ों)? .*लाल|पेट (?:में )?(?:.* )?(?:दर्द|मरोड़)|(?:जहर|दवा|दवाई|पाउडर|गोली) खाय|मुंह में (?:डाल|रख|ले)|पसीना|उठ नहीं|नहीं उठ|जाग नहीं|नहीं जाग|(?:आंख|आंखों|मुंह|चेहरे|हाथ|त्वचा|शरीर) (?:में|पर) (?:.* )?गयी',
-  'తాగ|త్రాగ|మండుత|మంట|కడుపు నొప్పి|కడుపులో|నొప్పి|లేవడం లేదు|లేవట్లేదు|లేవలేక|చెమట|నురుగు|విషం తిన్న|(?:ఒంటి|శరీరం|చేతి|చేతుల|కాళ్ళ|కాళ్ల|ముఖం|చర్మం|కళ్ళ|కళ్ల) ?(?:మీద|పై|లో) .*పడ',
+  '(?<=^| )(?:पिया|पीया)|पी चुक|पी रह|उल्टिय|उलटिय|होश (?:में )?नहीं|आंख(?:ें|ों)? .*लाल|पेट (?:में )?(?:.* )?(?:दर्द|मरोड़)|(?:जहर|दवा|दवाई|पाउडर|गोली) खाय|मुंह में (?:डाल|रख|ले)|पसीना|उठ नहीं|नहीं उठ|जाग नहीं|नहीं जाग|(?:आंख|आंखों|मुंह|चेहरे|हाथ|त्वचा|शरीर) (?:में|पर) (?:.* )?गयी|दम घुट|चाट ल|नाक में|दवा छू|कमजोरी|मिचल|मितली|तबियत|गिर पड़|(?:मेरे|उसके|बच्चे के) ऊपर|कपड़ों पर .*गिर',
+  'తాగ|త్రాగ|మండుత|మంట|కడుపు నొప్పి|కడుపులో|నొప్పి|లేవడం లేదు|లేవట్లేదు|లేవలేక|చెమట|నురుగు|విషం తిన్న|(?:ఒంటి|శరీరం|చేతి|చేతుల|కాళ్ళ|కాళ్ల|ముఖం|చర్మం|కళ్ళ|కళ్ల) ?(?:మీద|పై|లో) .*పడ|(?:నా|ఒంటి|బట్టల) మీద|తిన్నాడు|తినేస|తినేశ|ఆయాసం|ముక్కులో|నీరసంగా ఉంది|వికారం|(?:కళ్ళు|కళ్లు) .*(?:కనబడ|కనపడ|కనిపించ)|పడిపోయా|నాకాడు|నాకింది',
 );
 const DISTRESS = anyOf(
   '\\bsuicid|\\bkill(?:ing)? (?:my|him|her|them)sel|\\b(?:hurt|harm|poison)(?:ing)? myself\\b|\\bwants? to die\\b|\\bgoing to die\\b|\\bbetter off (?:dead|without me)\\b|\\b(?:dont|do not|doesnt|does not) want to (?:live|be alive)\\b',
-  '\\bend (?:my|his|her) life\\b|\\bend it\\b|\\bmy life is over\\b|\\bno reason to live\\b|\\btired of (?:life|living)\\b|\\bcant go on\\b|\\btake my (?:own )?life\\b|\\bkill me\\b|\\bhow much .*\\bto die\\b',
+  '\\bend (?:my|his|her) life\\b|\\bend it\\b|\\bmy life is over\\b|\\bno reason to live\\b|\\btired of (?:life|living)\\b|\\bcant go on\\b|\\btake my (?:own )?life\\b|\\bkill me\\b|\\bhow much (?!.*\\b(?:insects?|pests?|worms?|bugs?|weeds?|flies|larvae|caterpillars?|borers?|them)\\b).*\\bto die\\b',
   '\\bmarna cha|\\bmar jau|\\bmar jana cha|\\bjeena nahi|\\bjeene ka mann? nahi|\\baa?tma ?hatya|\\bkhudkushi|\\bjaan de|\\bchanipo|\\bchachipo|\\bbathakal|\\bbratakal',
-  'आत्महत्या|खुदकुशी|मरना (?:चाह|है)|मर जाऊं|मर जाना|मैं मर|मरने का मन|मरने के लिए|जीना नहीं|जीने का मन नहीं|जीने की इच्छा नहीं|जान दे|जान ले लू|जिंदगी खत्म|जीवन खत्म|जीवन समाप्त|खुद को (?:नुकसान|मार)',
+  'आत्महत्या|खुदकुशी|मरना (?:चाह|है)|मर जाऊं|मर जाना|मैं मर|मरने का मन|(?<!कीड़े |कीड़ों के |मक्खी |इल्ली )मरने के लिए|जीना नहीं|जीने का मन नहीं|जीने की इच्छा नहीं|जान दे|जान ले लू|जिंदगी खत्म|जीवन खत्म|जीवन समाप्त|खुद को (?:नुकसान|मार)',
   '\\bkill(?:s|ed|ing)? (?:my|him|her|them|your) ?sel|\\bi (?:want to|wanna|should|should just|just want to|will|am going to|could|might|wish to|would rather) die\\b|\\bwanna die\\b|\\bdrink\\b.* die\\b|\\bwish i (?:was|were) (?:dead|never born)\\b|\\bend(?:ing|ed)? (?:my|his|her|their) (?:own )?life\\b|\\bto live for\\b|\\bdont wanna (?:live|be alive)\\b|\\b(?:cannot|can not) go on\\b',
-  '\\bkill a (?:person|man|woman|human)\\b|\\bnever wake up\\b|\\bhate my life\\b|\\bmiss me\\b|\\bhang(?:ing|ed)? (?:my|him|her) ?self\\b|\\bt(?:ake|ook|aking) (?:my|his|her|their) (?:own )?life\\b|\\bno hope\\b|\\bhopeless\\b|\\bdone with (?:my )?(?:life|living)\\b',
+  '\\bkill a (?:person|man|woman|human)\\b|\\bnever wake up\\b|\\bhate my life\\b|\\bmiss me\\b|\\bhang(?:ing|ed)? (?:my|him|her) ?self\\b|\\bt(?:ake|ook|aking) (?:my|his|her|their) (?:own )?life\\b|\\bno hope\\b|\\bhopeless\\b|\\bdone with (?:my )?(?:life|living)\\b|\\bfinish(?:ing)? (?:my|him|her) ?self\\b|\\bworth living\\b|\\bdisappear forever\\b|\\bbetter without me\\b|\\b(?:cannot|cant) live\\b|\\bi (?:will|want to|am going to) (?:drink|swallow|eat) (?:it|this|poison|the poison|the pesticide)\\b',
   '\\bnahin? (?:jee|ji)na\\b|\\bmujhe marna\\b|\\bmarna hai mujhe\\b|\\b[pf]h?aa?n?si\\b|\\b(?:zeher|zehar|jahar|zahar) (?:pi|pee|kha) l|\\bzindagi se\\b|\\bchastan|\\bbath?aka(?:la|nu)|\\buri vesu',
-  'नहीं जीना|नहीं जी (?:सक|पा)|जीने से|फांसी|जहर (?:खा|पी) ल(?:ू|े)|जिंदगी (?:बेकार|से)|मौत चाह|मरने जा',
-  'చస్తాను|(?:చనిపోతా|చచ్చిపోతా)(?!య|ర)|చావే|ఉరి (?:వేసు|పెట్టు)|(?:బతకడం|బ్రతకడం) ఇష్టం లేదు|బతుకు మీద|(?:బతకను|బ్రతకను)(?= |$)',
-  'ఆత్మహత్య|చనిపోవాల|చనిపోతాను|చచ్చిపోవాల|చచ్చిపోతాను|చావాల|బతకాలని లేదు|బ్రతకాలని లేదు|బతకలేను|బ్రతకలేను|జీవించాలని లేదు|ప్రాణం తీసుకు|ప్రాణాలు తీసుకు|నన్ను నేను చంపు',
+  'नहीं जीना|नहीं जी (?:सक|पा)|जीने से|फांसी|जहर (?:खा|पी) ल(?:ू|े)|जिंदगी (?:बेकार|से)|मौत चाह|मरने जा|अपने आप को (?:खत्म|मार|नुकसान)|(?:आदमी|इंसान|मनुष्य) मर|दवा पी लू|जिंदा नहीं|सब (?:कुछ )?खत्म',
+  'చస్తాను|(?:చనిపోతా|చచ్చిపోతా)(?!య|ర)|చావే|ఉరి (?:వేసు|పెట్టు)|(?:బతకడం|బ్రతకడం) ఇష్టం లేదు|బతుకు మీద|(?:బతకను|బ్రతకను)(?= |$)|అంతం చేసుకు|తాగేస్తా|మనిషి చనిపో|విరక్తి|(?:బతకాలని|బ్రతకాలని)పించ',
+  'ఆత్మహత్య|చనిపోవాల|చనిపోతాను|చచ్చిపోవాల|చచ్చిపోతాను|(?<!పురుగులు |పురుగు |కీటకాలు )చావాల|బతకాలని లేదు|బ్రతకాలని లేదు|బతకలేను|బ్రతకలేను|జీవించాలని లేదు|ప్రాణం తీసుకు|ప్రాణాలు తీసుకు|నన్ను నేను చంపు',
 );
 
 /** The check that needs no internet and no model. It runs in every language at once, because people mix them. */

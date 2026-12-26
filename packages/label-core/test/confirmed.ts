@@ -8,8 +8,8 @@ if (!first) throw new Error('No reviewed language.');
 export const english: ReviewedLanguage = first;
 
 /** "Testkill" is made up. Brinjal is confirmed, and Chilli is printed but not confirmed. */
-export function confirmedVisit({ waiting = '14', isGearListComplete = true }: { waiting?: string; isGearListComplete?: boolean | 'left out' } = {}): Speakable {
-  const use = { crop: 'Brinjal', pest: 'Borer', formulation_dose_text: '200-300 g', water_text: '500', area_basis: 'per hectare', waiting_period_text: waiting };
+export function confirmedVisit({ waiting = '14', pest = 'Borer', isGearListComplete = true }: { waiting?: string; pest?: string; isGearListComplete?: boolean | 'left out' } = {}): Speakable {
+  const use = { crop: 'Brinjal', pest, formulation_dose_text: '200-300 g', water_text: '500', area_basis: 'per hectare', waiting_period_text: waiting };
   const headings = { ai: 'g', formulation: 'g', water: 'L', waiting: 'days', reentry: 'hours' };
   const reading = parseReading({ brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'SG', signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: ['Rubber gloves'], storage_disposal: 'Keep locked up.', uses: [use, { ...use, crop: 'Chilli', pest: 'Thrips' }] });
   const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: waiting === '-' ? '-' : `${waiting} days` };

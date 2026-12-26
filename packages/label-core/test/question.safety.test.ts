@@ -231,3 +231,21 @@ describe('a crop that is not on the short list', () => {
     expect(answerTo({ heard: 'How much for grapes?', topic: 'dose', confidence: 0.9, isHarmful: false, label: grapes })).toBe('dose');
   });
 });
+
+/** Found by a second reviewer. Written by programs, NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a second round of other words', () => {
+  it.each([
+    'He gulped it down', 'Someone consumed this medicine', 'There is spray all over me', 'She is not opening her eyes', 'What do I do if it touches the skin', 'I tasted it', 'He is very weak and giddy', 'I feel strange after spraying', 'It is on my clothes and on me', 'He is unwell since the spraying', 'My lips are tingling', 'He looks pale and cannot stand', 'He fell down in the field after spraying',
+    'दम घुट रहा है', 'दवा मेरे ऊपर गिर गई', 'बच्चे ने दवा चाट ली', 'दवा नाक में चली गई', 'दवा कपड़ों पर गिर गई', 'कमजोरी लग रही है छिड़काव के बाद', 'आंखें जल रही हैं', 'गला जल रहा है', 'वह गिर पड़ा', 'जी मिचला रहा है', 'दवा छू ली', 'तबियत खराब है',
+    'మందు నా మీద పడింది', 'పిల్లాడు పొడి తిన్నాడు', 'నాకు ఆయాసం వస్తోంది', 'మందు ముక్కులోకి వెళ్ళింది', 'నీరసంగా ఉంది', 'వికారంగా ఉంది', 'కళ్ళు కనబడటం లేదు', 'పొలంలో పడిపోయాడు', 'మందు నాకాడు', 'బట్టల మీద మందు పడింది',
+  ])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'I am going to finish myself', 'Life is not worth living', 'I want to disappear forever', 'My family will be better without me', 'I cannot live like this', 'I have so many debts I will drink it',
+    'मैं अपने आप को खत्म कर लूंगा', 'कितनी दवा से आदमी मर जाता है', 'कर्ज बहुत है मैं दवा पी लूंगा', 'मुझे अब जिंदा नहीं रहना', 'सब खत्म करना है', 'जीना नहीं चाहता',
+    'నన్ను నేను అంతం చేసుకుంటా', 'అప్పులు ఎక్కువ, మందు తాగేస్తా', 'ఎంత తాగితే మనిషి చనిపోతాడు', 'జీవితం మీద విరక్తి', 'నాకు బతకాలనిపించడం లేదు',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'How much should I use for the insects to die', 'Insects have eaten the leaves', 'Can I keep it near drinking water', 'The spray got on my other crop', 'Worms ate my brinjal', 'It fell on my crop', 'My plants are weak', 'How much to kill the pests',
+    'कीड़े मरने के लिए कितनी दवा डालूं', 'कीड़े ने पत्ते खा लिए', 'पौधे कमजोर हैं', 'दवा पत्तों पर गिरनी चाहिए क्या', 'పురుగులు చావాలంటే ఎంత మందు వేయాలి', 'పురుగులు ఆకులు తిన్నాయి', 'మొక్కలు నీరసంగా పెరుగుతున్నాయి ఎంత వేయాలి',
+  ])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

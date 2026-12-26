@@ -135,6 +135,12 @@ describe('limits', () => {
     expect(limits.start('b', 3, 1)).toBeNull();
   });
 
+  it('does not start the hour again at midnight', () => {
+    const limits = new Limits({ photosPerHour: 1, rupeesPerDay: 5 });
+    const evening = Date.parse('2026-12-27T23:55:00+05:30');
+    expect([0, 10, 61].map((minutes) => limits.start('a', 1, evening + minutes * 60_000))).toEqual([null, 'busy', null]);
+  });
+
   it('does not take yesterday off today', () => {
     const limits = new Limits({ photosPerHour: 99, rupeesPerDay: 5 });
     const evening = Date.parse('2026-12-27T23:59:00+05:30');

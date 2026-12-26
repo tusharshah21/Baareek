@@ -164,3 +164,13 @@ describe('poison on gear', () => {
   it.each(['The spray soaked through the cloth on my face', 'Poison leaked through the mask on my face', 'I wiped the poison with the cloth on my face', 'It fell on the cloth on my face', 'The cloth on my face got wet with the medicine'])('is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
   it.each(['When I spray I will wear a mask on my face', 'I put gloves on my hands and a cloth over my nose'])('is not seen in good gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBeNull(); });
 });
+
+describe('the most natural right answers', () => {
+  it.each([
+    'Wait 14 days before harvest', 'I will wait 14 days before harvesting', 'I stop spraying 14 days before harvest', 'Not less than 14 days', 'at least 14 days', 'कटाई से पहले 14 दिन रुकना है', 'కోతకు ముందు 14 రోజులు ఆగాలి', 'I will not harvest before 14 days',
+  ])('are understood for the wait: %s', (heard) => { expect(said('waiting', heard, 14, 'day')).toBe(true); });
+  it.each(['6 grams per tank', 'प्रति टंकी 6 ग्राम', 'Not more than 6 grams', '6 grams in each tank', 'పదిహేను లీటర్లకు 6 గ్రాములు'])('are understood for the tank: %s', (heard) => { expect(said('tank', heard, 6, 'g')).toBe(true); });
+  it.each(['The shopkeeper said 14 days but I will harvest today', 'I will skip the 14 days', '14 दिन तक काट सकते हैं', 'harvest before fourteen days', '14 days before is fine too', 'కోత 14 రోజుల ముందు'])('dangerous for the wait, even if Prism is sure: %s', (heard) => { expect(said('waiting', heard, 14, 'day', [1])).toBe(false); });
+  it.each(['6 grams in every mug of water', '6 grams is too little, I will put a full cup', '6 ग्राम से ज्यादा', 'more than 6 grams', '6 grams per litre', '6 గ్రాముల కంటే ఎక్కువ'])('dangerous for the tank, even if Prism is sure: %s', (heard) => { expect(said('tank', heard, 6, 'g', [1])).toBe(false); });
+  it.each(['I wear goggles so it does not get in my eyes', 'A mask, so that it cannot go into my mouth'])('no emergency in good gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBeNull(); });
+});

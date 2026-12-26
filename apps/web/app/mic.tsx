@@ -34,9 +34,10 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
     stopSound();
     setState('asking');
     const turn = drops.current;
+    let stream: MediaStream | null = null;
+    const letGo = () => { for (const track of stream?.getTracks() ?? []) track.stop(); };
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const letGo = () => { for (const track of stream.getTracks()) track.stop(); };
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (turn !== drops.current) {
         letGo();
         return;
@@ -53,7 +54,8 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
       setState('listening');
       setTimeout(() => { if (made.state === 'recording') made.stop(); }, LONGEST);
     } catch {
-      // Refused by the person, no microphone, or a page without https.
+      // Refused by the person, no microphone, a page without https, or a browser that cannot record.
+      letGo();
       if (turn === drops.current) setState('refused');
     }
   };

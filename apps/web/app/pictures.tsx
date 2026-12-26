@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { Side } from './state.ts';
-import { Emergency } from './emergency.tsx';
+import { EmergencyButton } from './emergency.tsx';
 import { useWords } from './language.tsx';
 import { Button, Icon } from './ui.tsx';
 
@@ -36,7 +36,7 @@ export function Pictures({ pictures, first, isFixed }: { pictures: Partial<Recor
           <Button icon="close" onClick={() => sheet.current?.close()}>
             {say('common.back')}
           </Button>
-          <Emergency />
+          <EmergencyButton />
         </div>
         <div className="viewer-photo" tabIndex={0} role="group" aria-label={say('picture.move')}>
           <img className={SIZES[size]} src={pictures[side]} alt={say(`picture.${side}`)} />

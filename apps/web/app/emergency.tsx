@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useId, useRef } from 'react';
+import { createContext, useContext, useEffect, useId, useRef } from 'react';
 import { Call } from './call.tsx';
 import { useWords } from './language.tsx';
 import { EMERGENCY_OPENS, Listen, stopSound } from './listen.tsx';
@@ -40,23 +40,33 @@ export function DistressCard({ isAuto = false }: { isAuto?: boolean }) {
   );
 }
 
-/** On every screen, and inside anything that covers a screen. The words are fixed (SPEC R6, R7). */
-export function Emergency() {
+/** On every screen, and inside anything that covers a screen. */
+export function EmergencyButton() {
+  const { say } = useWords();
+  return (
+    <button type="button" className="emergency" onClick={() => { window.dispatchEvent(new Event(EMERGENCY_OPENS)); }}>
+      <Icon name="alert" />
+      <span>{say('emergency.button')}</span>
+    </button>
+  );
+}
+
+/** One card for all the buttons, in the top bar that is always there, so going back cannot close it. The words are fixed (SPEC R6, R7). */
+function Cards() {
   const card = useRef<HTMLDialogElement>(null);
   const talk = useRef<HTMLDialogElement>(null);
   const title = useId();
   const { say } = useWords();
-  const open = () => {
-    window.dispatchEvent(new Event(EMERGENCY_OPENS));
-    stopSound();
-    card.current?.showModal();
-  };
+  useEffect(() => {
+    const open = () => {
+      stopSound();
+      card.current?.showModal();
+    };
+    window.addEventListener(EMERGENCY_OPENS, open);
+    return () => { window.removeEventListener(EMERGENCY_OPENS, open); };
+  }, []);
   return (
     <>
-      <button type="button" className="emergency" onClick={open}>
-        <Icon name="alert" />
-        <span>{say('emergency.button')}</span>
-      </button>
       <dialog ref={card} className="sheet" aria-label={say('emergency.button')}>
         <h2>{say('emergency.button')}</h2>
         <EmergencyCard />
@@ -82,7 +92,8 @@ export function TopBar() {
   return (
     <header className="top">
       <span className="name">Baareek</span>
-      <Emergency />
+      <EmergencyButton />
+      <Cards />
     </header>
   );
 }

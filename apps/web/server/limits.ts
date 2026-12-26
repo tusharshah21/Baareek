@@ -22,7 +22,8 @@ export class Limits {
     if (dayInIndia(now) !== this.#day) {
       this.#day = dayInIndia(now);
       this.#spent = 0;
-      this.#asked.clear();
+      // Old names go, but the last hour still counts.
+      for (const [name, times] of this.#asked) if (!times.some((at) => now - at < HOUR)) this.#asked.delete(name);
     }
     const most = { photo: this.#most.photosPerHour, sound: this.#most.soundsPerHour ?? 0, question: this.#most.questionsPerHour ?? 0 }[what];
     const recent = (this.#asked.get(`${what} ${phone}`) ?? []).filter((at) => now - at < HOUR);

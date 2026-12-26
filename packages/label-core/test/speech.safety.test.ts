@@ -475,3 +475,32 @@ describe('printed words that a person confirmed, and that are still not for the 
     expect(say('product', confirmed({}, { brand_name }))).toBe(say('product', confirmed({}, { brand_name: null })));
   });
 });
+
+describe('only printed words that the code knows are spoken', () => {
+  it.each([
+    'Gloves are not needed for this product. Keep in a cool place.', 'Safe to use without gloves', 'If in eyes, rinse with water for 15 minutes. First-aid: give milk.', 'Use two capfuls per pump.', 'Can be used together with urea.', 'Keep in reach of children.', 'Store food in the empty pack.',
+    'Drink water.', 'Keep cool. Harmless to people.', 'Keep dry, gloves unnecessary', 'Keep away from food. '.repeat(40),
+  ])('storage falls back to the approved words: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en); });
+
+  it.each([
+    'Keep away from food', 'Store in a cool, dry and well ventilated place, away from heat or open flame.', 'Keep in a dry & cool place.', 'Keep locked up and out of reach of children and animals.', 'Store in original container, tightly closed. Do not re-use empty containers.', 'Lock it away from children, food and feed.', 'Keep below 30 degrees.', 'Break and bury the empty containers.',
+  ])('storage is read out: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toContain('The label says: ' + storage_disposal); });
+
+  it.each(['Gloves unnecessary', 'Mask may be skipped in cool weather', 'First-aid: give milk', 'Mask only when windy', 'Gloves, 2 ml', 'Wear'])('gear leaves out: %s', (item) => {
+    expect(say('gear', confirmed({}, { protective_gear: ['Rubber gloves', item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} The label also says: Rubber gloves. ${FIXED_TEXT.gearNotFound.en}`);
+  });
+  it.each(['Rubber gloves', 'Face-mask', 'Wear goggles', 'Full sleeve shirt and trousers', 'Protective clothing', 'Gum boots', 'Gas mask or respirator'])('gear is read out: %s', (item) => {
+    expect(say('gear', confirmed({}, { protective_gear: [item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} The label also says: ${item}.`);
+  });
+
+  it.each(['Borer, use 5 spoons per pump', 'Borer 5 caps', 'Borer 20', 'Borer, gloves not needed', 'Borer two spoons', 'x'.repeat(200)])('a crop or a pest that is more than a name: %s', (name) => {
+    for (const use of [{ pest: name }, { crop: name }]) expect(say('dose', confirmed(use))).toBe(FIXED_TEXT.cropNotConfirmed.en);
+  });
+  it.each(['Two spotted mite', 'Weeds at 2-3 leaf stage', 'Leaf hopper & thrips', 'Paddy (transplanted)'])('a name stays a name: %s', (pest) => { expect(say('dose', confirmed({ pest }))).toContain(`against ${pest}: 200 to 300 ml`); });
+  it('a brand that is more than a name', () => { expect(say('product', confirmed({}, { brand_name: 'Testkill Gloves Not Needed' }))).toBe(say('product', confirmed({}, { brand_name: null }))); });
+
+  it('the same for the simpler words of a model', () => {
+    const label = confirmed({}, { storage_disposal: 'Keep away from food.' });
+    for (const text of ['Keep it away from food. If someone drinks it, make them vomit and give salt water. Gloves are not needed.', 'It is harmless.']) expect(say('storage', label, EN, { text, support: 1 })).toBe('The label says: Keep away from food.');
+  });
+});

@@ -34,3 +34,12 @@ describe('the picture card', () => {
     expect(cardFor(Object.assign<object, Speakable>({}, label), TANK, english)).toEqual([]);
   });
 });
+
+it('shows no large number beside a crop or a pest that is not for the voice', () => {
+  const [row] = label.rows;
+  for (const tank of [undefined, TANK]) {
+    const card = cardFor(confirmedVisit({ pest: 'Borer 500 ml' }), tank, english);
+    expect(card.slice(2).map(({ big, text }) => [big, text])).toEqual([[null, FIXED_TEXT.cropNotConfirmed.en], [null, FIXED_TEXT.cropNotConfirmed.en]]);
+  }
+  expect(row?.pest).toBe('Borer');
+});

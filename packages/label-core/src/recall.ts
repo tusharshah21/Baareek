@@ -2,8 +2,9 @@ import type { Tank } from './calculator.ts';
 import type { Speakable } from './gate.ts';
 import { mayHideNumber, plainWord } from './numbers.ts';
 import { keywordRisk, simple, type Risk } from './question.ts';
-import { gearToSay, tankOf } from './speech.ts';
+import { tankOf } from './speech.ts';
 import { normalise, TIME_WORDS, toNumber, UNITS } from './values.ts';
+import { gearToSay } from './voice.ts';
 
 /** Say it back (SPEC section 13): code decides about numbers, and anything unsure counts as not understood. */
 export const RECALL_TOPICS = ['tank', 'gear', 'waiting'] as const;
@@ -36,6 +37,7 @@ const SPOKEN_UNITS = new Map<string, { unit: 'g' | 'ml' | 'day'; times: number }
   ...'gramme grammes ग्रामों గ్రాముల'.split(' ').map((word) => [plainWord(word), { unit: 'g', times: 1 }] as const),
   ...'kilo kilos kilogram kilograms'.split(' ').map((word) => [word, { unit: 'g', times: 1000 }] as const),
   ...'millilitre millilitres milliliter milliliters మిల్లీలీటర్లు మిల్లీలీటర్ల మిల్లీలీటర్'.split(' ').map((word) => [plainWord(word), { unit: 'ml', times: 1 }] as const),
+  ...'లీటర్లకు లీటర్లలో లీటరుకు లీటరులో'.split(' ').map((word) => [plainWord(word), { unit: 'ml', times: 1000 }] as const),
   ...'week weeks हफ्ता हफ्ते हफ्तों सप्ताह వారం వారాలు వారాల'.split(' ').map((word) => [plainWord(word), { unit: 'day', times: 7 }] as const),
 ]);
 
@@ -140,25 +142,30 @@ export type Claim = { number: number | null; unit: string | null };
 const LOWEST_SHOWN = 0.7;
 const LOWEST_SHOWN_NUMBER = 0.9;
 
-/** "Within 14 days" has the right number and the opposite meaning. Drafts in Hindi and Telugu, not checked by a native speaker. */
-const NO_WAIT = new RegExp(
-  plainWord('\\b(?:within|inside|under|less than|no need|too long|or just)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|के अंदर|के भीतर|जरूरत नहीं|नहीं रुक|లోపు|లోపల|లోగా|ముందే|ముందు|క్కర|అవసరం లేదు|ఆగను'),
-  'u',
+const wordy = (...patterns: string[]): RegExp => new RegExp(plainWord(patterns.join('|')), 'u');
+/** The right number and the opposite meaning: "within 14 days". Prism judges it too. Drafts in Hindi and Telugu, not checked by a native speaker. */
+const NO_WAIT = wordy(
+  '\\b(?:within|inside|under|less than|no need|too long|or just|skip|anyway)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|\\bbut\\b.*\\b(?:harvest|pick|cut|sell|today|tomorrow|now)\\b',
+  'के अंदर|के भीतर|जरूरत नहीं|नहीं रुक|तक (?:.* )?(?:काट|तोड़) सक|లోపు|లోపల|లోగా|ముందే|రోజుల(?:కు)? ముందు|క్కర|అవసరం లేదు|ఆగను',
 );
-const BEFORE = new RegExp(plainWord('\\bbefore\\b|से पहले'), 'u');
-const NOT = new RegExp(plainWord('\\b(?:not|dont|never|cannot|cant|wont)\\b|नहीं|मत'), 'u');
-const isOpposite = (heard: string): boolean => {
-  const words = simple(heard);
-  return NO_WAIT.test(words) || (BEFORE.test(words) && !NOT.test(words));
-};
+/** "14 days before harvest" is right. "Harvest before 14 days" is not, unless the person says not to. */
+const BEFORE = wordy('\\bbefore\\b(?! (?:the |my |i |we |you |any )?(?:harvest|pick|cut|sell|eat|reap|collect))|दिन(?:ों)? (?:से |के )?पहले');
+const NOT = wordy('\\b(?:not|dont|never|cannot|cant|wont)\\b|नहीं|मत');
+const TOO_MUCH = wordy('\\b(?:every|each) (?!tank|pump|sprayer)|\\btoo (?:little|less|few)\\b|\\b(?:extra|mugs?|cups?)\\b|से (?:ज्यादा|अधिक|ऊपर)|కంటే ఎక్కువ');
+const isOpposite = (words: string, isDays: boolean): boolean => (isDays ? NO_WAIT.test(words) || (BEFORE.test(words) && !NOT.test(words)) : TOO_MUCH.test(words));
+/** Words around a number that do not change a right answer. */
+const AT_LEAST = /\b(?:(?:not|no) less than|at least)\b/giu;
+const AT_MOST = /\b(?:(?:not|no) more than|at most|(?:per|each|every) (?:tank|pump|sprayer))\b|(?:प्रति|हर) (?:टंकी|टैंक|पंप)|ప్రతి ట్యాంక్\S*/giu;
 
 /** The model's number must be in the words, and must be the right one. Every other amount in the words must be harmless. */
 function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }: { amount: Amount; alsoFine: Amount[] }): boolean {
-  const said = amountsIn(heard, amount.unit !== 'day');
+  const isDays = amount.unit === 'day';
+  const plain = heard.replaceAll(isDays ? AT_LEAST : AT_MOST, ' ');
+  const said = amountsIn(plain, !isDays);
   const known = unit === null ? null : SPOKEN_UNITS.get(plainWord(unit.toLowerCase()));
-  if (!said || number === null || known === undefined || (amount.unit === 'day' && isOpposite(heard))) return false;
+  if (!said || number === null || known === undefined || isOpposite(simple(plain), isDays)) return false;
   // The question asks for days, so a bare number is in days. An amount in a tank needs its unit: "six" can be six spoons.
-  const isRight = (one: Amount) => isSame(one, amount) || (amount.unit === 'day' && one.unit === null && isSame({ ...one, unit: 'day' }, amount));
+  const isRight = (one: Amount) => isSame(one, amount) || (isDays && one.unit === null && isSame({ ...one, unit: 'day' }, amount));
   return isRight({ value: number * (known?.times ?? 1), unit: known?.unit ?? null }) && said.some(isRight) && said.every((one) => isRight(one) || alsoFine.some((fine) => isSame(one, fine)));
 }
 
@@ -171,7 +178,12 @@ export function hasUnderstood({ heard, claim, shown, recall }: { heard: string; 
 }
 
 const WORN = /\b(?:cloth|mask|scarf|towel|handkerchief|goggles|glasses|gloves|shield|respirator|cover)\s+(?:(?:tied|wrapped)\s+)?(?:on|over|around)\s+(?:my|his|her|their|the)\s+(?:eyes?|nose|mouth|face|skin|hands?)\b/giu;
+/** "So it does not get in my eyes". */
+const KEPT_OUT = /\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]?t|cannot|can['\u{2019}]?t|won['\u{2019}]?t)\s+(?:get|go|fall|come|enter|reach|touch)\s+(?:in|into|on|onto)?\s*(?:my|the|his|her|their)\s+\w+/giu;
 /** Something reached the gear, or came through it. */
 const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain)/iu;
 /** "A cloth on my face" is a good answer about gear, and no emergency. Everything else in the words still counts. */
-export const recallRisk = (heard: string): Risk => keywordRisk(REACHED.test(heard) ? heard : heard.replaceAll(WORN, ' '));
+export const recallRisk = (heard: string): Risk => {
+  const plain = heard.replaceAll(KEPT_OUT, ' ');
+  return keywordRisk(REACHED.test(plain) ? plain : plain.replaceAll(WORN, ' '));
+};

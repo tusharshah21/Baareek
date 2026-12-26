@@ -14,4 +14,5 @@ export * from './strength.ts';
 export * from './text.ts';
 export * from './values.ts';
 export * from './visit.ts';
+export { gearToSay, storageToSay } from './voice.ts';
 export * from './words.ts';

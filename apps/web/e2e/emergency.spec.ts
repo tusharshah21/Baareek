@@ -74,3 +74,14 @@ test('shows the photo to the doctor as soon as it is taken, also when it cannot 
   await press(page, 'Emergency');
   await expect(photo).toBeVisible();
 });
+
+test('the card stays open when the phone goes back, also when it was opened over the large photo', async ({ page }) => {
+  await toRow(page);
+  await page.getByRole('button', { name: 'Make it bigger' }).click();
+  await page.locator('.viewer .emergency').click();
+  await expect(card(page)).toBeVisible();
+  await page.evaluate(() => { window.history.back(); });
+  await page.waitForTimeout(500);
+  await expect(card(page)).toBeVisible();
+  await expect(card(page).getByRole('link', { name: 'Call 112' })).toBeVisible();
+});

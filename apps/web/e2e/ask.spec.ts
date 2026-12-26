@@ -152,3 +152,21 @@ test('opening Emergency lets go of the microphone, and the clip is thrown away',
   await speak(page);
   await expect(title(page)).toHaveText('Answer');
 });
+
+test('lets go of the microphone when it cannot record', async ({ page }) => {
+  await page.addInitScript(() => {
+    const tracks: MediaStreamTrack[] = [];
+    Object.assign(window, { tracks });
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (want) => {
+      const stream = await real(want);
+      tracks.push(...stream.getTracks());
+      return stream;
+    };
+    MediaRecorder.prototype.start = () => { throw new DOMException('no', 'NotSupportedError'); };
+  });
+  await toAsk(page);
+  await press(page, 'Speak');
+  await expect(page.getByRole('alert').filter({ hasText: 'I cannot use the microphone.' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks.map(({ readyState }) => readyState))).toEqual(['ended']);
+});

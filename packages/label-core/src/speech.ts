@@ -1,8 +1,8 @@
 import { calculateTank, isBackpack, type NoAmount, type Tank, type TankResult } from './calculator.ts';
 import { Speakable, type ConfirmedRow } from './gate.ts';
-import { mayHideNumber, numbersMatch, plainWord } from './numbers.ts';
+import { numbersMatch } from './numbers.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
-import { UNITS } from './values.ts';
+import { brandToSay, gearToSay, isName, isStorage, signalToSay, storageToSay } from './voice.ts';
 import { spokenName } from './words.ts';
 
 export const TOPICS = ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 'reentry', 'storage'] as const;
@@ -27,19 +27,6 @@ function checkedLanguage(language: ReviewedLanguage): Language {
 
 const endSentence = (text: string): string => (/[.!?।]$/.test(text) ? text : `${text}.`);
 
-/** "5 ml", in any script. */
-const hasAmount = (text: string): boolean => Array.from(text.toLowerCase().matchAll(/(?<=\p{N}\s*)[\p{L}\p{M}]+/gu)).some(([word]) => UNITS.has(word));
-/** First aid, a dose or mixing. A person can confirm that these words are printed, and they are still not for this voice (SPEC R6, R9, R11). The photo shows them. */
-const NOT_FOR_VOICE = /\b(?:swallow|ingest|inhal|vomit|poisoned|poisoning|symptom|first aid|antidote|atropine|inject|salt water|doctor|physician|medical|treatment|mix|dose|dosage|apply|ignore)/i;
-/** Words that could take gear away: "mask not needed in winter". */
-const LESS_GEAR = /\b(?:not|no|never|unless|optional|without|only|except)\b/i;
-const SIGNAL_WORDS = /^(?:(?:danger|poison|warning|caution)[\s!.,/-]*)+$/i;
-const isForVoice = (text: string): boolean => !NOT_FOR_VOICE.test(text) && !hasAmount(text);
-export const gearToSay = ({ gear }: Pick<Speakable, 'gear'>): string[] => gear.filter((item) => isForVoice(item) && !LESS_GEAR.test(item));
-export const storageToSay = ({ storage }: Pick<Speakable, 'storage'>): string | null => (storage && isForVoice(storage) ? storage : null);
-/** A number in a brand name can be heard as a dose, so it is not spoken (SPEC R4). */
-const isNameForVoice = (brand: string): boolean => !/\p{N}/u.test(brand) && !Array.from(brand.toLowerCase().matchAll(/[\p{L}\p{M}]+/gu)).some(([word]) => mayHideNumber(plainWord(word)));
-
 /** What to say when a confirmed row has no number, and when words are printed there instead. */
 const NO_NUMBER = {
   water: { nothing: 'noWater', words: 'waterWords' },
@@ -52,10 +39,11 @@ function template(label: Speakable, index: number | 'not confirmed' | null, topi
   const wording = WORDING[language];
   switch (topic) {
     case 'product':
-      return wording.product(label.brand && isNameForVoice(label.brand) ? label.brand : null);
+      return wording.product(brandToSay(label));
     case 'danger': {
+      const signalWord = signalToSay(label);
       const colour = COLOURS.find((one) => one === label.colour);
-      const parts = [colour && wording.diamond(wording.colours[colour]), label.signalWord && SIGNAL_WORDS.test(label.signalWord) && wording.labelSays(endSentence(label.signalWord))];
+      const parts = [colour && wording.diamond(wording.colours[colour]), signalWord && wording.labelSays(endSentence(signalWord))];
       return parts.filter(Boolean).join(' ') || FIXED_TEXT.noDanger[language];
     }
     case 'gear': {
@@ -77,8 +65,8 @@ function template(label: Speakable, index: number | 'not confirmed' | null, topi
 
 type Words = Speakable['record']['words'][number];
 function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Words, language: Language): string {
-  // An amount in the name of a crop or a pest would be heard as the dose.
-  if (hasAmount(row.crop) || hasAmount(row.pest)) return FIXED_TEXT.cropNotConfirmed[language];
+  // An amount or advice in the name of a crop or a pest would be heard as the dose.
+  if (!isName(row.crop) || !isName(row.pest)) return FIXED_TEXT.cropNotConfirmed[language];
   const wording = WORDING[language];
   const { dose, water, waiting, reentry } = row;
   const forUse = wording.forUse(spokenName('crop', row.crop, language), spokenName('pest', row.pest, language));
@@ -123,7 +111,7 @@ export class Speech {
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
     const text = template(label, ask.row, topic, language);
-    const isDraftSafe = draft && storageToSay(label) && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language);
+    const isDraftSafe = draft && storageToSay(label) && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language) && isStorage(draft.text.replace(text, 'Lock it.'));
     return new Speech(isDraftSafe ? draft.text : text, language);
   }
 
