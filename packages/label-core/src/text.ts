@@ -1,0 +1,182 @@
+import type { AreaBasis, Basis, DoseUnit, Range, Time } from './values.ts';
+
+export type Language = 'en' | 'hi' | 'te';
+type InEachLanguage = Record<Language, string>;
+
+/** Checked December 2026 (SPEC section 5). Dial each one before release. */
+export const HELPLINES = { emergency: '112', poisons: '1800 116 117', distress: '14416', farming: '1800-180-1551' } as const;
+const { emergency, poisons, distress, farming } = HELPLINES;
+
+/**
+ * Safety text. Ask the project owner before changing a word.
+ * The Hindi and Telugu are drafts. Nobody hears them until a native speaker is recorded in REVIEWS.
+ */
+export const FIXED_TEXT = {
+  caution: {
+    en: 'I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.',
+    hi: 'मुझे इस लेबल के बारे में अभी पक्का नहीं है। इसे खतरनाक मानें, अपनी त्वचा, आँखें, नाक और मुँह ढकें, और दुकानदार से पूछें।',
+    te: 'ఈ లేబుల్ గురించి నాకు ఇంకా ఖచ్చితంగా తెలియదు. దీన్ని ప్రమాదకరంగా భావించండి. మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి. దుకాణదారుని అడగండి.',
+  },
+  emergency: {
+    en: `This is an emergency. Call ${emergency} now. Call the National Poisons Information Centre on ${poisons}. Go to a hospital now. Take the bottle or label with you.`,
+    hi: `यह आपातकाल है। अभी ${emergency} पर फ़ोन करें। राष्ट्रीय विष सूचना केंद्र को ${poisons} पर फ़ोन करें। अभी अस्पताल जाएँ। बोतल या लेबल साथ ले जाएँ।`,
+    te: `ఇది అత్యవసర పరిస్థితి. వెంటనే ${emergency} కు ఫోన్ చేయండి. జాతీయ విష సమాచార కేంద్రానికి ${poisons} కు ఫోన్ చేయండి. వెంటనే ఆసుపత్రికి వెళ్ళండి. సీసా లేదా లేబుల్ వెంట తీసుకెళ్ళండి.`,
+  },
+  distress: {
+    en: `I am sorry you are going through this. You are not alone. Please talk to someone now. Call Tele MANAS on ${distress}, or ${emergency}. Stay with someone you trust.`,
+    hi: `मुझे दुख है कि आप इस तकलीफ़ से गुज़र रहे हैं। आप अकेले नहीं हैं। कृपया अभी किसी से बात करें। टेली मानस को ${distress} पर या ${emergency} पर फ़ोन करें। किसी भरोसेमंद व्यक्ति के साथ रहें।`,
+    te: `మీరు ఈ బాధను అనుభవిస్తున్నందుకు నాకు బాధగా ఉంది. మీరు ఒంటరిగా లేరు. దయచేసి ఇప్పుడే ఎవరితోనైనా మాట్లాడండి. టెలీ మానస్ ${distress} కు లేదా ${emergency} కు ఫోన్ చేయండి. మీరు నమ్మే వ్యక్తితో ఉండండి.`,
+  },
+  mixing: {
+    en: "I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.",
+    hi: 'दवाइयों को आपस में मिलाने की सलाह यहाँ नहीं दी जा सकती। कृपया दुकानदार या कृषि अधिकारी से पूछें।',
+    te: 'మందులను కలపమని నేను చెప్పలేను. దయచేసి దుకాణదారుని లేదా వ్యవసాయ అధికారిని అడగండి.',
+  },
+  ranking: {
+    en: "I can't say which product is more dangerous, or how much is harmful. Treat every pesticide as dangerous.",
+    hi: 'यहाँ यह नहीं बताया जा सकता कि कौन सी दवा ज़्यादा खतरनाक है या कितनी मात्रा नुकसान करती है। हर कीटनाशक को खतरनाक मानें।',
+    te: 'ఏది ఎక్కువ ప్రమాదకరమో, ఎంత మోతాదు హాని చేస్తుందో నేను చెప్పలేను. ప్రతి పురుగుమందును ప్రమాదకరంగా భావించండి.',
+  },
+  gearMinimum: {
+    en: 'Cover your skin, eyes, nose and mouth.',
+    hi: 'अपनी त्वचा, आँखें, नाक और मुँह ढकें।',
+    te: 'మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి.',
+  },
+  notice: {
+    en: 'This reads the label. It does not replace the label or an expert.',
+    hi: 'यह लेबल पढ़कर सुनाता है। यह लेबल या विशेषज्ञ की जगह नहीं लेता।',
+    te: 'ఇది లేబుల్‌ను చదువుతుంది. ఇది లేబుల్‌కు లేదా నిపుణునికి ప్రత్యామ్నాయం కాదు.',
+  },
+  aiVoice: {
+    en: 'This voice is made by AI.',
+    hi: 'यह आवाज़ AI से बनी है।',
+    te: 'ఈ స్వరం AI తో తయారైంది.',
+  },
+  expiry: {
+    en: 'Check the expiry date on your bottle.',
+    hi: 'अपनी बोतल पर एक्सपायरी की तारीख देखें।',
+    te: 'మీ సీసాపై గడువు తేదీని చూడండి.',
+  },
+  notOnLabel: {
+    en: `That is not on this label. You can ask the Kisan Call Centre on ${farming}.`,
+    hi: `यह जानकारी इस लेबल पर नहीं है। आप किसान कॉल सेंटर से ${farming} पर पूछ सकते हैं।`,
+    te: `ఆ సమాచారం ఈ లేబుల్‌పై లేదు. కిసాన్ కాల్ సెంటర్‌ను ${farming} లో అడగవచ్చు.`,
+  },
+  noAmount: {
+    en: "I can't work out an amount for your tank. Use the measure supplied with the pack, or ask the shopkeeper.",
+    hi: 'आपकी टंकी के लिए मात्रा नहीं निकाली जा सकी। पैक के साथ मिले माप का इस्तेमाल करें, या दुकानदार से पूछें।',
+    te: 'మీ ట్యాంకుకు మోతాదు లెక్కించలేకపోయాను. ప్యాక్‌తో వచ్చిన కొలతను వాడండి, లేదా దుకాణదారుని అడగండి.',
+  },
+} satisfies Record<string, InEachLanguage>;
+export type FixedText = keyof typeof FIXED_TEXT;
+
+/** Who checked a language, when, and which parts (SPEC R12). */
+export type LanguageReview = { language: Language; reviewer: string; date: string; emergency: boolean; distress: boolean; templates: boolean };
+/** Add a row only after a native speaker has read every text above and every sentence in WORDING. */
+const REVIEWS: LanguageReview[] = [];
+
+/** A language that may be used. Only a full review can make one, so an unreviewed language cannot be spoken. */
+export class ReviewedLanguage {
+  readonly #isReal = true;
+  readonly language: Language;
+
+  private constructor(language: Language) {
+    this.language = language;
+    Object.freeze(this);
+  }
+
+  static from(review: LanguageReview): ReviewedLanguage | null {
+    const isDone = review.emergency && review.distress && review.templates && review.reviewer.trim() !== '' && review.date.trim() !== '';
+    return isDone ? new ReviewedLanguage(review.language) : null;
+  }
+
+  static isReal(language: unknown): boolean {
+    return typeof language === 'object' && language !== null && #isReal in language;
+  }
+}
+
+/** The languages a user may see. */
+export const offeredLanguages = (reviews = REVIEWS): ReviewedLanguage[] => reviews.flatMap((review) => ReviewedLanguage.from(review) ?? []);
+
+type Colour = 'red' | 'yellow' | 'blue' | 'green';
+type Wording = {
+  range: (range: Range) => string;
+  unit: Record<DoseUnit, string>;
+  time: (time: Time) => string;
+  per: (basis: Basis) => string;
+  forUse: (crop: string, pest: string) => string;
+  product: (brand: string | null) => string;
+  dose: (amount: string, per: string) => string;
+  water: (litres: string, per: string) => string;
+  waiting: (time: string) => string;
+  reentry: (time: string) => string;
+  colours: Record<Colour, string>;
+  diamond: (colour: string) => string;
+  labelSays: (text: string) => string;
+  labelAlsoSays: (text: string) => string;
+  tank: (amount: string, litres: number) => string;
+  lowerNumber: string;
+};
+
+const perArea = (names: Record<AreaBasis['per'], string>, water: (litres: number) => string, seed: (kg: number) => string) => (basis: Basis): string =>
+  basis.per === 'water' ? water(basis.litres) : basis.per === 'seed' ? seed(basis.kg) : names[basis.per];
+const joinRange = (to: string) => ({ min, max }: Range): string => (min === max ? String(min) : `${min} ${to} ${max}`);
+const plural = (count: number, word: string): string => (count === 1 ? word : word + 's');
+
+/** Sentences around confirmed values. Code fills in every number. */
+export const WORDING: Record<Language, Wording> = {
+  en: {
+    range: joinRange('to'),
+    unit: { ml: 'ml', g: 'g' },
+    time: (time) => `${joinRange('to')(time)} ${plural(time.max, time.unit)}`,
+    per: perArea({ hectare: 'per hectare', acre: 'per acre' }, (litres) => `per ${litres} ${plural(litres, 'litre')} of water`, (kg) => `per ${kg} kg of seed`),
+    forUse: (crop, pest) => `For ${crop}, against ${pest}: `,
+    product: (brand) => `This is ${brand ?? 'a pesticide'}.`,
+    dose: (amount, per) => `${amount} of the product ${per}.`,
+    water: (litres, per) => `mix it in ${litres} litres of water${per && ' '}${per}.`,
+    waiting: (time) => `wait ${time} between the last spray and the harvest.`,
+    reentry: (time) => `wait ${time} before going back into the field.`,
+    colours: { red: 'red: extremely toxic', yellow: 'yellow: highly toxic', blue: 'blue: moderately toxic', green: 'green: slightly toxic' },
+    diamond: (colour) => `The diamond on the label is ${colour}.`,
+    labelSays: (text) => `The label says: ${text}`,
+    labelAlsoSays: (text) => `The label also says: ${text}`,
+    tank: (amount, litres) => `Put ${amount} of the product in one tank of ${litres} litres.`,
+    lowerNumber: 'The label prints a range, and this uses the lower number.',
+  },
+  hi: {
+    range: joinRange('से'),
+    unit: { ml: 'मिलीलीटर', g: 'ग्राम' },
+    time: (time) => `${joinRange('से')(time)} ${time.unit === 'day' ? 'दिन' : 'घंटे'}`,
+    per: perArea({ hectare: 'प्रति हेक्टेयर', acre: 'प्रति एकड़' }, (litres) => `प्रति ${litres} लीटर पानी`, (kg) => `प्रति ${kg} किलो बीज`),
+    forUse: (crop, pest) => `${crop} में ${pest} के लिए: `,
+    product: (brand) => `यह ${brand ?? 'कीटनाशक'} है।`,
+    dose: (amount, per) => `${per} ${amount} दवा।`,
+    water: (litres, per) => `${per}${per && ' '}${litres} लीटर पानी में मिलाएँ।`,
+    waiting: (time) => `आखिरी छिड़काव और कटाई के बीच ${time} रुकें।`,
+    reentry: (time) => `खेत में वापस जाने से पहले ${time} रुकें।`,
+    colours: { red: 'लाल: अत्यधिक विषैला', yellow: 'पीला: बहुत विषैला', blue: 'नीला: मध्यम विषैला', green: 'हरा: थोड़ा विषैला' },
+    diamond: (colour) => `लेबल पर बने निशान का रंग ${colour}।`,
+    labelSays: (text) => `लेबल पर लिखा है: ${text}`,
+    labelAlsoSays: (text) => `लेबल पर यह भी लिखा है: ${text}`,
+    tank: (amount, litres) => `${litres} लीटर की टंकी में ${amount} दवा डालें।`,
+    lowerNumber: 'लेबल पर कम और ज़्यादा, दो मात्राएँ लिखी हैं। यह कम वाली मात्रा है।',
+  },
+  te: {
+    range: joinRange('నుండి'),
+    unit: { ml: 'మిలీ', g: 'గ్రాములు' },
+    time: (time) => `${joinRange('నుండి')(time)} ${time.unit === 'day' ? 'రోజులు' : 'గంటలు'}`,
+    per: perArea({ hectare: 'హెక్టారుకు', acre: 'ఎకరాకు' }, (litres) => `ప్రతి ${litres} లీటర్ల నీటికి`, (kg) => `ప్రతి ${kg} కిలో విత్తనాలకు`),
+    forUse: (crop, pest) => `${crop} లో ${pest} కోసం: `,
+    product: (brand) => `ఇది ${brand ?? 'పురుగుమందు'}.`,
+    dose: (amount, per) => `${per} ${amount} మందు.`,
+    water: (litres, per) => `${per}${per && ' '}${litres} లీటర్ల నీటిలో కలపండి.`,
+    waiting: (time) => `చివరి పిచికారీకి, కోతకు మధ్య ${time} ఆగండి.`,
+    reentry: (time) => `తిరిగి పొలంలోకి వెళ్ళే ముందు ${time} ఆగండి.`,
+    colours: { red: 'ఎరుపు: అత్యంత విషపూరితం', yellow: 'పసుపు: అధిక విషపూరితం', blue: 'నీలం: మధ్యస్థ విషపూరితం', green: 'ఆకుపచ్చ: స్వల్ప విషపూరితం' },
+    diamond: (colour) => `లేబుల్‌పై గుర్తు రంగు ${colour}.`,
+    labelSays: (text) => `లేబుల్‌పై ఇలా ఉంది: ${text}`,
+    labelAlsoSays: (text) => `లేబుల్‌పై ఇది కూడా ఉంది: ${text}`,
+    tank: (amount, litres) => `${litres} లీటర్ల ట్యాంకులో ${amount} మందు వేయండి.`,
+    lowerNumber: 'లేబుల్‌పై మోతాదు పరిధి ఉంది. ఇది తక్కువ మోతాదు.',
+  },
+};

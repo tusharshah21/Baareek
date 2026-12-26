@@ -29,7 +29,7 @@ type Unit = { unit: DoseUnit; times: number };
 const table = <T>(entries: [value: T, words: string][]): Map<string, T> =>
   new Map(entries.flatMap(([value, words]) => words.normalize('NFC').split(' ').map((word) => [word, value] as const)));
 
-const UNITS = table<Unit>([
+export const UNITS = table<Unit>([
   [{ unit: 'ml', times: 1 }, 'ml mls मिली मिलि मिलीलीटर మిలీ మిలి'],
   [{ unit: 'ml', times: 1000 }, 'l lit lits litre litres liter liters ltr ltrs lt ली लीटर लि लिटर లీ లీటర్ లీటరు లీటర్లు లీటర్ల'],
   [{ unit: 'g', times: 1 }, 'g gm gms gram grams ग्रा ग्राम గ్రా గ్రాము గ్రాములు'],
@@ -45,7 +45,7 @@ const BASIS_WORDS = table<BasisWord>([
   ['filler', 'per of in dose dosage formulation प्रति मात्रा में ప్రతి మోతాదు'],
 ]);
 
-const TIME_WORDS = table<Time['unit'] | 'filler'>([
+export const TIME_WORDS = table<Time['unit'] | 'filler'>([
   ['day', 'day days दिन दिनों दिवस रोज రోజు రోజులు రోజుల రోజుల్లో దినములు'],
   ['hour', 'hour hours hr hrs घंटा घंटे घण्टा घण्टे గంట గంటలు గంటల గంటలలో'],
   ['filler', 'in waiting period before harvest phi में'],
@@ -70,7 +70,10 @@ const LONGEST_CELL = 200;
 
 /** One form for digits, dashes, spaces and case. Null if a number mixes digit scripts or the text is too long. */
 export function clean(text: string): string | null {
-  if (text.length > LONGEST_CELL) return null;
+  return text.length > LONGEST_CELL ? null : normalise(text);
+}
+
+export function normalise(text: string): string | null {
   const ascii = asciiDigits(text.normalize('NFC'));
   return (
     ascii

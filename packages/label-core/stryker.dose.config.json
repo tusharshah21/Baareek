@@ -10,7 +10,8 @@
     "src/strength.ts",
     "src/rows.ts",
     "src/calculator.ts",
-    "src/blind.ts"
+    "src/blind.ts",
+    "src/numbers.ts"
   ],
   "thresholds": {
     "high": 95,

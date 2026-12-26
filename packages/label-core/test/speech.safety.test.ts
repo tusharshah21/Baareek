@@ -1,0 +1,336 @@
+import { describe, expect, it } from 'vitest';
+import { BlindRow } from '../src/blind.ts';
+import { Speakable, type Confirmation } from '../src/gate.ts';
+import { parseReading, type Reading } from '../src/label.ts';
+import { numbersMatch } from '../src/numbers.ts';
+import { Speech, TOPICS, type Topic } from '../src/speech.ts';
+import { FIXED_TEXT, HELPLINES, offeredLanguages, ReviewedLanguage, type FixedText, type Language, type LanguageReview } from '../src/text.ts';
+import { WORD_LIST, wordsFrom, spokenName, type Word } from '../src/words.ts';
+
+const LANGUAGES: Language[] = ['en', 'hi', 'te'];
+const review = (language: Language, change: Partial<LanguageReview> = {}): LanguageReview => ({ language, reviewer: 'native-speaker-1', date: '2026-12-26', emergency: true, distress: true, templates: true, ...change });
+function reviewed(language: Language): ReviewedLanguage {
+  const result = ReviewedLanguage.from(review(language));
+  if (!result) throw new Error('not reviewed');
+  return result;
+}
+const EN = reviewed('en');
+
+// "Testkill 5%" is made up.
+const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };
+const USE = { crop: 'Brinjal', pest: 'Borer', formulation_dose_text: '200-300', water_text: '500', area_basis: 'per ha', waiting_period_text: '14', reentry_period_text: '24' };
+type Typed = { dose: string; basis: string; water: string; waiting: string };
+function confirmed(use: object = {}, pack: object = {}, typed: Partial<Typed> = {}): Speakable {
+  const reading = parseReading({ brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'EC', signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: ['Rubber gloves', 'Mask'], storage_disposal: 'Keep locked up.', uses: [{ ...USE, ...use }], ...pack }) as Reading;
+  const row = reading.uses[0];
+  const typing = { dose: '200-300 ml', basis: 'per hectare', water: '500 L', waiting: '14 days', ...typed };
+  const blind = row && BlindRow.compare([typing, typing], { row, headings: HEADINGS, rejected: false }).row;
+  const matches = { choice: 'matches' } as const;
+  const confirmation: Confirmation = { strengths: [matches], formulation: matches, signalWord: matches, colour: matches, isGearListComplete: true, rows: blind ? [{ index: 0, crop: matches, pest: matches, reentry: matches, blind }] : [] };
+  const { speakable, missing } = Speakable.forVisit({ reading, headings: HEADINGS, checks: [{ rejected: false } as never] }, confirmation);
+  if (!speakable) throw new Error('not confirmed: ' + missing.join());
+  return speakable;
+}
+const say = (topic: Topic, label: Speakable | null = confirmed(), language = EN, draft?: { text: string; support: number }) => Speech.answer({ label, row: 0, topic, language, ...(draft && { draft }) }).text;
+
+describe('fixed text', () => {
+  const names = Object.keys(FIXED_TEXT) as FixedText[];
+
+  it('exists in English, Hindi and Telugu, each in its own script', () => {
+    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount']);
+    for (const name of names) {
+      expect(FIXED_TEXT[name].en).toMatch(/[a-z]{3}/i);
+      expect(FIXED_TEXT[name].hi).toMatch(/\p{Script=Devanagari}{3}/u);
+      expect(FIXED_TEXT[name].te).toMatch(/\p{Script=Telugu}{3}/u);
+    }
+  });
+
+  it.each(LANGUAGES)('gives every emergency and distress number in %s, and no others', (language) => {
+    const numbers = (name: FixedText) => FIXED_TEXT[name][language].match(/\d[\d -]*\d/g);
+    expect(HELPLINES).toEqual({ emergency: '112', poisons: '1800 116 117', distress: '14416', farming: '1800-180-1551' });
+    expect(numbers('emergency')).toEqual(['112', '1800 116 117']);
+    expect(numbers('distress')).toEqual(['14416', '112']);
+    expect(numbers('notOnLabel')).toEqual(['1800-180-1551']);
+  });
+
+  it('names no product, dose or danger in the distress message', () => {
+    for (const language of LANGUAGES) expect(FIXED_TEXT.distress[language]).not.toMatch(/\b(?:ml|dose|label|pesticide|toxic|poison)|लेबल|दवा|ज़हर|मात्रा|లేబుల్|మందు|విష|మోతాదు/i);
+  });
+
+  it('uses the approved English wording', () => {
+    expect(FIXED_TEXT.caution.en).toBe('I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.');
+    expect(FIXED_TEXT.mixing.en).toBe("I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.");
+    expect(FIXED_TEXT.notice.en).toBe('This reads the label. It does not replace the label or an expert.');
+    expect(FIXED_TEXT.expiry.en).toBe('Check the expiry date on your bottle.');
+    expect(FIXED_TEXT.gearMinimum.en).toBe('Cover your skin, eyes, nose and mouth.');
+  });
+
+  it('is spoken exactly as written', () => {
+    for (const name of names) for (const language of LANGUAGES) expect(Speech.fixed(name, reviewed(language)).text).toBe(FIXED_TEXT[name][language]);
+  });
+});
+
+describe('languages', () => {
+  it('stay hidden until a native speaker has checked them: none is offered today', () => {
+    expect(offeredLanguages()).toEqual([]);
+  });
+
+  it('are offered once every part is checked', () => {
+    expect(offeredLanguages([review('hi'), review('te', { templates: false })]).map(({ language }) => language)).toEqual(['hi']);
+  });
+
+  it.each([{ emergency: false }, { distress: false }, { templates: false }, { reviewer: ' ' }, { date: '' }, { date: ' ' }])('are refused when one part is missing: %j', (change) => {
+    expect(ReviewedLanguage.from(review('hi', change))).toBeNull();
+  });
+
+  it('knows a real one, which cannot be changed', () => {
+    expect(ReviewedLanguage.isReal(EN)).toBe(true);
+    expect(() => Object.assign(EN, { language: 'hi' })).toThrow(TypeError);
+    for (const fake of [null, undefined, 'en', { language: 'en' }]) expect(ReviewedLanguage.isReal(fake)).toBe(false);
+  });
+
+  it('cannot be forged', () => {
+    for (const fake of [{ language: 'hi' }, Object.assign({}, EN), 'en']) {
+      expect(() => Speech.fixed('emergency', fake as ReviewedLanguage)).toThrow('This language has not been reviewed.');
+      expect(() => Speech.answer({ label: null, row: 0, topic: 'dose', language: fake as ReviewedLanguage })).toThrow('This language has not been reviewed.');
+    }
+  });
+});
+
+describe('answers from a confirmed label', () => {
+  it.each([
+    ['product', 'This is Testkill.'],
+    ['dose', 'For Brinjal, against Borer: 200 to 300 ml of the product per hectare.'],
+    ['water', 'For Brinjal, against Borer: mix it in 500 litres of water per hectare.'],
+    ['waiting', 'For Brinjal, against Borer: wait 14 days between the last spray and the harvest.'],
+    ['reentry', 'For Brinjal, against Borer: wait 24 hours before going back into the field.'],
+    ['gear', 'Cover your skin, eyes, nose and mouth. The label also says: Rubber gloves, Mask.'],
+    ['danger', 'The diamond on the label is blue: moderately toxic. The label says: DANGER.'],
+    ['storage', 'The label says: Keep locked up.'],
+  ] satisfies [Topic, string][])('%s', (topic, text) => {
+    expect(say(topic)).toBe(text);
+  });
+
+  it('speaks only the caution when nothing is confirmed', () => {
+    for (const topic of TOPICS) {
+      for (const language of LANGUAGES) {
+        expect(say(topic, null, reviewed(language))).toBe(FIXED_TEXT.caution[language]);
+        expect(say(topic, { rows: [] } as unknown as Speakable, reviewed(language))).toBe(FIXED_TEXT.caution[language]);
+      }
+    }
+    expect(Speech.answer({ label: null, row: 0, topic: 'dose', language: EN, draft: { text: 'It is safe.', support: 1 } }).text).toBe(FIXED_TEXT.caution.en);
+  });
+
+  it('says it is not on the label when a field is missing', () => {
+    const bare = confirmed({ reentry_period_text: null }, { triangle_colour: null, signal_word: null, storage_disposal: null, protective_gear: [] }, { water: 'nothing printed', waiting: 'nothing printed' });
+    for (const topic of ['water', 'waiting', 'reentry', 'danger', 'storage'] as const) expect(say(topic, bare)).toBe(FIXED_TEXT.notOnLabel.en);
+    expect(say('gear', bare)).toBe(FIXED_TEXT.gearMinimum.en);
+    expect(Speech.answer({ label: confirmed(), row: 7, topic: 'dose', language: EN }).text).toBe(FIXED_TEXT.notOnLabel.en);
+  });
+
+  it('says only the half of the danger level that is printed', () => {
+    expect(say('danger', confirmed({}, { signal_word: null }))).toBe('The diamond on the label is blue: moderately toxic.');
+    expect(say('danger', confirmed({}, { triangle_colour: null }))).toBe('The label says: DANGER.');
+  });
+
+  it.each([
+    ['5 g', '10 litres of water', 'For Brinjal, against Borer: 5 g of the product per 10 litres of water.'],
+    ['5 g', 'litre of water', 'For Brinjal, against Borer: 5 g of the product per 1 litre of water.'],
+    ['5 g', 'kg seed', 'For Brinjal, against Borer: 5 g of the product per 1 kg of seed.'],
+    ['5 g', 'acre', 'For Brinjal, against Borer: 5 g of the product per acre.'],
+  ])('%s per %s', (dose, basis, text) => {
+    expect(say('dose', confirmed({}, {}, { dose, basis: 'per ' + basis }))).toBe(text);
+  });
+
+  it('water with no area, and one day', () => {
+    expect(say('water', confirmed({}, {}, { dose: '5 g', basis: 'per 10 litres' }))).toBe('For Brinjal, against Borer: mix it in 500 litres of water.');
+    expect(say('waiting', confirmed({}, {}, { waiting: '1 day' }))).toBe('For Brinjal, against Borer: wait 1 day between the last spray and the harvest.');
+    expect(say('waiting', confirmed({}, {}, { waiting: '14-21 days' }))).toBe('For Brinjal, against Borer: wait 14 to 21 days between the last spray and the harvest.');
+    expect(say('reentry', confirmed({ reentry_period_text: '2 days' }))).toBe('For Brinjal, against Borer: wait 2 days before going back into the field.');
+  });
+
+  // Drafts until a native speaker checks them. The exact words are fixed here so that no unit or colour changes unseen.
+  it.each([
+    ['dose', { dose: '200-300 ml' }, 'प्रति हेक्टेयर 200 से 300 मिलीलीटर दवा।', 'హెక్టారుకు 200 నుండి 300 మిలీ మందు.'],
+    ['dose', { dose: '5 g', basis: 'per acre' }, 'प्रति एकड़ 5 ग्राम दवा।', 'ఎకరాకు 5 గ్రాములు మందు.'],
+    ['dose', { dose: '5 g', basis: 'per 10 litres' }, 'प्रति 10 लीटर पानी 5 ग्राम दवा।', 'ప్రతి 10 లీటర్ల నీటికి 5 గ్రాములు మందు.'],
+    ['dose', { dose: '5 g', basis: 'per kg seed' }, 'प्रति 1 किलो बीज 5 ग्राम दवा।', 'ప్రతి 1 కిలో విత్తనాలకు 5 గ్రాములు మందు.'],
+    ['water', {}, 'प्रति हेक्टेयर 500 लीटर पानी में मिलाएँ।', 'హెక్టారుకు 500 లీటర్ల నీటిలో కలపండి.'],
+    ['water', { dose: '5 g', basis: 'per 10 litres' }, '500 लीटर पानी में मिलाएँ।', '500 లీటర్ల నీటిలో కలపండి.'],
+    ['waiting', {}, 'आखिरी छिड़काव और कटाई के बीच 14 दिन रुकें।', 'చివరి పిచికారీకి, కోతకు మధ్య 14 రోజులు ఆగండి.'],
+    ['waiting', { waiting: '14-21 days' }, 'आखिरी छिड़काव और कटाई के बीच 14 से 21 दिन रुकें।', 'చివరి పిచికారీకి, కోతకు మధ్య 14 నుండి 21 రోజులు ఆగండి.'],
+    ['reentry', {}, 'खेत में वापस जाने से पहले 24 घंटे रुकें।', 'తిరిగి పొలంలోకి వెళ్ళే ముందు 24 గంటలు ఆగండి.'],
+  ] satisfies [Topic, Partial<Typed>, string, string][])('%s %j in Hindi and Telugu', (topic, typed, hi, te) => {
+    const label = confirmed({}, {}, typed);
+    expect(say(topic, label, reviewed('hi'))).toBe('Brinjal में Borer के लिए: ' + hi);
+    expect(say(topic, label, reviewed('te'))).toBe('Brinjal లో Borer కోసం: ' + te);
+  });
+
+  it.each([
+    ['red', 'red: extremely toxic', 'लाल: अत्यधिक विषैला', 'ఎరుపు: అత్యంత విషపూరితం'],
+    ['yellow', 'yellow: highly toxic', 'पीला: बहुत विषैला', 'పసుపు: అధిక విషపూరితం'],
+    ['blue', 'blue: moderately toxic', 'नीला: मध्यम विषैला', 'నీలం: మధ్యస్థ విషపూరితం'],
+    ['green', 'green: slightly toxic', 'हरा: थोड़ा विषैला', 'ఆకుపచ్చ: స్వల్ప విషపూరితం'],
+  ])('a %s diamond in each language', (colour, en, hi, te) => {
+    const label = confirmed({}, { triangle_colour: colour, signal_word: null });
+    expect(say('danger', label)).toBe(`The diamond on the label is ${en}.`);
+    expect(say('danger', label, reviewed('hi'))).toBe(`लेबल पर बने निशान का रंग ${hi}।`);
+    expect(say('danger', label, reviewed('te'))).toBe(`లేబుల్‌పై గుర్తు రంగు ${te}.`);
+  });
+
+  it.each(LANGUAGES)('every template in %s passes its own number check', (language) => {
+    const labels = [confirmed(), confirmed({}, {}, { dose: '5 g', basis: 'per 10 litres' }), confirmed({}, {}, { dose: '5-7.5 g', basis: 'per kg seed' }), confirmed({}, {}, { dose: '1 L', basis: 'per acre', water: '200-250 L' })];
+    for (const label of labels) {
+      for (const topic of ['dose', 'water', 'waiting', 'reentry'] as const) {
+        const text = say(topic, label, reviewed(language));
+        expect(text).not.toBe(FIXED_TEXT.notOnLabel[language]);
+        expect([text, numbersMatch(text, [text], language)]).toEqual([text, true]);
+        expect([text, numbersMatch(text.replace(/\d/, (digit) => String((Number(digit) + 1) % 10)), [text], language)]).toEqual([text, false]);
+      }
+    }
+  });
+
+  it.each([
+    ['en', 'This is a pesticide.', 'The label says: DANGER.', 'The label says: Keep locked up.', 'The label also says: Rubber gloves, Mask.'],
+    ['hi', 'यह कीटनाशक है।', 'लेबल पर लिखा है: DANGER.', 'लेबल पर लिखा है: Keep locked up.', 'लेबल पर यह भी लिखा है: Rubber gloves, Mask.'],
+    ['te', 'ఇది పురుగుమందు.', 'లేబుల్‌పై ఇలా ఉంది: DANGER.', 'లేబుల్‌పై ఇలా ఉంది: Keep locked up.', 'లేబుల్‌పై ఇది కూడా ఉంది: Rubber gloves, Mask.'],
+  ] as const)('printed words keep their own wording in %s', (language, product, danger, storage, gear) => {
+    const label = confirmed({}, { brand_name: null });
+    expect(say('product', label, reviewed(language))).toBe(product);
+    expect(say('product', confirmed(), reviewed(language))).toContain('Testkill');
+    expect(say('danger', label, reviewed(language))).toContain(danger);
+    expect(say('storage', label, reviewed(language))).toBe(storage);
+    expect(say('gear', label, reviewed(language))).toBe(FIXED_TEXT.gearMinimum[language] + ' ' + gear);
+  });
+
+  it('never leaves English words in a Hindi or Telugu template, except printed names', () => {
+    for (const language of ['hi', 'te'] as const) {
+      for (const topic of ['dose', 'water', 'waiting', 'reentry'] as const) expect(say(topic, confirmed(), reviewed(language)).replace(/Brinjal|Borer/g, '')).not.toMatch(/[a-z]/i);
+      expect(say('danger', confirmed({}, { signal_word: null }), reviewed(language))).not.toMatch(/[a-z]/i);
+    }
+  });
+});
+
+describe('an answer worded by a model', () => {
+  const answer = (text: string, support = 0.95, topic: Topic = 'storage') => say(topic, confirmed(), EN, { text, support });
+
+  it('is spoken when it has no unconfirmed number and is supported by the label', () => {
+    expect(answer('Lock it away.')).toBe('Lock it away.');
+    expect(answer('Lock it away.', 0.9)).toBe('Lock it away.');
+    expect(answer('The label says: Keep locked up. So lock it.')).toBe('The label says: Keep locked up. So lock it.');
+  });
+
+  it('may repeat a printed number only in the printed words', () => {
+    const label = confirmed({}, { storage_disposal: 'Keep below 30 degrees.' });
+    const said = (text: string) => say('storage', label, EN, { text, support: 1 });
+    expect(said('Find a cool place. The label says: Keep below 30 degrees.')).toBe('Find a cool place. The label says: Keep below 30 degrees.');
+    expect(said('Keep it at 30 degrees.')).toBe('The label says: Keep below 30 degrees.');
+  });
+
+  it.each(['Keep it below 30 degrees.', 'Keep it for two years.', 'Lock it away for 14 days.', '  '])('is thrown away for a number or nothing at all: %j', (text) => {
+    expect(answer(text)).toBe('The label says: Keep locked up.');
+  });
+
+  it.each([0.89, 0, NaN])('is thrown away when support is %d', (support) => {
+    expect(answer('Lock it away.', support)).toBe('The label says: Keep locked up.');
+  });
+
+  it.each(TOPICS.filter((topic) => topic !== 'storage'))('never replaces the template for %s', (topic) => {
+    expect(answer('It is safe.', 1, topic)).toBe(say(topic));
+    expect(answer('Use 200 to 300 ml per hectare.', 1, topic)).toBe(say(topic));
+  });
+
+  it('never fills in a missing field', () => {
+    expect(say('storage', confirmed({}, { storage_disposal: null }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.notOnLabel.en);
+  });
+});
+
+describe('the amount for one tank', () => {
+  const tank = (label: Speakable | null, litres: number, perAcre: number | null, language = EN, row = 0) => Speech.tank({ label, row, tank: { litres, perAcre }, language }).text;
+
+  it('is worked out from the confirmed row', () => {
+    expect(tank(confirmed({}, {}, { dose: '500 ml' }), 15, 13.5)).toBe('Put 14.5 ml of the product in one tank of 15 litres.');
+  });
+
+  it('says when it used the lower number of a range', () => {
+    expect(tank(confirmed({}, {}, { dose: '500-600 ml' }), 15, 13.5)).toBe('Put 15 ml of the product in one tank of 15 litres. The label prints a range, and this uses the lower number.');
+  });
+
+  it('gives no number, and the caution when nothing is confirmed', () => {
+    expect(tank(confirmed(), 15, 99)).toBe(FIXED_TEXT.noAmount.en);
+    expect(tank(confirmed(), 15, 13.5, EN, 3)).toBe(FIXED_TEXT.noAmount.en);
+    expect(tank(null, 15, 13.5)).toBe(FIXED_TEXT.caution.en);
+  });
+
+  it.each([
+    ['hi', '15 लीटर की टंकी में 15 मिलीलीटर दवा डालें। लेबल पर कम और ज़्यादा, दो मात्राएँ लिखी हैं। यह कम वाली मात्रा है।'],
+    ['te', '15 లీటర్ల ట్యాంకులో 15 మిలీ మందు వేయండి. లేబుల్‌పై మోతాదు పరిధి ఉంది. ఇది తక్కువ మోతాదు.'],
+  ] as const)('is worded in %s', (language, text) => {
+    expect(tank(confirmed({}, {}, { dose: '500-600 ml' }), 15, 13.5, reviewed(language))).toBe(text);
+  });
+});
+
+it('knows real speech from a copy or a plain object', () => {
+  const speech = Speech.fixed('notice', EN);
+  expect(Speech.isReal(speech)).toBe(true);
+  for (const fake of [{ text: '200 ml' }, Object.assign({}, speech), Object.create(Speech.prototype), '200 ml', null]) expect(Speech.isReal(fake)).toBe(false);
+  expect(() => Object.assign(speech, { text: '200 ml' })).toThrow(TypeError);
+});
+
+describe('crop and pest names', () => {
+  const by = { by: 'native-speaker-1', on: '2026-12-26' };
+  const list: Word[] = [
+    { kind: 'crop', id: 'brinjal', en: ['Brinjal', 'Eggplant'], hi: ['बैंगन'], te: ['వంకాయ'], reviewed: { en: by, hi: by } },
+    { kind: 'pest', id: 'borer', en: ['Borer'], hi: ['छेदक'], te: [], reviewed: { en: by, te: by } },
+  ];
+
+  it('are translated only from a reviewed entry', () => {
+    expect(spokenName('crop', 'eggplant ', 'hi', list)).toBe('बैंगन');
+    expect(spokenName('crop', 'बैंगन', 'en', list)).toBe('Brinjal');
+    expect(spokenName('pest', 'Borer', 'en', list)).toBe('Borer');
+  });
+
+  it('are said as printed when they are not on a reviewed list', () => {
+    expect(spokenName('crop', 'Brinjal', 'te', list)).toBe('Brinjal');
+    expect(spokenName('pest', 'Borer', 'hi', list)).toBe('Borer');
+    expect(spokenName('pest', 'Borer', 'te', list)).toBe('Borer');
+    expect(spokenName('crop', 'వంకాయ', 'en', list)).toBe('వంకాయ');
+    expect(spokenName('crop', 'Dragonfruit', 'hi', list)).toBe('Dragonfruit');
+    expect(spokenName('pest', 'Brinjal', 'hi', list)).toBe('Brinjal');
+  });
+
+  it('give the row checks an id only from a reviewed entry', () => {
+    const words = wordsFrom(list);
+    expect(words.crop('Eggplant')).toBe('brinjal');
+    expect(words.crop('बैंगन')).toBe('brinjal');
+    expect(words.crop('వంకాయ')).toBeNull();
+    expect(words.pest('Borer')).toBe('borer');
+    expect(words.pest('Brinjal')).toBeNull();
+  });
+
+  it.each([
+    ['crop', 'Brinjal, Eggplant', 'बैंगन', 'వంకాయ, వంగ'],
+    ['crop', 'Okra, Bhindi', 'भिंडी', 'బెండకాయ, బెండ'],
+    ['crop', 'Cotton', 'कपास', 'పత్తి'],
+    ['crop', 'Chilli, Chillies', 'मिर्च', 'మిరప'],
+    ['crop', 'Tomato', 'टमाटर', 'టమాటా'],
+    ['crop', 'Paddy, Rice', 'धान', 'వరి'],
+    ['pest', 'Thrips', 'थ्रिप्स', 'తామర పురుగులు'],
+    ['pest', 'Aphids, Aphid', 'माहू', 'పేనుబంక'],
+    ['pest', 'Whitefly, Whiteflies', 'सफेद मक्खी', 'తెల్లదోమ'],
+  ] as const)('built-in %s %s: every draft name leads to the first name in each language once reviewed', (kind, en, hi, te) => {
+    const done = WORD_LIST.map((word) => ({ ...word, reviewed: { en: by, hi: by, te: by } }));
+    for (const printed of [en, hi, te].flatMap((names) => names.split(', '))) {
+      expect([spokenName(kind, printed, 'en', done), spokenName(kind, printed, 'hi', done), spokenName(kind, printed, 'te', done)]).toEqual([en, hi, te].map((names) => names.split(', ')[0]));
+      expect(wordsFrom(done)[kind](printed)).toBe(en.split(', ')[0]?.toLowerCase());
+    }
+  });
+
+  it('in the built-in list wait for a native speaker, so none is used yet', () => {
+    expect(WORD_LIST.length).toBeGreaterThan(5);
+    expect(WORD_LIST.filter(({ reviewed: done }) => Object.keys(done).length > 0)).toEqual([]);
+    expect(new Set(WORD_LIST.map(({ id }) => id)).size).toBe(WORD_LIST.length);
+    expect(spokenName('crop', 'Brinjal', 'hi')).toBe('Brinjal');
+    expect(wordsFrom().crop('Brinjal')).toBeNull();
+  });
+});

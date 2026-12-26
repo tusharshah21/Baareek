@@ -4,6 +4,7 @@ import { Label, Speakable, type CheckedReading, type Confirmation, type RowConfi
 import { parseReading, type Reading } from '../src/label.ts';
 import { checkTable } from '../src/rows.ts';
 import { Speech } from '../src/speech.ts';
+import { FIXED_TEXT, ReviewedLanguage } from '../src/text.ts';
 
 // "Testkill 5%" is made up.
 const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };
@@ -68,30 +69,27 @@ const inReview = (from = read()): Label => Label.draft(from, ['photo-1']).submit
 const publish = (from = read(), change: Partial<Confirmation> = {}, reviewer: { id: string } | null = REVIEWER) =>
   inReview(from).publish(confirm(from, [0, 1], change), reviewer, TODAY);
 
-const CAUTION = 'I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.';
+const CAUTION = FIXED_TEXT.caution.en;
+function about(label: Speakable | null): string {
+  const language = ReviewedLanguage.from({ language: 'en', reviewer: 'native-speaker-1', date: TODAY, emergency: true, distress: true, templates: true });
+  return language ? Speech.answer({ label, row: 0, topic: 'product', language }).text : '';
+}
 
 describe('before anyone confirms', () => {
   it('speaks the fixed caution and no label fact', () => {
-    expect(Speech.aboutLabel(null).text).toBe(CAUTION);
+    expect(about(null)).toBe(CAUTION);
     for (const label of [Label.draft(read(), []), inReview()]) {
       expect(label.speakable).toBeNull();
-      expect(Speech.aboutLabel(label.speakable).text).toBe(CAUTION);
+      expect(about(label.speakable)).toBe(CAUTION);
     }
   });
 
   it('speaks the caution for a forged, copied or cast label', () => {
     const real = publish().label.speakable;
-    expect(Speech.aboutLabel(real).text).toContain('Testkill');
+    expect(about(real)).toContain('Testkill');
     const forged = [{ brand: 'Testkill' }, Object.assign({}, real), Object.create(Speakable.prototype), PACK, 'Testkill'];
-    for (const fake of forged) expect(Speech.aboutLabel(fake as Speakable).text).toBe(CAUTION);
+    for (const fake of forged) expect(about(fake as Speakable)).toBe(CAUTION);
   });
-});
-
-it('knows real speech from a copy or a plain object', () => {
-  const speech = Speech.aboutLabel(null);
-  expect(Speech.isReal(speech)).toBe(true);
-  for (const fake of [{ text: '200 ml' }, Object.assign({}, speech), Object.create(Speech.prototype), '200 ml', null]) expect(Speech.isReal(fake)).toBe(false);
-  expect(() => Object.assign(speech, { text: '200 ml' })).toThrow(TypeError);
 });
 
 describe('this visit only', () => {
@@ -103,7 +101,7 @@ describe('this visit only', () => {
     expect(speakable?.rows).toEqual([
       { crop: 'Okra', pest: 'Jassid', dose: { min: 200, max: 200, unit: 'ml', basis: { per: 'hectare' } }, water: { min: 500, max: 500, basis: { per: 'hectare' } }, waiting: { min: 5, max: 5, unit: 'day' }, reentry: { min: 24, max: 24, unit: 'hour' } },
     ]);
-    expect(Speech.aboutLabel(speakable).text).toContain('Testkill');
+    expect(about(speakable)).toContain('Testkill');
   });
 
   it('needs exactly one row', () => {
@@ -157,7 +155,7 @@ describe('publishing', () => {
     const one = read({ uses: [use], brand_name: null });
     const { label } = inReview(one).publish(confirm(one, [0]), REVIEWER, TODAY);
     expect(label.state).toBe('verified');
-    expect(Speech.aboutLabel(label.speakable).text).toBe('This is a pesticide.');
+    expect(about(label.speakable)).toBe('This is a pesticide.');
     const two = read({ active_ingredients: [{ name: 'Testin', strength_text: '5%' }, { name: 'Provin', strength_text: '2%' }] });
     expect(publish(two, { strengths: [matches, fixed('3%')] }).label.speakable?.ingredients).toEqual([{ name: 'Testin', strength: '5%' }, { name: 'Provin', strength: '3%' }]);
     expect(publish(two, { strengths: [matches] }).missing).toEqual(['ingredient strength']);
@@ -257,7 +255,7 @@ describe('after publishing', () => {
     const edited = published.edit(read({ formulation: 'SC' }));
     expect(edited).toMatchObject({ state: 'needs_review', version: 2, checkedBy: null, checkedOn: null });
     expect(edited.speakable).toBeNull();
-    expect(Speech.aboutLabel(edited.speakable).text).toBe(CAUTION);
+    expect(about(edited.speakable)).toBe(CAUTION);
     expect(published.state).toBe('verified');
   });
 
