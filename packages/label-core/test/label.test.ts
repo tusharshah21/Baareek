@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { parseReading } from '../src/index.ts';
+
+const row = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: '10', formulation_dose_text: '200', water_text: '500', area_basis: 'HA', waiting_period_text: '3', reentry_period_text: null };
+
+describe('parseReading', () => {
+  it('keeps the printed text exactly', () => {
+    const reading = parseReading({ brand_name: 'Testkill', uses: [row], protective_gear: ['Gloves'], triangle_colour: 'blue', active_ingredients: [{ name: 'Testin', strength_text: '5% w/w' }] });
+    expect(reading).toMatchObject({ brand_name: 'Testkill', uses: [row], protective_gear: ['Gloves'], triangle_colour: 'blue', active_ingredients: [{ name: 'Testin', strength_text: '5% w/w' }] });
+  });
+
+  it('turns anything missing into null or an empty list', () => {
+    const reading = parseReading({ uses: [{}] });
+    expect(reading?.uses[0]).toEqual({ crop: null, pest: null, ai_dose_text: null, formulation_dose_text: null, water_text: null, area_basis: null, waiting_period_text: null, reentry_period_text: null });
+    expect(reading).toMatchObject({ brand_name: null, active_ingredients: [], protective_gear: [], triangle_colour: null, expiry_date: null });
+    expect(parseReading({})?.uses).toEqual([]);
+  });
+
+  it('drops confidence, so no later code can use it', () => {
+    const reading = parseReading({ uses: [{ ...row, confidence: 0.99 }], confidence: 1 });
+    expect(JSON.stringify(reading)).not.toContain('confidence');
+  });
+
+  it('treats a colour that is not visible as missing', () => {
+    expect(parseReading({ triangle_colour: 'not_visible' })?.triangle_colour).toBeNull();
+  });
+
+  it.each([null, 'text', { uses: 'none' }, { uses: [{ crop: 5 }] }, { triangle_colour: 'purple' }])('refuses the wrong shape %j', (input) => {
+    expect(parseReading(input)).toBeNull();
+  });
+});

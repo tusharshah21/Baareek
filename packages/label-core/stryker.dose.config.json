@@ -6,7 +6,9 @@
   ],
   "mutate": [
     "src/digits.ts",
-    "src/values.ts"
+    "src/values.ts",
+    "src/strength.ts",
+    "src/rows.ts"
   ],
   "thresholds": {
     "high": 95,

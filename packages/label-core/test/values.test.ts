@@ -90,6 +90,11 @@ describe('parseDose: numbers and ranges', () => {
     ['.5', 'cannot read'],
     ['1.2.3', 'cannot read'],
     ['1,000,5', 'cannot read'],
+    ['9'.repeat(12), 'cannot read'],
+    ['9'.repeat(400), 'cannot read'],
+    ['200 ml' + ' '.repeat(300), 'cannot read'],
+    ['1% or '.repeat(4000), 'cannot read'],
+    ['200 ml a.i.', 'cannot read'],
     ['1,250', 'cannot read'],
     ['10,100', 'cannot read'],
     ['15,200 ml', 'cannot read'],
@@ -316,7 +321,7 @@ describe('parseWater', () => {
 describe('parseTime', () => {
   it.each([
     ['14 days', 14, 14, 'day'], ['1 day', 1, 1, 'day'], ['7-10 days', 7, 10, 'day'], ['0 days', 0, 0, 'day'], ['3 दिन', 3, 3, 'day'], ['3 दिनों', 3, 3, 'day'], ['3 రోజులు', 3, 3, 'day'], ['3 రోజు', 3, 3, 'day'], ['౧౪ రోజులు', 14, 14, 'day'],
-    ['24 hours', 24, 24, 'hour'], ['1 hour', 1, 1, 'hour'], ['24 hrs', 24, 24, 'hour'], ['24 hr', 24, 24, 'hour'], ['24 घंटे', 24, 24, 'hour'], ['1 घंटा', 1, 1, 'hour'], ['24 గంటలు', 24, 24, 'hour'], ['1 గంట', 1, 1, 'hour'], ['24 hrs.', 24, 24, 'hour'], ['7 days.', 7, 7, 'day'], ['24 घण्टे', 24, 24, 'hour'], ['1 घण्टा', 1, 1, 'hour'], ['7 दिवस', 7, 7, 'day'], ['24 గంటల', 24, 24, 'hour'], ['7 దినములు', 7, 7, 'day'],
+    ['24 hours', 24, 24, 'hour'], ['1 hour', 1, 1, 'hour'], ['24 hrs', 24, 24, 'hour'], ['24 hr', 24, 24, 'hour'], ['24 घंटे', 24, 24, 'hour'], ['1 घंटा', 1, 1, 'hour'], ['24 గంటలు', 24, 24, 'hour'], ['1 గంట', 1, 1, 'hour'], ['24 hrs.', 24, 24, 'hour'], ['7 days.', 7, 7, 'day'], ['24 घण्टे', 24, 24, 'hour'], ['1 घण्टा', 1, 1, 'hour'], ['7 दिवस', 7, 7, 'day'], ['7 रोज', 7, 7, 'day'], ['14 రోజుల', 14, 14, 'day'], ['14 days before harvest', 14, 14, 'day'], ['14 Days PHI', 14, 14, 'day'], ['24 గంటల', 24, 24, 'hour'], ['7 దినములు', 7, 7, 'day'],
   ])('reads %j', (text, min, max, unit) => {
     expect(parseTime(text, null).value).toEqual({ min, max, unit });
   });

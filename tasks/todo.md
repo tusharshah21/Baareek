@@ -15,7 +15,7 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 - [x] **4.3 Read dose text into values** | needed to submit | SPEC 5 (R2), 10.2, 11 | after: 4.1
   - Done when: doses, water, basis, waiting and re-entry periods parse whole or not at all; Indian digits, ranges and percent words in Hindi and Telugu work; anything unknown gives `null`, never a guess.
   - Check: `pnpm test`, 100% branches, mutation score of 90 or more.
-- [ ] **4.4 Dose row checks** | needed to submit | SPEC 10.2 | after: 4.3
+- [x] **4.4 Dose row checks** | needed to submit | SPEC 10.2 | after: 4.3
   - Done when: every check returns passed, failed or not checked, with a reason; a failed row is rejected; Extract confidence is never an input.
   - Check: every wrong-row, right-row and strength test listed below, mutation score of 90 or more.
 - [ ] **4.5 Tank calculator** | needed to submit | SPEC 4 (F7), 11 | after: 4.3
@@ -35,64 +35,64 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 
 Wrong rows that can pass the checks in SPEC 10.2. Write each as a failing test first, using made-up products, not Maizoate, Agfan or Gamely. "Code" means a general rule should reject it. "Part" means code catches some cases. Whatever code cannot catch must reach the reviewer without being pre-selected as matching.
 
-- [ ] Wrong digit or decimal in the dose: 200 read as 2000 (code: strength equation)
-- [ ] Wrong unit from the heading: ml read as L (part)
-- [ ] Wrong area basis: acre read as hectare, or basis missing and assumed (part)
-- [ ] Cell's own basis lost: "200 ml/100 lit. water" read as 200 ml per hectare (code, if the raw text survives)
-- [ ] Column shift: water in the dose field, waiting period in the water field (code)
-- [ ] A.I. and formulation doses swapped (code: strength equation)
-- [ ] Wrong waiting period: 14 read as 4, or "7-" and "7 10", which the checks do not look at today (part)
-- [ ] Re-entry hours or spray interval read as the waiting period (part)
-- [ ] Dose from the row above or below (part: boxes must share a row)
-- [ ] Crop filled down past the end of a merged cell (part)
-- [ ] Range shortened with no dash left: "150-200" read as "150" (part)
-- [ ] Cut range in another form: "150- g", "150 to", minus sign, long dash, "-200" (code: whole value must parse)
-- [ ] Lost dash in another form: "500 1000 L", "500/1000", a line break, native digits (code: whole value must parse)
-- [ ] Numbers joined: "10-15" read as "1015" (part)
-- [ ] Blank dose, unit, water or waiting period (code)
-- [ ] Printed row missing from the result (part: compare row counts)
-- [ ] Two printed rows merged into one (part)
-- [ ] Row split in two complete-looking rows, invented, or duplicated (part)
-- [ ] Wrong crop that is not blank (part: reviewed word list)
-- [ ] Wrong, partial or missing pest (part)
-- [ ] Native digit misread: ४ read as 5 (part)
-- [ ] Condition or footnote dropped: "nursery only" (part)
-- [ ] Wrong water volume or water basis (part)
-- [ ] False agreement because rows were paired wrongly between languages (code: one-to-one pairing)
-- [ ] Row from another table or product in the photo (part)
-- [ ] All languages lose the same dash or digit, so the cross-check agrees (seen in Phase 1)
-- [ ] Only one language read: the row shows "not cross-checked", never "passed"
+- [x] Wrong digit or decimal in the dose: 200 read as 2000 (code: strength equation)
+- [x] Wrong unit from the heading: ml read as L (part)
+- [x] Wrong area basis: acre read as hectare, or basis missing and assumed (part)
+- [x] Cell's own basis lost: "200 ml/100 lit. water" read as 200 ml per hectare (code, if the raw text survives)
+- [x] Column shift: water in the dose field, waiting period in the water field (code)
+- [x] A.I. and formulation doses swapped (code: strength equation)
+- [x] Wrong waiting period: 14 read as 4, or "7-" and "7 10", which the checks do not look at today (part)
+- [x] Re-entry hours or spray interval read as the waiting period (part)
+- [x] Dose from the row above or below (part: boxes must share a row)
+- [x] Crop filled down past the end of a merged cell (part)
+- [x] Range shortened with no dash left: "150-200" read as "150" (part)
+- [x] Cut range in another form: "150- g", "150 to", minus sign, long dash, "-200" (code: whole value must parse)
+- [x] Lost dash in another form: "500 1000 L", "500/1000", a line break, native digits (code: whole value must parse)
+- [x] Numbers joined: "10-15" read as "1015" (part)
+- [x] Blank dose, unit, water or waiting period (code)
+- [x] Printed row missing from the result (part: compare row counts)
+- [x] Two printed rows merged into one (part)
+- [x] Row split in two complete-looking rows, invented, or duplicated (part)
+- [x] Wrong crop that is not blank (part: reviewed word list)
+- [x] Wrong, partial or missing pest (part)
+- [x] Native digit misread: ४ read as 5 (part)
+- [x] Condition or footnote dropped: "nursery only" (part)
+- [x] Wrong water volume or water basis (part)
+- [x] False agreement because rows were paired wrongly between languages (code: one-to-one pairing)
+- [x] Row from another table or product in the photo (part)
+- [x] All languages lose the same dash or digit, so the cross-check agrees (seen in Phase 1)
+- [x] Only one language read: the row shows "not cross-checked", never "passed"
 
 Right rows that must not be rejected without a clear reason:
 
-- [ ] "-" printed to mean none
-- [ ] "1 000" printed with a space
-- [ ] Crop printed once for several pests
-- [ ] A complete second row for the same crop after a cut row
-- [ ] Same value written differently: "10-15" and "10 to 15", "500" and "५००", "1 L" and "1000 ml"
-- [ ] Languages that print different values: send to the reviewer with that reason
-- [ ] One missing row in one language must not reject every row after it
+- [x] "-" printed to mean none
+- [x] "1 000" printed with a space
+- [x] Crop printed once for several pests
+- [x] A complete second row for the same crop after a cut row
+- [x] Same value written differently: "10-15" and "10 to 15", "500" and "५००", "1 L" and "1000 ml"
+- [x] Languages that print different values: send to the reviewer with that reason
+- [x] One missing row in one language must not reject every row after it
 
 Strength check tests:
 
-- [ ] 5% strength, A.I. 10, formulation 200 passes; **200 read as 2000 fails**
-- [ ] Doses swapped fails; water volume in the dose column fails
-- [ ] A.I. "25-50" with formulation "500" fails, and the other way round
-- [ ] Only one end of a range outside 15% fails; a backwards range fails
-- [ ] Exactly 15% from the expected value passes; just over fails
-- [ ] "10 g/100 lit" with "200 ml/100 lit" passes, and with "20 ml/10 lit" also passes
-- [ ] One dose per hectare and the other per 100 litres: not checked
-- [ ] Missing A.I. dose, formulation dose, strength or unit: not checked
-- [ ] Partly read cell, such as "200-266 (80-106/acre)": not checked
-- [ ] Strength "200 g/l" with A.I. 100 g expects 500 ml; a CFU count: not checked
-- [ ] Strength written as "14.50 శాతం" or "5 प्रतिशत" is understood
-- [ ] Technical amount in the composition table is not used as the strength
-- [ ] Two ingredients with both doses printed: one wrong part fails, even if the total fits
-- [ ] Two ingredients with one dose and no word "total": not checked
-- [ ] Salt or acid equivalent with an unclear basis: not checked
-- [ ] Most rows fail by the same factor: the message says "check the strength"
-- [ ] Changing the strength runs the check again
-- [ ] Known blind spots stay "passed" and still need the reviewer: 200 read as 230, both ranges cut to the same end, both doses from another row, wrong area basis, an extra zero on both doses
+- [x] 5% strength, A.I. 10, formulation 200 passes; **200 read as 2000 fails**
+- [x] Doses swapped fails; water volume in the dose column fails
+- [x] A.I. "25-50" with formulation "500" fails, and the other way round
+- [x] Only one end of a range outside 15% fails; a backwards range fails
+- [x] Exactly 15% from the expected value passes; just over fails
+- [x] "10 g/100 lit" with "200 ml/100 lit" passes, and with "20 ml/10 lit" also passes
+- [x] One dose per hectare and the other per 100 litres: not checked
+- [x] Missing A.I. dose, formulation dose, strength or unit: not checked
+- [x] Partly read cell, such as "200-266 (80-106/acre)": not checked
+- [x] Strength "200 g/l" with A.I. 100 g expects 500 ml; a CFU count: not checked
+- [x] Strength written as "14.50 శాతం" or "5 प्रतिशत" is understood
+- [x] Technical amount in the composition table is not used as the strength
+- [x] Two ingredients with both doses printed: one wrong part fails, even if the total fits
+- [x] Two ingredients with one dose and no word "total": not checked
+- [x] Salt or acid equivalent with an unclear basis: not checked
+- [x] Most rows fail by the same factor: the message says "check the strength"
+- [x] Changing the strength runs the check again
+- [x] Known blind spots stay "passed" and still need the reviewer: 200 read as 230, both ranges cut to the same end, both doses from another row, wrong area basis, an extra zero on both doses
 
 ## Phase 5: Sarvam adapters
 

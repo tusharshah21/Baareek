@@ -46,9 +46,9 @@ const BASIS_WORDS = table<BasisWord>([
 ]);
 
 const TIME_WORDS = table<Time['unit'] | 'filler'>([
-  ['day', 'day days दिन दिनों दिवस రోజు రోజులు రోజుల్లో దినములు'],
+  ['day', 'day days दिन दिनों दिवस रोज రోజు రోజులు రోజుల రోజుల్లో దినములు'],
   ['hour', 'hour hours hr hrs घंटा घंटे घण्टा घण्टे గంట గంటలు గంటల గంటలలో'],
-  ['filler', 'in waiting period में'],
+  ['filler', 'in waiting period before harvest phi में'],
 ]);
 
 const NUMBER = '\\d+(?:[.,]\\d+)*';
@@ -65,11 +65,17 @@ const yes = <T>(value: T): Read<T> => ({ value, why: null });
 /** Removes floating point dust, such as 0.55 * 1000. */
 const tidy = (n: number): number => Math.round(n * 1e6) / 1e6;
 
-function clean(text: string): string | null {
+/** No printed cell is longer. Without a limit, repeated text can take minutes to read. */
+const LONGEST_CELL = 200;
+
+/** One form for digits, dashes, spaces and case. Null if a number mixes digit scripts or the text is too long. */
+export function clean(text: string): string | null {
+  if (text.length > LONGEST_CELL) return null;
   const ascii = asciiDigits(text.normalize('NFC'));
   return (
     ascii
       ?.toLowerCase()
+      .replace(/[\u{200B}-\u{200D}\u{FEFF}]/gu, '')
       .replace(/[\u{2010}-\u{2015}\u{2212}]/gu, '-')
       .replace(/\s+/g, ' ')
       .trim() ?? null
@@ -78,6 +84,7 @@ function clean(text: string): string | null {
 
 /** Plain numbers, 1,000 or 1,500, and Indian grouping such as 1,25,250. "15,200" is refused: it may be two numbers. */
 export function toNumber(text: string): number | null {
+  if (text.length > 11) return null;
   if (/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(text)) return Number(text);
   if (/^[1-9]\d?(?:,[05]00|(?:,\d\d)+,\d{3}(?:\.\d+)?)$/.test(text)) return Number(text.replaceAll(',', ''));
   return null;
