@@ -264,6 +264,12 @@ Extract schema (send as a string):
         "reentry_period_text": {"type": "string", "description": "Time to wait before entering the field again after spraying, with unit, exactly as printed. Never the waiting period before harvest"}
       }}
     },
+    "heading_ai_dose": {"type": "string", "description": "Only the unit printed in the heading of the A.I. dose column, exactly as printed, such as g or gm. Leave empty if that heading prints no unit"},
+    "heading_formulation_dose": {"type": "string", "description": "Only the unit printed in the heading of the Formulation dose column, exactly as printed, such as g or ml. Leave empty if that heading prints no unit"},
+    "heading_water": {"type": "string", "description": "Only the unit printed in the heading of the water or dilution column, exactly as printed, such as litre. Leave empty if that heading prints no unit"},
+    "heading_waiting_period": {"type": "string", "description": "Only the unit printed in the heading of the waiting period column, exactly as printed, such as days. Leave empty if that heading prints no unit"},
+    "heading_reentry_period": {"type": "string", "description": "Only the unit printed in the heading of the re-entry period column, exactly as printed, such as hours. Leave empty if there is no such column or unit"},
+    "heading_area": {"type": "string", "description": "Only the area printed in the heading above the dose columns, exactly as printed, such as HA or acre. Leave empty if no area is printed there"},
     "protective_gear": {"type": "array", "items": {"type": "string"}, "description": "Each protective item or precaution about clothing, as printed"},
     "poisoning_symptoms": {"type": "string", "description": "Symptoms of poisoning, exactly as printed"},
     "first_aid": {"type": "string", "description": "First aid instructions, exactly as printed"},
@@ -275,6 +281,8 @@ Extract schema (send as a string):
   }
 }
 ```
+
+The `heading_` fields hold units printed once, above a column. Code uses them only for cells that print no unit of their own, and never fills in one that was not read.
 
 Instructions to send with it: "Copy text exactly as printed. Never infer, convert units, correct, or fill a value from general knowledge. Leave a field empty if it is not visible. Keep every crop and pest row separate."
 

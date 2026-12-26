@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReading } from '../src/label.ts';
+import { parseLabel, parseReading } from '../src/label.ts';
 
 const row = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: '10', formulation_dose_text: '200', water_text: '500', area_basis: 'HA', waiting_period_text: '3', reentry_period_text: null };
 
@@ -27,5 +27,34 @@ describe('parseReading', () => {
 
   it.each([null, 'text', { uses: 'none' }, { uses: [{ crop: 5 }] }, { triangle_colour: 'purple' }])('refuses the wrong shape %j', (input) => {
     expect(parseReading(input)).toBeNull();
+  });
+});
+
+describe('parseLabel', () => {
+  const headings = { heading_ai_dose: 'g', heading_formulation_dose: '(ml)', heading_water: 'Litre', heading_waiting_period: 'days', heading_reentry_period: 'hrs', heading_area: 'HA' };
+
+  it('keeps the units printed in the column headings exactly', () => {
+    expect(parseLabel({ uses: [row], ...headings })).toEqual({
+      reading: parseReading({ uses: [row] }),
+      headings: { ai: 'g', formulation: '(ml)', water: 'Litre', waiting: 'days', reentry: 'hrs' },
+    });
+  });
+
+  it.each([null, undefined, '', '  '])('uses the area in the heading when the row has %j', (area_basis) => {
+    expect(parseLabel({ uses: [{ ...row, area_basis }], ...headings })?.reading.uses[0]?.area_basis).toBe('HA');
+  });
+
+  it('keeps the area printed in the row itself', () => {
+    expect(parseLabel({ uses: [{ ...row, area_basis: 'per acre' }], ...headings })?.reading.uses[0]?.area_basis).toBe('per acre');
+  });
+
+  it('never makes up a unit that was not read', () => {
+    const label = parseLabel({ uses: [{ ...row, area_basis: null }] });
+    expect(label?.headings).toEqual({ ai: null, formulation: null, water: null, waiting: null, reentry: null });
+    expect(label?.reading.uses[0]?.area_basis).toBeNull();
+  });
+
+  it.each([null, { uses: 'none' }, { uses: [], heading_water: 5 }])('refuses the wrong shape %j', (input) => {
+    expect(parseLabel(input)).toBeNull();
   });
 });

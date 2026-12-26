@@ -40,6 +40,16 @@ const ReadingSchema = z.object({
   expiry_date: text,
 });
 
+/** Units are often printed only once, above the column. */
+const HeadingsSchema = z.object({
+  heading_ai_dose: text,
+  heading_formulation_dose: text,
+  heading_water: text,
+  heading_waiting_period: text,
+  heading_reentry_period: text,
+  heading_area: text,
+});
+
 export type Row = z.infer<typeof RowSchema>;
 export type Ingredient = z.infer<typeof IngredientSchema>;
 /** What the AI read. Nobody has checked any of it. */
@@ -49,4 +59,23 @@ export type Reading = z.infer<typeof ReadingSchema>;
 export function parseReading(input: unknown): Reading | null {
   const result = ReadingSchema.safeParse(input);
   return result.success ? result.data : null;
+}
+
+type Headings = Record<'ai' | 'formulation' | 'water' | 'waiting' | 'reentry', string | null>;
+
+/** The reading with its column headings. A row without its own area gets the one printed above the column. */
+export function parseLabel(input: unknown): { reading: Reading; headings: Headings } | null {
+  const reading = parseReading(input);
+  const { data } = HeadingsSchema.safeParse(input);
+  if (!reading || !data) return null;
+  return {
+    reading: { ...reading, uses: reading.uses.map((row) => ({ ...row, area_basis: row.area_basis?.trim() ? row.area_basis : data.heading_area })) },
+    headings: {
+      ai: data.heading_ai_dose,
+      formulation: data.heading_formulation_dose,
+      water: data.heading_water,
+      waiting: data.heading_waiting_period,
+      reentry: data.heading_reentry_period,
+    },
+  };
 }
