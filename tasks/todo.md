@@ -125,7 +125,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
   - Done when: publishing needs every row to be confirmed or marked "not confirmed", and a yes that every printed crop is on the list; a missing crop can be added by name, but only as "not confirmed"; asking about a marked crop gives the "no confirmed answer" sentence, and about a crop that is not on the list the "could not find" sentence.
   - Done when: a row rejected late by a corrected strength needs water and waiting period typed again; brand and storage need an answer before they are spoken.
   - Check: `pnpm test:safety`; `pnpm mutation`.
-- [ ] **6.2 The app opens on a phone** | needed to submit | SPEC 8, 14 | after: your yes to the packages | `apps/web`
+- [x] **6.2 The app opens on a phone** | needed to submit | SPEC 8, 14 | after: your yes to the packages | `apps/web`
   - Done when: `pnpm dev` and `pnpm build` work; one start screen with one button; large targets, 7:1 contrast, no red, yellow, blue or green; `pnpm test:e2e` and `pnpm test:a11y` run in CI and block.
   - Check: both commands, each seen to fail on a deliberate mistake first.
 - [ ] **6.3 Take the photo, and take it again** | needed to submit | SPEC 4 (F1), 7.1, 16 | after: 6.2

@@ -1,0 +1,140 @@
+/* Like a printed label: ink on paper, strong rules, large type. Colour belongs only to the toxicity diamond. */
+:root {
+  --ink: #1b1a17;
+  --paper: #f8f6f0;
+  --white: #fffefa;
+  --accent: #4a463e;
+  --rule: 3px solid var(--ink);
+  --space: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-size: 1.875rem;
+  line-height: 1.15;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+main {
+  display: grid;
+  gap: var(--space);
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.25rem var(--space) 2rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  padding: 0.5rem var(--space);
+  border-bottom: var(--rule);
+  background: var(--white);
+}
+
+.name {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.practice {
+  padding: 0.5rem var(--space);
+  background: var(--accent);
+  color: var(--white);
+  font-size: 1.125rem;
+}
+
+.large {
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+
+.icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.button,
+.emergency {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  border: var(--rule);
+  border-radius: 0.25rem;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button {
+  width: 100%;
+  padding: 0.75rem var(--space);
+}
+
+.main-button {
+  min-height: 4.5rem;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 1.5rem;
+}
+
+.emergency {
+  padding: 0.25rem 0.75rem;
+}
+
+:focus-visible {
+  outline: 4px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 100dvh;
+  padding: 1.25rem var(--space);
+  border: var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sheet[open] {
+  display: grid;
+  gap: var(--space);
+}
+
+.sheet::backdrop {
+  background: rgb(27 26 23 / 70%);
+}

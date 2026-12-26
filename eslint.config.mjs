@@ -4,7 +4,7 @@ const network = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'navigat
 const sarvamUrl = 'Only packages/sarvam may talk to Sarvam.';
 
 export default tseslint.config(
-  { ignores: ['private/', '**/node_modules/', '**/coverage/', '**/reports/', '**/.stryker-tmp/', '**/compile-fail/'] },
+  { ignores: ['private/', '**/node_modules/', '**/coverage/', '**/reports/', '**/.stryker-tmp/', '**/compile-fail/', '**/.next/', '**/next-env.d.ts', '**/test-results/'] },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     files: ['**/*.ts', '**/*.tsx'],

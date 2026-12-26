@@ -23,4 +23,7 @@ jobs:
       - name: Floor
         run: node scripts/floor-guard.mjs --base "${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}"
       - run: pnpm check
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - run: pnpm test:a11y
       - run: pnpm mutation
