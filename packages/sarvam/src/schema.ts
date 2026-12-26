@@ -7,12 +7,12 @@ export const SCHEMA = {
     brand_name: text('Brand or trade name printed largest on the pack'),
     active_ingredients: {
       type: 'array',
-      description: 'Every active ingredient with its printed strength',
+      description: 'Only the active ingredients. Never list fillers, solvents or other inert materials from the composition list',
       items: {
         type: 'object',
         properties: {
           name: text('Common name of the ingredient'),
-          strength_text: text('Strength exactly as printed, such as 17.8% w/w'),
+          strength_text: text('Strength printed beside the product name, exactly as printed, such as 5% SC. Never the technical amount from the composition list'),
         },
       },
     },

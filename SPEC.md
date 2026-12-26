@@ -239,10 +239,10 @@ Extract schema (send as a string):
     "brand_name": {"type": "string", "description": "Brand or trade name printed largest on the pack"},
     "active_ingredients": {
       "type": "array",
-      "description": "Every active ingredient with its printed strength",
+      "description": "Only the active ingredients. Never list fillers, solvents or other inert materials from the composition list",
       "items": {"type": "object", "properties": {
         "name": {"type": "string", "description": "Common name of the ingredient"},
-        "strength_text": {"type": "string", "description": "Strength exactly as printed, such as 17.8% w/w"}
+        "strength_text": {"type": "string", "description": "Strength printed beside the product name, exactly as printed, such as 5% SC. Never the technical amount from the composition list"}
       }}
     },
     "formulation": {"type": "string", "description": "Formulation code or words, such as SL, EC, WG, WP"},
@@ -302,7 +302,9 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - Show "not checked" when the A.I. dose, formulation dose, strength or a unit is missing or only partly read, when the basis cannot be matched, or when it is unclear which ingredient, salt or acid the numbers refer to. Never guess a unit to make the numbers fit. A heading that names two units, such as "ml/%", is unclear: a dose that takes its unit from it is rejected.
 - Show "not checked" when the dose unit does not fit the product: grams for a liquid such as EC, SC or g/l, or millilitres for a powder such as WP or WG.
 - When most rows miss by the same factor, say "check the strength".
-- Run it again whenever a person changes the strength, a dose or a unit.
+- Run it again whenever a person changes the strength, a dose or a unit. A typed strength that fails rejects the row, and a rejected row stays rejected.
+- If the ingredient name or strength says "technical", in English, Hindi or Telugu, a person cannot confirm it as matching. They type the strength printed beside the product name. The technical amount is not shown as a suggestion.
+- Code never removes an ingredient from the list. If one looks like a filler, only a person can say it is not an active ingredient.
 - It cannot see an error that changes both doses together, a wrong crop, or a wrong area basis.
 
 **Blind entry.** The person types the formulation dose, unit, area or volume basis, water and waiting period from the photo before seeing the AI reading, the checks or their reasons. Code compares the two.
