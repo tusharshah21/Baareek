@@ -11,6 +11,9 @@ type State = 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'failed';
 /** The checked visit, from which the server makes the words again. Null where only fixed texts can be heard. */
 export const Heard = createContext<object | null>(null);
 
+/** Sent when a person opens the emergency card. The microphone and a running question stop. */
+export const EMERGENCY_OPENS = 'emergency-opens';
+
 /** One sound at a time. */
 let current: HTMLAudioElement | null = null;
 /** Goes up with each stop, so a sound that was still on its way does not start later. */
@@ -79,7 +82,8 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
 
   useEffect(() => {
     if (!isAuto) return undefined;
-    const timer = setTimeout(() => void press(), 0);
+    // Never over the emergency card, or anything else that covers the screen.
+    const timer = setTimeout(() => { if (!document.querySelector('dialog[open]')) void press(); }, 0);
     return () => { clearTimeout(timer); };
     // Once, when the screen opens. `press` changes with each state.
   }, []);

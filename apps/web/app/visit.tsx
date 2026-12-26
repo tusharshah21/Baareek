@@ -16,7 +16,7 @@ import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
 import { WhatHappened, workIn } from './judge.tsx';
 import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
-import { Heard } from './listen.tsx';
+import { EMERGENCY_OPENS, Heard } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { PrivacyScreen } from './privacy.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
@@ -73,20 +73,28 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [work, setWork] = useState<ReturnType<typeof workIn>>([]);
   const note = (response: Response) => { setWork((before) => [...before, ...workIn(response.headers.get('Server-Timing'))]); };
   const running = useRef<AbortController | null>(null);
+  const isQuestion = useRef(false);
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
     // Back during a request stops it, so a late answer cannot move the person forward.
     const onBack = () => { running.current?.abort('back'); };
+    // A question stops for an emergency. Reading a photo goes on, because it is paid for and makes no sound.
+    const onEmergency = () => { if (isQuestion.current) onBack(); };
     window.addEventListener('popstate', onBack);
-    return () => { window.removeEventListener('popstate', onBack); };
+    window.addEventListener(EMERGENCY_OPENS, onEmergency);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener(EMERGENCY_OPENS, onEmergency);
+    };
   }, []);
 
   /** Null when there was no answer in time, and `back` when the person went back. */
   const ask = async <T,>(url: string, body: BodyInit, seconds: number): Promise<T | 'back' | null> => {
     const control = new AbortController();
     running.current = control;
+    isQuestion.current = url === '/api/ask';
     const timer = setTimeout(() => { control.abort('slow'); }, seconds * 1000);
     try {
       const response = await fetch(url, { method: 'POST', body, signal: control.signal });
@@ -103,8 +111,10 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const look = async (side: Side, file: File) => {
     const picture = await prepare(file);
     // A new photo of the table clears the old reading and everything that was typed.
+    // The photo itself is for the doctor from now on, whether or not it can be read.
     const change = side === 'table' ? NOTHING : {};
-    go(picture ? { name: 'look', side, picture } : { name: 'problem', side, problem: 'not a photo', picture }, change);
+    const before = side === 'table' ? {} : data.taken;
+    go(picture ? { name: 'look', side, picture } : { name: 'problem', side, problem: 'not a photo', picture }, { ...change, taken: picture ? { ...before, [side]: picture.url } : data.taken });
   };
 
   const openSample = async () => {
@@ -132,12 +142,12 @@ function Flow({ isPractice }: { isPractice: boolean }) {
         window.location.reload();
         return;
       }
-      if (reply.problem === 'start again') go({ name: 'too old' }, NOTHING);
+      if (reply.problem === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
       else go({ name: 'problem', side, problem: problemFrom(reply.problem), picture });
       return;
     }
     const url = isPractice ? madeUp(side) : picture.url;
-    go(side === 'table' ? { name: 'front' } : { name: 'crop' }, { label: reply, pictures: { ...data.pictures, [side]: url }, taken: { ...data.taken, [side]: picture.url } });
+    go(side === 'table' ? { name: 'front' } : { name: 'crop' }, { label: reply, pictures: { ...data.pictures, [side]: url } });
   };
 
   /** Sends the visit so far, and goes where the server says. */
@@ -157,7 +167,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     else if (reply.next === 'confirm') go({ name: 'confirm' }, { ...change, confirm: reply, answers: answeredAlready(data) });
     else if (reply.next === 'tank' && tank) go({ name: 'tank', ...tank, reply });
     else if (reply.next === 'result') go({ name: 'result', result: reply }, change);
-    else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
+    else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else go({ name: 'caution' }, change);
   };
 
@@ -177,7 +187,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
       else go({ name: 'ask', result, note: 'ask.notChecked' });
     } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
     else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
-    else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
+    else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else go({ name: 'ask', result, note: ({ 'not heard': 'ask.notHeard', 'not checked': 'ask.notChecked', 'no answer': 'ask.noAnswer' } as const)[reply.next] });
   };
 
@@ -195,7 +205,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
       if (reply.problem === 'reload') window.location.reload();
       else go({ ...back, name: 'back', note: 'back.notChecked' });
     } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
-    else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
+    else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else if (reply.next === 'understood') go({ ...back, name: 'back', now: 'right' });
     else if (reply.next === 'once more') go({ ...back, name: 'back', now: back.isSecond ? 'shopkeeper' : 'once more' });
     else go({ ...back, name: 'back', note: reply.next === 'not heard' ? 'back.notHeard' : 'back.notChecked' });

@@ -3,7 +3,7 @@
 import type { ScreenText } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import { useWords } from './language.tsx';
-import { stopSound } from './listen.tsx';
+import { EMERGENCY_OPENS, stopSound } from './listen.tsx';
 import { Icon } from './ui.tsx';
 
 /** Saaras takes clips of up to 30 seconds. */
@@ -14,23 +14,30 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
   const { say } = useWords();
   const [state, setState] = useState<'ready' | 'asking' | 'listening' | 'refused'>('ready');
   const recorder = useRef<MediaRecorder | null>(null);
-  const isHere = useRef(true);
+  /** Goes up when the person leaves or opens Emergency. A clip from before that is thrown away. */
+  const drops = useRef(0);
 
   useEffect(() => {
-    isHere.current = true;
-    return () => {
-      isHere.current = false;
+    const drop = () => {
+      drops.current += 1;
       if (recorder.current?.state === 'recording') recorder.current.stop();
+      setState('ready');
+    };
+    window.addEventListener(EMERGENCY_OPENS, drop);
+    return () => {
+      window.removeEventListener(EMERGENCY_OPENS, drop);
+      drop();
     };
   }, []);
 
   const start = async () => {
     stopSound();
     setState('asking');
+    const turn = drops.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const letGo = () => { for (const track of stream.getTracks()) track.stop(); };
-      if (!isHere.current) {
+      if (turn !== drops.current) {
         letGo();
         return;
       }
@@ -39,7 +46,7 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
       made.addEventListener('dataavailable', ({ data }) => { parts.push(data); });
       made.addEventListener('stop', () => {
         letGo();
-        if (isHere.current) onClip(new Blob(parts, { type: made.mimeType }));
+        if (turn === drops.current) onClip(new Blob(parts, { type: made.mimeType }));
       });
       made.start();
       recorder.current = made;
@@ -47,7 +54,7 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
       setTimeout(() => { if (made.state === 'recording') made.stop(); }, LONGEST);
     } catch {
       // Refused by the person, no microphone, or a page without https.
-      setState('refused');
+      if (turn === drops.current) setState('refused');
     }
   };
   const press = () => {

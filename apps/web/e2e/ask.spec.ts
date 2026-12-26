@@ -111,3 +111,44 @@ test('leaving the screen lets go of the microphone and sends nothing', async ({ 
   await page.waitForTimeout(500);
   expect(isSent).toBe(false);
 });
+
+/** Every sound that starts and every clip that is sent, in order. */
+function follow(page: Page): string[] {
+  const seen: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/speak')) seen.push((request.postDataJSON() as { say: string }).say);
+    if (request.url().endsWith('/api/ask')) seen.push('clip');
+  });
+  return seen;
+}
+
+test('an answer that comes late never plays over the emergency card', async ({ page }) => {
+  await toAsk(page);
+  await page.route('**/api/ask', async (route) => {
+    await new Promise((resolve) => { setTimeout(resolve, 1500); });
+    await route.fulfill({ json: { next: 'answer', heard: 'How much?', say: 'dose', text: 'For Brinjal: 200 to 300 g.', needsHelp: false } }).catch(() => null);
+  });
+  const seen = follow(page);
+  await speak(page);
+  await press(page, 'Emergency');
+  const card = page.getByRole('dialog', { name: 'Emergency' });
+  await card.getByRole('button', { name: 'Listen' }).click();
+  await page.waitForTimeout(2500);
+  expect(seen).toEqual(['clip', 'emergency']);
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(title(page)).toHaveText('Ask about this label');
+});
+
+test('opening Emergency lets go of the microphone, and the clip is thrown away', async ({ page }) => {
+  await toAsk(page);
+  const seen = follow(page);
+  await press(page, 'Speak');
+  await expect(page.getByText('I am listening.')).toBeVisible();
+  await press(page, 'Emergency');
+  await expect(page.getByText('I am listening.')).toHaveCount(0);
+  await page.waitForTimeout(500);
+  expect(seen).toEqual([]);
+  await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
+  await speak(page);
+  await expect(title(page)).toHaveText('Answer');
+});

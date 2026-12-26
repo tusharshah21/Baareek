@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectGoodScreen } from './look.ts';
+import { takePhoto } from './photo.ts';
 import { press, title, toRow } from './steps.ts';
 
 const card = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Emergency' });
@@ -58,4 +59,18 @@ test('keeps only the page itself for flight mode, never a photo or a reading', a
   });
   expect(kept).toContain('/');
   expect(kept.filter((path) => path !== '/' && !path.startsWith('/_next/static/'))).toEqual([]);
+});
+
+test('shows the photo to the doctor as soon as it is taken, also when it cannot be read', async ({ page }) => {
+  await page.route('**/api/read', (route) => route.fulfill({ status: 422, json: { problem: 'unclear' } }));
+  await page.goto('/');
+  await takePhoto(page);
+  const photo = card(page).getByRole('img', { name: 'Your photo of the label' });
+  await press(page, 'Emergency');
+  await expect(photo).toBeVisible();
+  await card(page).getByRole('button', { name: 'Close' }).click();
+  await press(page, 'Yes, use this photo');
+  await expect(title(page)).toHaveText('The small print is not clear.');
+  await press(page, 'Emergency');
+  await expect(photo).toBeVisible();
 });

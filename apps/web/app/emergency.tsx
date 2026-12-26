@@ -3,7 +3,7 @@
 import { createContext, useContext, useId, useRef } from 'react';
 import { Call } from './call.tsx';
 import { useWords } from './language.tsx';
-import { Listen, stopSound } from './listen.tsx';
+import { EMERGENCY_OPENS, Listen, stopSound } from './listen.tsx';
 import { Button, Icon } from './ui.tsx';
 
 /** The photos that the person took, for a doctor. Never the made-up label. */
@@ -47,6 +47,7 @@ export function Emergency() {
   const title = useId();
   const { say } = useWords();
   const open = () => {
+    window.dispatchEvent(new Event(EMERGENCY_OPENS));
     stopSound();
     card.current?.showModal();
   };
