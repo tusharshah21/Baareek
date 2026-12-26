@@ -209,7 +209,7 @@ Real photos: 0, not tested. These are clean crops from three manufacturer PDFs, 
 ## Wrong printed area and typed values (26 December 2026)
 The rules are in SPEC 10.2. The Rodazim leaflet (carbendazim 50% WP) prints "Dosage/HA" over every row, but some rows are for a tree or a kilo of seed. They passed every check before this.
 
-### The water limit (proposed, not approved)
+### The water limit (50, approved by the project owner on 26 December 2026)
 Lowest water in the 126 saved rows with a number: 300 litres per hectare. Lowest on the six new leaflets: 250. The misprinted rows say 0, 1 and 2.
 
 | Limit, litres per hectare | Saved rows blocked, of 163 | Rows blocked on the new leaflets for too little water, if read perfectly |
@@ -217,7 +217,7 @@ Lowest water in the 126 saved rows with a number: 300 litres per hectare. Lowest
 | 20, 50, 100 or 200 | 0 | 3: Rodazim rose and tapioca, Pixma groundnut (Tikka) |
 | 400 | 12 good rows | not worked out |
 
-- 50 is proposed. An older test expects water 500 read as 50 to be "not rejected, and never called proven". A limit above 50 would catch that misread too, but would change that test.
+- An older test expects water 500 read as 50 to be "not rejected, and never called proven". A limit above 50 would catch that misread too, but would change that test.
 - A limit also blocks drone and very low volume spraying. The app is for backpack sprayers.
 - Another five rows are blocked because the water names a tree or vine: Rodazim apple, ber and walnut, Milor black pepper, and Defung citrus.
 
@@ -242,4 +242,40 @@ Worked out offline: a careful person types the printed dose and declared strengt
 - Waiting periods printed in weeks are refused, so no row on the Milor leaflet can pass.
 
 ### Test leaflets
-Twelve new crops from six Albaugh leaflets, plus Gamely English and Maizoate Hindi: "clean print, one manufacturer, edge cases seen while writing rules". The last two come from the earlier leaflets. They do not count as unseen data in the accuracy study. The right answers were typed by the coding agent from the images before any live call. The live batch has not been run.
+Twelve new crops from six Albaugh leaflets, plus Gamely English and Maizoate Hindi: "clean print, one manufacturer, edge cases seen while writing rules". The last two come from the earlier leaflets. They do not count as unseen data in the accuracy study. The right answers were typed by the coding agent from the images before any live call. The Hindi pest names were not in those answers. They were compared with the images after the run.
+
+### Live batch on 14 clean crops
+This is **clean print from one manufacturer**, so it is not real-world accuracy. Real photos: 0, not tested. One run each, no rule or description changed. Cost: ₹17.94 with GST, worked out from published prices.
+
+"Right" means crop, pest, A.I. dose, dose, water and waiting period. A printed dash read as blank counts as right. "Wrong, passed" means wrong and neither rejected nor blocked.
+
+| Crop | Rows right | Rows read | Rejected | Of these, blocked | Wrong, passed |
+|---|---|---|---|---|---|
+| Rodazim English | 31 of 31 | 31 | 29 | 5 | 0 |
+| Rodazim Hindi | 22 of 31 | 30 | 30 | 5 | 0 |
+| Milor English | 7 of 7 | 7 | 7 | 1 | 0 |
+| Milor Hindi | 3 of 7 | 7 | 7 | 1 | 0 |
+| Pixma English | 13 of 13 | 13 | 5 | 1 | 0 |
+| Pixma Hindi | 13 of 13 | 13 | 5 | 1 | 0 |
+| Defung English | 5 of 5 | 5 | 1 | 1 | 0 |
+| Defung Hindi | 5 of 5 | 5 | 1 | 1 | 0 |
+| Cartal English | 3 of 3 | 3 | 3 | 0 | 0 |
+| Cartal Hindi | 2 of 3 | 3 | 3 | 0 | 0 |
+| Lufosat English | 2 of 2 | 2 | 0 | 0 | 0 |
+| Lufosat Hindi | 1 of 2 | 2 | 0 | 0 | **1** |
+| Gamely English | 2 of 3 | 3 | 1 | 0 | 0 |
+| Maizoate Hindi | 6 of 9 | 12 | 6 | 0 | 0 |
+| Total | 115 of 134 | 136 | 98 | 16 | 1 |
+
+- **The wrong row that passed:** Lufosat Hindi, tea. The last weed is printed कनकौआ and was read कुनकौआ. All its numbers are right. A crop or pest outside the reviewed word list shows as "not checked", never as passed.
+- **A row that vanished:** Rodazim Hindi prints grapes, and Extract left the row out. Nothing in a single column can show that. Comparing the English and Hindi columns does: the row counts differ.
+- **No wrong number passed.** The other wrong rows: seven Rodazim Hindi rows lost the words "wet treatment", five Hindi rows have a small spelling error in the crop or pest (Rodazim tapioca, Milor black pepper, mustard and two tobacco rows), one Cartal Hindi pest lost its first letter, Gamely grapes lost a dash, and three Maizoate Hindi ranges were split.
+- **English against Hindi** on the six leaflets read in both: 61 of 61 and 46 of 61. Not counting spelling: 61 and 53.
+- **Right rows that were rejected:** 78 of 115. Most were a printed dash that Extract returned as blank, which the rules treat as missing.
+- Gamely now gives 5%. Maizoate Hindi lists no fillers. Rose, tapioca, apple, ber and walnut on Rodazim were blocked in both languages.
+
+### Decided by the project owner (26 December 2026)
+1. Milor Hindi's 64%, waiting periods in weeks, and a misread A.I. dose are accepted as safe refusals.
+2. Known limit: if both the AI and the person find no water printed, the water check has nothing to check.
+3. Strengths are never added up.
+4. For Phase 6, not built: a label can be published with some rows marked "not confirmed". SPEC 10.2 has the rule.

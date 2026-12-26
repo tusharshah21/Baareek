@@ -76,7 +76,7 @@ Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/
 
 There are two levels of confirmation:
 - **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo, and types the dose values for the one crop row they need (blind entry, 10.2). This unlocks speech for that session on that phone and saves nothing to the library.
-- **Published.** Only a signed-in reviewer can publish a label for other people, after blind entry of every row.
+- **Published.** Only a signed-in reviewer can publish a label for other people, after blind entry of every row they confirm. Rows left out are marked "not confirmed" (10.2).
 
 Until one of these happens, speak no fact from the label. Play the fixed caution instead: "I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper." The emergency button always works.
 
@@ -298,7 +298,7 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - If one side is a range and the other is not, or a range runs backwards, it fails.
 - Compare on the same basis: per area, per volume of water or per weight of seed. Convert "10 g/100 lit" and "20 ml/10 lit" to the same volume first.
 - Use the strength declared on the pack, as `%` or `g/l`, not the amount of technical ingredient in the composition table. Gamely's leaflet lists 5.43% technical, but its per-volume doses (0.01% and 0.2%) work out to 5%.
-- Several ingredients: if a dose is printed for each, every one must pass. Use the total only when just a total is printed. Never try one and then the other until something fits.
+- Several ingredients: if a dose is printed for each, every one must pass. Use the total only when just a total is printed. Never try one and then the other until something fits. When one combined A.I. dose is printed for several ingredients, never add up the strengths: it stays "not checked".
 - Show "not checked" when the A.I. dose, formulation dose, strength or a unit is missing or only partly read, when the basis cannot be matched, or when it is unclear which ingredient, salt or acid the numbers refer to. Never guess a unit to make the numbers fit. A heading that names two units, such as "ml/%", is unclear: a dose that takes its unit from it is rejected.
 - Show "not checked" when the dose unit does not fit the product: grams for a liquid such as EC, SC or g/l, or millilitres for a powder such as WP or WG.
 - When most rows miss by the same factor, say "check the strength".
@@ -315,7 +315,8 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - It cannot see an error that changes both doses together, or a wrong crop.
 
 **Blind entry.** The person types the formulation dose, unit, area or volume basis, water and waiting period from the photo before seeing the AI reading, the checks or their reasons. Code compares the two.
-- To publish, this covers every row. For "this visit only", it covers the one crop row the person needs.
+- To publish, this covers every row that is confirmed. For "this visit only", it covers the one crop row the person needs.
+- A label can be published with some rows left out (Phase 6, not built yet). Every row must be either confirmed or marked "not confirmed". A crop on a marked row gets the fixed caution, and the app never says that it is not on the label. Until this is built, publishing needs every row.
 - The same value written differently is a match: "10-15" and "10 to 15", "1 L" and "1000 ml".
 - Any difference, or no usable AI reading to compare with, sends the person back to the photo to type that value again. The message names the field, never the AI value.
 - Code never picks a side. The value stands only when the second typing agrees with the AI reading or with the person's own previous typing. Otherwise it goes back to the photo again.
@@ -325,9 +326,9 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 
 **A printed area can be wrong.** Some leaflets print "per hectare" over rows that are for one tree or for a kilo of seed. Blind entry cannot catch this, because the person reads the same wrong heading. Block a row whose dose is per area when either is true:
 - its water, A.I. or formulation cell has a number and names a tree, vine, plant or seed, in English, Hindi or Telugu
-- its water is under 50 litres per hectare (about 20 litres per acre), counting the lower end of a range, or is 0. **This limit is proposed, and the project owner has not approved it yet.**
+- its water is under 50 litres per hectare (about 20 litres per acre), counting the lower end of a range, or is 0. The project owner approved this limit on 26 December 2026.
 
-Check the reading and the typed values. A blocked row can never be confirmed, published or spoken, whatever is typed. The person hears the fixed caution from R3. The reason shown never contains a value from the label, and code never converts or guesses the right basis.
+Check the reading and the typed values. A blocked row can never be confirmed, published or spoken, whatever is typed. The person hears the fixed caution from R3. The reason shown never contains a value from the label, and code never converts or guesses the right basis. Known limit: if both the AI and the person find no water printed, the water check has nothing to check.
 
 **Language cross-check.** When a leaflet prints the same table in several languages, read at least two and compare crop, pest, both doses, water, waiting period and re-entry period row by row. With the same number of rows, compare by position, or with the one row where every name and value agrees. Otherwise compare only when there is a single possible partner. A different number of rows is shown for the whole table. A disagreement rejects the row. If only one language was read, show "not cross-checked"; that is not a pass. Agreement proves nothing and never replaces R3: in Phase 1 all three languages agreed on the same wrong reading once.
 

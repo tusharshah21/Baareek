@@ -104,7 +104,7 @@ You can see: one real label is read and one sentence is spoken from a single com
 - [ ] **5.2 Clef and Bulbul** | needed to submit | SPEC 9 | after: 5.1
   - Done when: Clef returns readable or not, and which side; Bulbul returns audio that is stored privately; both have mocks.
   - Check: contract tests; a person listens to one clip per language.
-- [ ] **5.4 Wrong printed area and typed values** | needed to submit | SPEC 10.2 | after: 5.1
+- [x] **5.4 Wrong printed area and typed values** | needed to submit | SPEC 10.2 | after: 5.1
   - Done when: a row with a wrong printed area is blocked; the strength check runs on typed values; the water limit is approved by the owner; the 14-crop batch has been run and compared with the answers written before it.
   - Check: `pnpm check`, `pnpm mutation`; then one approved live run with its own ₹20 limit.
 - [ ] **5.3 Saaras, Prism, Translate and Sarvam 105B** | makes it stronger | SPEC 9 | after: 5.1
@@ -125,7 +125,7 @@ You can see: you photograph a pack, correct what is wrong, confirm it, and publi
   - Done when: fields arrive with position; units printed only in the heading are read or left for the reviewer, never guessed; text in a photo never changes the app; upload size, rate and daily spend are limited.
   - Check: `pnpm test:e2e` with mocks, including a photo that carries an instruction; then one approved live run.
 - [ ] **6.4 Confirm and publish** | needed to submit | SPEC 4 (F3, F9), 5 (R3), 7.2, 10.3 | after: 6.1, 6.3
-  - Done when: dose values are typed before the reading is shown (4.8); each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; visit-only confirmation saves nothing.
+  - Done when: dose values are typed before the reading is shown (4.8); each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; every row is confirmed or marked "not confirmed", and a crop on a marked row gets the caution, never "not on the label"; visit-only confirmation saves nothing.
   - Check: `pnpm test:e2e` for the shopkeeper journey; `pnpm test:safety`.
 - [ ] **6.5 Find a label already checked** | makes it stronger | SPEC 4 (F9), 10.4 | after: 6.4
   - Done when: a barcode or a full match on brand, ingredient, strength and formulation finds it, and a person confirms; anything less is a new label.
@@ -249,3 +249,4 @@ You can see: the release checklist is fully ticked.
 - Allow more room on the low side for dense liquids with a w/w strength.
 - Read waiting periods in weeks, after the owner decides how to say them.
 - Let a second person settle a row that one person corrected and no check could settle.
+- Tell a printed dash from a blank cell, because a lost dash rejects most right rows on some leaflets.
