@@ -27,7 +27,7 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 - [ ] **4.7 Fixed text, word lists and number check** | needed to submit | SPEC 5 (R4, R6 to R10, R12, R13), 12 | after: 4.6
   - Done when: emergency, distress, mixing, ranking, gear and caution text exist in Hindi, Telugu and English; unreviewed languages stay hidden; a number that matches no confirmed field is refused; an unknown crop or pest is said as printed.
   - Check: `pnpm test:safety`, mutation score of 90 or more for the number check. You read the wording.
-- [ ] **4.8 Blind entry comparison** | needed to submit | SPEC 5 (R3), 7.2, 10.2 | after: 4.4
+- [x] **4.8 Blind entry comparison** | needed to submit | SPEC 5 (R3), 7.2, 10.2 | after: 4.4
   - Done when: typed dose, unit, basis, water and waiting period are compared with the reading; the same value written differently matches; any difference or missing reading goes back to the photo and names only the field; code never picks a side; publishing needs every row, a visit needs one.
   - Check: `pnpm test`, mutation score of 90 or more; `pnpm test:safety` shows nothing publishes without it.
 

@@ -1,3 +1,4 @@
+export * from './blind.ts';
 export * from './calculator.ts';
 export { asciiDigits } from './digits.ts';
 export * from './label.ts';

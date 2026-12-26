@@ -1,6 +1,6 @@
 import type { Ingredient, Row } from './label.ts';
 import { checkStrength, parseParts, type Check, type StrengthResult } from './strength.ts';
-import { clean, parseDose, parseTime, parseWater, type Dose, type Read, type Why } from './values.ts';
+import { clean, parseDose, parseTime, parseWater, type Basis, type Dose, type Read, type Why } from './values.ts';
 
 type Box = { top: number; bottom: number };
 type Boxes = Partial<Record<keyof Row, Box>>;
@@ -51,18 +51,21 @@ const WHY: Record<Why, string> = {
   'unit missing': 'The unit is missing.',
   'cannot read': 'It could not be read.',
 };
-const NOTHING_PRINTED = new Set<Why>(['blank', 'dash only', 'no number']);
+export const NOTHING_PRINTED = new Set<Why>(['blank', 'dash only', 'no number']);
+
+/** Two bases are the same when this text is the same. */
+export const basisText = (basis: Basis | null): string | null => basis && JSON.stringify(basis);
 
 function doseAmount({ value, why }: Read<Dose>): Read<Amount> {
-  return value ? { value: { ...value, basis: value.basis && JSON.stringify(value.basis) }, why: null } : { value: null, why };
+  return value ? { value: { ...value, basis: basisText(value.basis) }, why: null } : { value: null, why };
 }
 
-function waterAmount(row: Row, table: Table): Read<Amount> {
+function waterAmount(row: Row, heading: string | null): Read<Amount> {
   const read = (unit: string | null) => parseWater(row.water_text, { unit, basis: row.area_basis });
-  const first = read(table.headings.water);
+  const first = read(heading);
   const { value, why } = first.why === 'unit missing' ? read('L') : first;
   if (!value) return { value: null, why };
-  return { value: { min: value.min, max: value.max, unit: first.value && 'L', basis: value.basis && JSON.stringify(value.basis) }, why: null };
+  return { value: { min: value.min, max: value.max, unit: first.value && 'L', basis: basisText(value.basis) }, why: null };
 }
 
 function timeAmount(text: string | null, heading: string | null): Read<Amount> {
@@ -71,12 +74,11 @@ function timeAmount(text: string | null, heading: string | null): Read<Amount> {
   return value ? { value: { min: value.min, max: value.max, unit: first.value && value.unit, basis: 'none' }, why: null } : { value: null, why };
 }
 
-function readAmounts(row: Row, table: Table): Amounts {
-  const { headings } = table;
+export function readAmounts(row: Row, headings: Table['headings']): Amounts {
   return {
     ai: parseParts(row.ai_dose_text, { unit: headings.ai, basis: row.area_basis }).parts.map(doseAmount),
     dose: doseAmount(parseDose(row.formulation_dose_text, { unit: headings.formulation, basis: row.area_basis })),
-    water: waterAmount(row, table),
+    water: waterAmount(row, headings.water),
     waiting: timeAmount(row.waiting_period_text, headings.waiting),
     reentry: timeAmount(row.reentry_period_text, headings.reentry),
   };
@@ -242,7 +244,7 @@ function countRows(table: Table, others: Table[]): Check {
 /** SPEC 10.2: every check on every row. Reasons never contain a value, because blind entry must not see one. */
 export function checkTable(table: Table, others: Table[], words: Words): { rows: RowResult[]; rowCount: Check } {
   const enter = (each: Table): Entry[] =>
-    each.rows.map((row) => ({ row, amounts: readAmounts(row, each), strength: checkStrength(row, each.headings, each.ingredients) }));
+    each.rows.map((row) => ({ row, amounts: readAmounts(row, each.headings), strength: checkStrength(row, each.headings, each.ingredients) }));
   const mine = enter(table);
   const translated = others.map(enter);
   const cutRows = checkCutRows(mine, words);

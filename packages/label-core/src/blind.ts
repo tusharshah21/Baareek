@@ -1,0 +1,91 @@
+import type { Row } from './label.ts';
+import { basisText, NOTHING_PRINTED, readAmounts, type Table } from './rows.ts';
+import { parseBasis, parseDose, parseTime, parseWater, type Basis, type Dose, type DoseUnit, type Time, type Water } from './values.ts';
+
+const FIELDS = ['dose', 'basis', 'water', 'waiting'] as const;
+export type BlindField = (typeof FIELDS)[number];
+/**
+ * One full set of answers typed from the photo, with units: "200-300 ml", "per hectare", "500 L", "14 days".
+ * Words without a number, such as "nothing printed", say that no number is printed. Blank is not an answer.
+ */
+export type Typing = Record<BlindField, string>;
+/** The AI reading of the same row. `rejected` comes from checkTable. */
+export type BlindReading = { row: Row; headings: Table['headings']; rejected: boolean };
+
+/** All a person may see before typing: enough to find the row in the photo. */
+export const forBlindEntry = ({ crop, pest }: Row): Pick<Row, 'crop' | 'pest'> => ({ crop, pest });
+
+const NO_NUMBER = 'no number';
+const NO_HEADINGS: Table['headings'] = { ai: null, formulation: null, water: null, waiting: null, reentry: null };
+const NOT_READ: Row = {
+  crop: null,
+  pest: null,
+  ai_dose_text: null,
+  formulation_dose_text: null,
+  water_text: null,
+  area_basis: null,
+  waiting_period_text: null,
+  reentry_period_text: null,
+};
+
+/** One comparable text for each field. Null means there is nothing usable to compare. */
+function answers(row: Row, headings: Table['headings']): Record<BlindField, string | null> {
+  const { dose, water, waiting } = readAmounts(row, headings);
+  const isNone = ({ why }: typeof water): boolean => why !== null && why !== 'blank' && NOTHING_PRINTED.has(why);
+  return {
+    dose: dose.value?.unit ? `${dose.value.min} ${dose.value.max} ${dose.value.unit}` : null,
+    basis: dose.value ? dose.value.basis : basisText(parseBasis(row.area_basis)),
+    water: isNone(water) ? NO_NUMBER : water.value?.unit ? `${water.value.min} ${water.value.max} ${water.value.basis}` : null,
+    waiting: isNone(waiting) ? NO_NUMBER : waiting.value?.unit === 'day' ? `${waiting.value.min} ${waiting.value.max}` : null,
+  };
+}
+
+const asRow = ({ dose, basis, water, waiting }: Typing): Row => ({
+  ...NOT_READ,
+  formulation_dose_text: dose,
+  area_basis: basis,
+  water_text: water,
+  waiting_period_text: waiting,
+});
+
+/** A row whose dose values a person typed from the photo. Only `compare` can make one. */
+export class BlindRow {
+  readonly #checked = true;
+  readonly crop: string | null;
+  readonly pest: string | null;
+  readonly dose: Dose & { unit: DoseUnit; basis: Basis };
+  /** Null when no number is printed. */
+  readonly water: Water | null;
+  readonly waiting: Time | null;
+
+  private constructor(row: Row, dose: BlindRow['dose'], typed: Typing) {
+    this.crop = row.crop;
+    this.pest = row.pest;
+    this.dose = dose;
+    this.water = parseWater(typed.water, { unit: null, basis: typed.basis }).value;
+    this.waiting = parseTime(typed.waiting, null).value;
+    Object.freeze(this);
+  }
+
+  /**
+   * SPEC 10.2. A value stands when the last typing agrees with the reading, or is the same twice in a row.
+   * Otherwise `again` names the fields to type again from the photo. It never says what the reading was.
+   */
+  static compare(typings: Typing[], reading: BlindReading): { row: BlindRow; again: [] } | { row: null; again: BlindField[] } {
+    const [previous, last] = [typings.at(-2), typings.at(-1)];
+    if (!last) return { row: null, again: [...FIELDS] };
+    const typed = answers(asRow(last), NO_HEADINGS);
+    const before = previous && answers(asRow(previous), NO_HEADINGS);
+    const read = reading.rejected ? null : answers(reading.row, reading.headings);
+    const again = FIELDS.filter((field) => typed[field] === null || (typed[field] !== read?.[field] && typed[field] !== before?.[field]));
+
+    const { value } = parseDose(last.dose, { unit: null, basis: last.basis });
+    if (again.length > 0 || !value?.unit || !value.basis) return { row: null, again };
+    return { row: new BlindRow(reading.row, { ...value, unit: value.unit, basis: value.basis }, last), again: [] };
+  }
+
+  /** A copy or a cast is not a checked row. */
+  static isChecked(row: object): boolean {
+    return #checked in row;
+  }
+}
