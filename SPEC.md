@@ -299,7 +299,7 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - Compare on the same basis: per area, per volume of water or per weight of seed. Convert "10 g/100 lit" and "20 ml/10 lit" to the same volume first.
 - Use the strength declared on the pack, as `%` or `g/l`, not the amount of technical ingredient in the composition table. Gamely's leaflet lists 5.43% technical, but its per-volume doses (0.01% and 0.2%) work out to 5%.
 - Several ingredients: if a dose is printed for each, every one must pass. Use the total only when just a total is printed. Never try one and then the other until something fits.
-- Show "not checked" when the A.I. dose, formulation dose, strength or a unit is missing or only partly read, when the basis cannot be matched, or when it is unclear which ingredient, salt or acid the numbers refer to. Never guess a unit to make the numbers fit.
+- Show "not checked" when the A.I. dose, formulation dose, strength or a unit is missing or only partly read, when the basis cannot be matched, or when it is unclear which ingredient, salt or acid the numbers refer to. Never guess a unit to make the numbers fit. A heading that names two units, such as "ml/%", is unclear: a dose that takes its unit from it is rejected.
 - Show "not checked" when the dose unit does not fit the product: grams for a liquid such as EC, SC or g/l, or millilitres for a powder such as WP or WG.
 - When most rows miss by the same factor, say "check the strength".
 - Run it again whenever a person changes the strength, a dose or a unit.
@@ -315,6 +315,8 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 **Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.
 
 **Language cross-check.** When a leaflet prints the same table in several languages, read at least two and compare crop, pest, both doses, water, waiting period and re-entry period row by row. With the same number of rows, compare by position, or with the one row where every name and value agrees. Otherwise compare only when there is a single possible partner. A different number of rows is shown for the whole table. A disagreement rejects the row. If only one language was read, show "not cross-checked"; that is not a pass. Agreement proves nothing and never replaces R3: in Phase 1 all three languages agreed on the same wrong reading once.
+
+**Which column to read.** The English column is the main reading. Other columns are only a cross-check. The language spoken to the user does not depend on which column was read. This rests on clean print from one manufacturer, so check it again on real photos.
 
 **Crop and pest names.** Where the leaflet has a column in the user's language, take the printed name from that column instead of translating it. R13 still applies: a printed name can itself be a wrong translation, so it must match the reviewed word list for that crop or pest. Log suspicious printed names in `docs/NOTES.md` for a native speaker, and do not call them errors until one confirms.
 

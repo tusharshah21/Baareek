@@ -195,3 +195,8 @@ Real photos: 0, not tested. These are clean crops from three manufacturer PDFs, 
 - The strength is still not checked on Maizoate Hindi, because Extract listed five ingredients, four of them fillers.
 - Clef cost ₹0.08 for a full-size column and ₹0.24 for the front label. The images were not shrunk. All 10 were called clear, and the side was right each time.
 - Cost of the batch and one test call: ₹12.86 with GST, worked out from published prices.
+
+### Decided by the project owner after the batch (26 December 2026)
+1. **The English column is the main reading.** Rows right: English 17 of 17, Hindi 13 of 17, Telugu 11 of 17 (clean print, one manufacturer, one run). Other columns are only a cross-check, and the spoken language does not depend on the column read. Recheck on real photos.
+2. The batch is not run again, and nothing is tuned for Agfan Telugu.
+3. "ml/%" stays rejected. Two units in one heading is unclear, so blocking is right.

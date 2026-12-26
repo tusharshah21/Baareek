@@ -238,8 +238,6 @@ You can see: the release checklist is fully ticked.
 
 ## Later
 
-- Run Agfan Telugu a few more times, with and without the heading fields, to see why its rows split.
-- Decide how to read a heading that names two units, such as "ml/%".
 - Keep fillers out of the active ingredients.
 - Give speech a text for "this was not photographed", which differs from "this is not on the label" (needed by 7.1).
 - Test the checks on new products and real phone photos before trusting them.
