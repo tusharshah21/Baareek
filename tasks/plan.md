@@ -6,8 +6,8 @@ Source: `SPEC.md`. Tasks, checks and progress are in `tasks/todo.md`. `packages/
 
 Submissions close at the end of 29 December 2026. Phase 7 must end in something you can submit, so it comes before everything else. Target: Phase 7 finished by the end of 27 December, which leaves two days for fixes and the submission. That is a target worked back from the deadline, not an estimate.
 
-- **Needed to submit:** all of Phases 4 to 7, except 5.3 and 6.11.
-- **Makes it stronger:** 5.3, 6.11 and everything from Phase 8 on. F5, F6, F9, F10 and F12 are "must have" for version 1 in SPEC section 4, but they come after the first submission. If they are not finished, the README says so.
+- **Needed to submit:** all of Phases 4 to 7, except 5.3, 6.8 and 6.11.
+- **Makes it stronger:** 5.3, 6.8, 6.11 and everything from Phase 8 on. F5, F6, F9, F10 and F12 are "must have" for version 1 in SPEC section 4, but they come after the first submission. If they are not finished, the README says so.
 
 ## Order
 
@@ -15,10 +15,10 @@ Submissions close at the end of 29 December 2026. Phase 7 must end in something 
 4.1 gates > 4.3 values > 4.4 row checks > 4.8 blind entry > 4.6 speech gate > 4.7 fixed text
                        > 4.5 calculator
 6.1 core rules > 6.6      6.2 app > 6.3 photo > 6.4 read > 6.5 type > 6.6 confirm > 7.1 hear > 7.2 calculate
-6.7 database > 6.8 publish > 7.4                          7.3 emergency > 7.4 judge mode > 7.5 submit
+6.4 > 6.7 daily limit > 7.5                               7.3 emergency > 7.4 judge mode > 7.5 submit
 6.9 your real pack > 6.10 a person's live run
-7.5 > 5.3 > 8 ask > 9 say it back
-7.5 > 6.11 > 10 offline > 14 counter
+7.5 > 5.3 > 8.1 > 8.2 > 6.8 publish > 9 say it back
+6.8 > 6.11 > 10 offline > 14 counter
 7.5 > 11 design     6.8 > 12 study     8 and 10 > 13 attack > 15 release
 ```
 
@@ -31,7 +31,7 @@ If time runs short after Phase 7, do Phase 8 first, because asking a question al
 - The person types dose values before seeing the reading (blind entry), because people tend to accept pre-filled values.
 - Dose rules live only in `label-core`, so one set of tests covers the app, the offline pack and the study.
 - The four adapters that only Phases 8 and 9 use wait until then (5.3).
-- Judge mode uses a real label checked through the normal review screen, not a special case.
+- Judge mode uses a real label that a person checked through the app. It is saved as a file in the repo, and the server signs or verifies it. No program types its values.
 - Emergency works offline in Phase 7. Everything else offline waits for Phase 10.
 - Phase 11 improves the look. The basics (diamond colours, large targets, contrast, sound) are followed from the first screen.
 
@@ -60,12 +60,12 @@ If time runs short after Phase 7, do Phase 8 first, because asking a question al
 
 ## Phase 6 decisions
 
-- **This visit first, library second.** The visit needs no database, so all of it can be built and tried on a phone with mocks. Supabase is only for publishing.
+- **This visit first, library second.** The visit needs no database, so all of it can be built and tried on a phone with mocks. Before the first submission Supabase only holds the daily limit. Publishing for other people comes after 8.2.
 - **The server decides.** The phone sends the signed reading and the person's answers. The server runs them through the same gate again, so a changed page cannot make the app say something else.
 - **Two photos, two readings.** The dose table gives the crop rows. The front of the pack gives the brand, strength, diamond and signal word. Each can be taken again alone. Without the front, the app says that it could not find the danger level.
 - **The phone makes the photo smaller before sending it**, because Vercel accepts at most 4.5 MB in one request (https://vercel.com/docs/functions/limitations). The right size is checked on real photos in 6.9.
 - **Published labels are written only by the server**, after `label-core` says yes. Nobody can write to those tables from a phone, not even a reviewer.
-- **Plain CSS, no Tailwind and no Dexie yet.** A handful of screens do not need them. SPEC section 8 names both, so this needs your yes.
+- **Plain CSS, no Tailwind and no Dexie yet.** A handful of screens do not need them. The project owner agreed.
 
 ## Supabase setup (you, before 6.7)
 
@@ -74,10 +74,10 @@ Never paste a key or password into chat. Sources: https://supabase.com/docs/guid
 1. Make an account at https://supabase.com and a new project on the Free plan. Region: **South Asia (Mumbai), ap-south-1**. It cannot be changed later. Save the database password in your password manager. The app does not use it.
 2. Data API settings (https://supabase.com/dashboard/project/_/integrations/data_api/settings): turn **Automatically expose new tables** off.
 3. Authentication, Sign In / Providers (https://supabase.com/dashboard/project/_/auth/providers): turn **Allow new users to sign up** off. Keep Email on, and set the minimum password length to 12.
-4. Authentication, Users (https://supabase.com/dashboard/project/_/auth/users): **Add user**, and create the reviewer with an email and a password, already confirmed.
+4. Not before 6.8: Authentication, Users (https://supabase.com/dashboard/project/_/auth/users): **Add user**, and create the reviewer with an email and a password, already confirmed.
 5. Settings, API Keys (https://supabase.com/dashboard/project/_/settings/api-keys): copy the publishable key (`sb_publishable_`) and a secret key (`sb_secret_`) into `.env.local`. Do not use the older `anon` and `service_role` keys.
-6. In 6.7 you get one SQL file to read. After your yes, paste it into the SQL Editor and run it. It makes the tables, the access rules and the private photo bucket (JPEG and PNG only, at most 5 MB each), so do not make any by hand.
-7. Add the reviewer's user ID to the `reviewers` table, with the line at the end of that file.
+6. In 6.7 you get one SQL file to read. After your yes, paste it into the SQL Editor and run it. It makes only the daily limit table and its function, so do not make any by hand.
+7. Not before 6.8: add the reviewer's user ID to the `reviewers` table, with the line at the end of that file.
 
 A Free project is paused after 1 week without activity. Open it before the judging.
 
