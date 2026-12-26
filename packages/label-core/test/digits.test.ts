@@ -25,6 +25,7 @@ describe('asciiDigits', () => {
     expect(asciiDigits('5०0')).toBeNull();
     expect(asciiDigits('५.5')).toBeNull();
     expect(asciiDigits('१,000')).toBeNull();
+    expect(asciiDigits('१ 000')).toBeNull();
   });
 
   it('allows different scripts in separate numbers', () => {

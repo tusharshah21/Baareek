@@ -9,7 +9,7 @@ export function asciiDigits(text: string): string | null {
     const code = char.charCodeAt(0);
     const zero = ZEROS.find((z) => code >= z && code <= z + 9);
     if (zero === undefined) {
-      if (char !== '.' && char !== ',') numberZero = null;
+      if (char !== '.' && char !== ',' && char !== ' ') numberZero = null;
       out += char;
       continue;
     }

@@ -5,7 +5,8 @@
     "@stryker-mutator/vitest-runner"
   ],
   "mutate": [
-    "src/digits.ts"
+    "src/digits.ts",
+    "src/values.ts"
   ],
   "thresholds": {
     "high": 95,

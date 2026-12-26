@@ -12,7 +12,7 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 - [x] **4.2 Commit gates** | needed to submit | SPEC 20; CONSTRAINTS | after: 4.1
   - Done when: gitleaks with a Sarvam rule, the floor guard and a block on `private/` run on every commit; CI repeats all gates.
   - Check: a fake Sarvam key, a file from `private/` and a skipped test are each refused.
-- [ ] **4.3 Read dose text into values** | needed to submit | SPEC 5 (R2), 10.2, 11 | after: 4.1
+- [x] **4.3 Read dose text into values** | needed to submit | SPEC 5 (R2), 10.2, 11 | after: 4.1
   - Done when: doses, water, basis, waiting and re-entry periods parse whole or not at all; Indian digits, ranges and percent words in Hindi and Telugu work; anything unknown gives `null`, never a guess.
   - Check: `pnpm test`, 100% branches, mutation score of 90 or more.
 - [ ] **4.4 Dose row checks** | needed to submit | SPEC 10.2 | after: 4.3

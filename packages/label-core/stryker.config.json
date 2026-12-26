@@ -6,7 +6,8 @@
   ],
   "mutate": [
     "src/**/*.ts",
-    "!src/digits.ts"
+    "!src/digits.ts",
+    "!src/values.ts"
   ],
   "thresholds": {
     "high": 95,
