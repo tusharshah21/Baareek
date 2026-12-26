@@ -157,3 +157,16 @@ The rules are in SPEC section 11.
 3. A dose per volume of water is allowed, and marked "not checked by area".
 4. Dose range with a water range: the dose we use, in the lowest printed water. The code already did this. The highest dose limits only the rounding up.
 5. Up to 10% below the printed dose per area is allowed, measured on the final rounded amount. Never above the printed maximum.
+
+## Phase 5: Sarvam adapters (26 December 2026)
+Endpoints checked in the Sarvam docs on this date: Extract (submit, status, results), `clef` on `/v2/systemone`, `bulbul:v4-flash` on `/text-to-speech`, prices, and error codes. Plain `fetch` is enough, so the Sarvam SDK is not installed.
+
+### Decisions
+- **Cost** is worked out from published prices with GST. Before each step, its highest possible price must fit under the limit, or it does not start. A failed step counts at its highest price, because it may have been charged.
+- **Retries:** only `429` and `503`, up to 4 tries, waiting as long as Sarvam asks but at most a minute. A lost connection is not repeated. Extract also gets an `Idempotency-Key`, so a repeated try is the same job.
+- **`partially_completed` is refused.** One photo is one page, so a part of it means something is missing.
+- **Readable photo:** Clef must say "no problem" and score 0.5 or more on "can every line be read". On the 41 Phase 1 photos this passes all 10 sharp ones and also catches the dark front label that was missed. The number was chosen on those same photos, so check it on real ones.
+- **Column headings:** six new Extract fields, one of them for re-entry, which was not in the request but fits the same table. Not yet tried on a live call.
+- **Places of cells** feed the same-line check. Replaying the saved Phase 1 replies (no calls), it raised no false alarm on the English and Hindi pages.
+- **Danger level on a leaflet photo:** `label-core` would say "That is not on this label", which is wrong when only the front of the pack has it. The demo shows "not in this photo" instead. Task 7.1 needs a proper text for this.
+- **Voices** were chosen by name only. A person has to listen to each.

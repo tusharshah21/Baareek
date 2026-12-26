@@ -39,13 +39,14 @@ Keep this list true as the project grows.
 - `pnpm test:safety`: must pass before every commit that touches speech, questions or templates
 - `pnpm check`: types, lint, import boundaries, tests with coverage, and the safety suite
 - `pnpm mutation`: all mutation scores, slow, also run by CI. `pnpm mutation:dose` and `pnpm mutation:rest` run one half
-- `pnpm test:guard`: tests for the floor guard, also part of `pnpm check`
+- `pnpm test:scripts`: tests for the floor guard and the label demo, also part of `pnpm check`
+- `pnpm test:live`: real Sarvam calls on the label photos in `private/`. Give an estimate and ask first. It asks for a yes and has a hard stop at ₹20 per run. Add `--mock` to try it free
 - `pnpm demo:core`: prints the calculator examples, a rejected row and a blind entry mismatch
+- `pnpm demo:label <image>`: one label from photo to voice in the terminal. Real calls, so it asks for a yes first. Add `--mock` to try it free
 
 Not built yet:
 - `pnpm dev`, `pnpm build` (Phase 6)
 - `pnpm test:e2e`, `pnpm test:a11y` (Phase 6)
-- `pnpm test:live`: real Sarvam calls. Give an estimate and ask first. Hard stop at ₹20 per run (Phase 5)
 
 ## Working style
 - Use Addy Osmani's agent skills by name, such as `test-driven-development`. One task at a time, failing test first, one commit per task.

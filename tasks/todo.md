@@ -238,6 +238,7 @@ You can see: the release checklist is fully ticked.
 
 ## Later
 
+- Give speech a text for "this was not photographed", which differs from "this is not on the label" (needed by 7.1).
 - Test the checks on new products and real phone photos before trusting them.
 - Test crop, enlargement and instruction one at a time.
 - Compare each row's A.I. to formulation ratio with the rest of its table, to catch a misread inside the 15%.
