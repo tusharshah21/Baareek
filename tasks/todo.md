@@ -128,7 +128,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 - [x] **6.2 The app opens on a phone** | needed to submit | SPEC 8, 14 | after: your yes to the packages | `apps/web`
   - Done when: `pnpm dev` and `pnpm build` work; one start screen with one button; large targets, 7:1 contrast, no red, yellow, blue or green; `pnpm test:e2e` and `pnpm test:a11y` run in CI and block.
   - Check: both commands, each seen to fail on a deliberate mistake first.
-- [ ] **6.3 Take the photo, and take it again** | needed to submit | SPEC 4 (F1), 7.1, 16 | after: 6.2
+- [x] **6.3 Take the photo, and take it again** | needed to submit | SPEC 4 (F1), 7.1, 16 | after: 6.2
   - Done when: the button opens the back camera or the gallery; the photo is turned upright, made small enough to send, and carries no location, proved by a test on the bytes; the person sees it before it is sent.
   - Done when: each problem has one plain sentence and one large "Take the photo again" button: blurred, dark, wrong side, only partly read, no crop row found, no answer. A new photo clears the old reading and everything typed. "No credits", "daily limit" and "busy" do not blame the photo.
   - Check: `pnpm test:e2e`, one test for each problem.

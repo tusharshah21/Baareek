@@ -1,7 +1,7 @@
 'use client';
 
 import { FIXED_TEXT, HELPLINES } from 'label-core';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 const ICONS = {
   again: 'M4 4v6h6 M20 20v-6h-6 M5.5 15a7 7 0 0 0 12 2.5L20 14 M18.5 9a7 7 0 0 0-12-2.5L4 10',
@@ -43,6 +43,23 @@ export function Call({ who, isMain = false }: { who: keyof typeof HELPLINES; isM
       <Icon name="phone" />
       <span>{SERVICES[who]}</span>
     </a>
+  );
+}
+
+/** One question. A new screen starts at the top, and a screen reader hears its title. */
+export function Screen({ title, children }: { title: string; children: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [title]);
+  return (
+    <main>
+      <h1 ref={heading} tabIndex={-1}>
+        {title}
+      </h1>
+      {children}
+    </main>
   );
 }
 

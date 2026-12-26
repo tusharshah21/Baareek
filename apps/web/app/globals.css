@@ -138,3 +138,16 @@ main {
 .sheet::backdrop {
   background: rgb(27 26 23 / 70%);
 }
+
+h1:focus {
+  outline: none;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 55vh;
+  border: var(--rule);
+  background: var(--white);
+  object-fit: contain;
+}
