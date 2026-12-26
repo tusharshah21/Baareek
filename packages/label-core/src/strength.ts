@@ -10,7 +10,7 @@ const TOLERANCE = 0.15;
 
 const PERCENT =
   /^(\d+(?:\.\d+)*) ?(?:%|प्रतिशत|శాతం) ?(?:w\/w|w\/v|m\/m|भार ?\/ ?भार|భా ?\/ ?భా|డబ్ల్యూ ?\/ ?డబ్ల్యూ)? ?(?:ec|sc|sl|wg|wdg|wp|sg|sp|gr|fs|ew|me|se|od|cs|zc|ds|dp)?$/;
-const TECHNICAL = /\btech|\bt\.?c\b|ट[ेै]क्न[िी]कल|तकनीकी|టెక్న[ిీ]కల/;
+const TECHNICAL = /\btech|\bt\.?c\b|ट[ेै]क्न|तकनीकी|టెక్న/;
 const SALT_OR_ACID = /\bsalts?\b|\ba\.? ?e\b|\bacids?\b|लवण|स[ॉा]ल्ट|अम्ल|एसिड|లవణ|సాల్ట|ఆమ్ల|యాసిడ/;
 const LIQUID = /w\/v|(?:\/|per) ?l|\b(?:ec|sc|sl|ew|me|se|od|cs|zc|fs)$/;
 const POWDER = /\b(?:wg|wdg|wp|sg|sp|gr|ds|dp)$/;
@@ -61,6 +61,12 @@ function basisSize(basis: Basis | null): { kind: string; size: number } | null {
 export const isTechnical = ({ name, strength_text }: Ingredient): boolean => TECHNICAL.test(clean([name, strength_text].join(' ')) ?? 'technical');
 /** The same name without the word "technical", for a strength that a person typed. */
 export const withoutTechnical = (name: string | null): string | null => clean(name ?? '')?.split(TECHNICAL).join(' ') ?? name;
+
+/** The name for the strength question. It never carries an amount, so the technical number cannot be seen there. */
+export function shownName(name: string | null): string | null {
+  const shown = (name ?? '').split(new RegExp(TECHNICAL, 'i')).slice(0, 1).join('').trim();
+  return shown === '' || /%|\d ?g ?\//i.test(shown) ? null : shown;
+}
 
 const numbersIn = (text: string): number[] => ((clean(text) ?? '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 /** True when a typed strength is an amount that the reading marked as technical. A person may have copied it from the composition list. */

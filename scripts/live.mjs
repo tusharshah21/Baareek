@@ -1,6 +1,6 @@
 // What the two scripts that can call Sarvam share: the limit, the question before spending, and the key.
 import { createInterface } from 'node:readline/promises';
-import { Sarvam, mockSarvam } from '../packages/sarvam/src/index.ts';
+import { EXTRACT_REPLY, MOCK_JOB, Sarvam, mockSarvam } from '../packages/sarvam/src/index.ts';
 
 const LIMIT = 20;
 export const rupees = (amount) => `₹${amount.toFixed(2)}`;
@@ -22,7 +22,10 @@ export function asker() {
 export async function connect({ isMock, limit = LIMIT, usual, most, ask }) {
   if (isMock) {
     console.log('MOCK RUN: no network, no cost. The product and its values are made up.');
-    return new Sarvam({ key: 'mock', limit: LIMIT, fetch: mockSarvam().fetch, wait: () => Promise.resolve() });
+    // The tests change the made-up label through this. A live run never reads it.
+    const label = JSON.parse(process.env.MOCK_LABEL ?? '{}');
+    const change = { [`${MOCK_JOB}/results`]: { ...EXTRACT_REPLY, result: { ...EXTRACT_REPLY.result, ...label } } };
+    return new Sarvam({ key: 'mock', limit: LIMIT, fetch: mockSarvam(change).fetch, wait: () => Promise.resolve() });
   }
   console.log(`This calls Sarvam. Usual cost ${rupees(usual)}, at most ${rupees(Math.min(most, limit))}, with GST. It stops before passing ${rupees(limit)}.`);
   if ((await ask('Type yes to spend it:'))?.toLowerCase() !== 'yes') {

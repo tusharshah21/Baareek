@@ -40,6 +40,8 @@ type Facts = {
 };
 
 const COLOURS = ['red', 'yellow', 'blue', 'green'];
+/** What nobody can settle by typing it again. A row with one of these gets the caution. */
+export const BLOCKED = { area: 'a printed area that fits the row', strength: 'a dose that fits the strength', person: 'a second person' } as const;
 
 function freeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) Object.values(value).forEach(freeze);
@@ -121,12 +123,12 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
     }
     // Both the reading and the typing are checked: typing cannot clear a print that is wrong.
     if (whyBlocked(row, headings, null) ?? whyBlocked(row, headings, { basis: blind.dose.basis, water: blind.water })) {
-      missing.push('a printed area that fits the row');
+      missing.push(BLOCKED.area);
       return [];
     }
     const { status, isCorrected } = checkTyped(from, index, blind, strengths);
     if (status === 'failed' || (status === 'not checked' && isCorrected)) {
-      missing.push(status === 'failed' ? 'a dose that fits the strength' : 'a second person');
+      missing.push(status === 'failed' ? BLOCKED.strength : BLOCKED.person);
       return [];
     }
     if (isCorrected) record.correctedDose.push(index);

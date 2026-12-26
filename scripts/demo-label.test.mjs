@@ -84,3 +84,63 @@ test('the live test reports clean crops and real photos apart', () => {
   const { out } = demo([], { script: 'test-live', args: [clean, photo, '--mock'] });
   assert.match(out, /Clean crops from PDF: 1 photo[^]*label-pdf-test-en[^]*2 rows, 1 rejected[^]*Real photos: 1 photo[^]*2 rows, 1 rejected/);
 });
+
+/** The mock label with some fields changed. Only a mock run reads it. */
+const withLabel = (change) => ({ env: { MOCK_LABEL: JSON.stringify(change) } });
+const USE = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: '10-15', formulation_dose_text: '200-300', water_text: '500', area_basis: 'HA', waiting_period_text: '14', reentry_period_text: null };
+const TECHNICAL = withLabel({ active_ingredients: [{ name: 'Testin technical', strength_text: '5.43% w/w' }] });
+const CAUTION = /I am not sure about this label yet\. Treat it as dangerous/;
+
+test('asks for the strength in the approved words', () => {
+  const { out } = demo(['1', ...RIGHT, ...ALL_MATCH]);
+  assert.match(out, /Strength printed beside the product name, for Testin: 5% w\/w\n +Type y if it matches, x if you cannot read it, n if this is not an active ingredient, or type what is printed\./);
+});
+
+test('a technical amount is not shown, y does not work, and copying it does not either', () => {
+  const { out } = demo(['1', ...RIGHT, 'y', '5.43%', '5% SG', ...ALL_MATCH.slice(1)], TECHNICAL);
+  const question = 'Strength printed beside the product name, for Testin. The AI read the amount from the composition list, so y does not work here. Type the strength from the photo, such as "20% EC", or x if you cannot read it, or n if this is not an active ingredient.';
+  assert.equal(out.split(question).length - 1, 3);
+  assert.doesNotMatch(out.replaceAll('5.43%\n', ''), /5\.43/);
+  assert.match(out, /7\. Confirmed for this visit only/);
+});
+
+test('a strength that does not fit is asked again with the dose, once, and then the row is blocked', () => {
+  const again = /The strength and the doses on this row do not fit each other\. One of them may be wrong\. Look at the photo and type both again\./g;
+  const wrong = demo(['1', ...RIGHT, '50%', '50%', '200-300 g', 'per hectare', '200-300 g', 'per hectare', '500 L', '14 days']);
+  assert.equal(wrong.out.match(again).length, 1);
+  assert.match(wrong.out, CAUTION);
+  assert.doesNotMatch(wrong.out, /7\. /);
+  assert.equal(wrong.status, 1);
+
+  const fixed = demo(['1', ...RIGHT, '50%', 'y', '200-300 g', 'per hectare', ...ALL_MATCH.slice(1)]);
+  assert.equal(fixed.out.match(again).length, 1);
+  assert.match(fixed.out, /7\. Confirmed for this visit only/);
+});
+
+test('says that the person corrected the AI, and which ingredient they removed', () => {
+  const label = withLabel({ active_ingredients: [{ name: 'Testin', strength_text: '5%' }, { name: 'Lactose', strength_text: 'q.s.' }], uses: [{ ...USE, formulation_dose_text: '2000-3000' }] });
+  const { out } = demo(['1', ...RIGHT, '200-300 g', 'y', 'n', 'y', 'y', 'y', 'y', 'Brinjal', 'Borer', 'x'], label);
+  assert.match(out, /Record: the person corrected the dose that the AI read\./);
+  assert.match(out, /Record: the person said this is not an active ingredient: Lactose\./);
+});
+
+test('a dose that differs with nothing to check it against needs a second person', () => {
+  const { out, status } = demo(['1', '400 g', 'per hectare', '500 L', '14 days', '400 g', 'y'], withLabel({ uses: [{ ...USE, ai_dose_text: null }] }));
+  assert.match(out, CAUTION);
+  assert.equal(status, 1);
+});
+
+test('a row whose printed area cannot be right is blocked at once, with the caution and no value', () => {
+  for (const water_text of ['2', '10ltr/tree']) {
+    const { out, status } = demo(['1'], withLabel({ uses: [{ ...USE, water_text }] }));
+    assert.match(out, /The printed area may be wrong\./);
+    assert.match(out, CAUTION);
+    assert.doesNotMatch(out, /4\. Look at the photo|200|tree|ltr/);
+    assert.equal(status, 1);
+  }
+});
+
+test('water typed for a tree blocks the row too', () => {
+  const { out } = demo(['1', '200-300 g', 'per hectare', '10 L per tree', '14 days']);
+  assert.match(out, CAUTION);
+});

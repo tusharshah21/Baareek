@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { BlindRow, Speakable, Speech, checkTable, forBlindEntry, offeredLanguages, wordsFrom } from '../packages/label-core/src/index.ts';
+import { BLOCKED, BlindRow, Speakable, Speech, checkTable, checkTyped, forBlindEntry, isTechnical, isTechnicalAmount, namesOtherBasis, offeredLanguages, recheckStrength, shownName, wordsFrom } from '../packages/label-core/src/index.ts';
 import { SarvamError, checkPhoto, photoFrom, readLabel, speak } from '../packages/sarvam/src/index.ts';
 import { asker, connect, rupees, showCalls } from './live.mjs';
 
@@ -13,6 +13,8 @@ const { values: flags, positionals } = parseArgs({
 
 /** Ends the journey early. Nothing is spoken. */
 class Stop extends Error {}
+/** Nobody can confirm this row. The person hears the caution. */
+class Blocked extends Error {}
 
 const QUESTIONS = {
   dose: 'Dose of the product, with its unit, such as "200-300 ml":',
@@ -39,14 +41,15 @@ async function chooseRow(ask, rows) {
   }
 }
 
-async function typeRow(ask, reading) {
-  console.log('\n4. Look at the photo and type what is printed.');
-  const typings = [];
-  let fields = Object.keys(QUESTIONS);
+/** Asks for the fields, then again for any that are not settled. Every typing is kept in `typings`. */
+async function typeRow(ask, typings, reading, fields = Object.keys(QUESTIONS)) {
   for (;;) {
-    const typing = { ...typings.at(-1) };
-    for (const field of fields) typing[field] = await answer(ask, QUESTIONS[field]);
-    typings.push(typing);
+    if (fields.length > 0) {
+      const typing = { ...typings.at(-1) };
+      for (const field of fields) typing[field] = await answer(ask, QUESTIONS[field]);
+      typings.push(typing);
+    }
+    if (namesOtherBasis(typings.at(-1).water)) throw new Blocked('The water is not for an area, so the dose may not be either.');
     const { row, again } = BlindRow.compare(typings, reading);
     if (row) return row;
     console.log(`   Not settled. Look at the photo again for: ${again.join(', ')}.`);
@@ -54,17 +57,55 @@ async function typeRow(ask, reading) {
   }
 }
 
+/** The approved questions. A technical amount is never shown. */
+async function askStrengths(ask, ingredients) {
+  const answers = [];
+  for (const item of ingredients) {
+    const name = shownName(item.name) ?? 'the ingredient';
+    const isFromList = isTechnical(item);
+    const question = isFromList
+      ? `Strength printed beside the product name, for ${name}. The AI read the amount from the composition list, so y does not work here. Type the strength from the photo, such as "20% EC", or x if you cannot read it, or n if this is not an active ingredient.`
+      : `Strength printed beside the product name, for ${name}: ${item.strength_text ?? '(nothing read)'}\n   Type y if it matches, x if you cannot read it, n if this is not an active ingredient, or type what is printed.`;
+    for (;;) {
+      const text = await answer(ask, question);
+      const choice = { y: 'matches', x: 'cannot read', n: 'not active' }[text.toLowerCase()];
+      if (choice === 'matches' && isFromList) continue;
+      if (!choice && (text === '' || isTechnical({ name: null, strength_text: text }) || isTechnicalAmount(text, ingredients))) continue;
+      answers.push(choice ? { choice } : { choice: 'fixed', text });
+      break;
+    }
+  }
+  return answers;
+}
+
+/** The strengths, and the typed dose checked with them. One more try for both when they do not fit. */
+async function settleStrength(ask, from, index, typings, firstBlind) {
+  const reading = (strengths) => ({ row: from.reading.uses[index], headings: from.headings, rejected: recheckStrength(from, strengths).checks[index].rejected });
+  console.log('\n6. Check each of these against the photo.');
+  let strengths = await askStrengths(ask, from.reading.active_ingredients);
+  let again = [];
+  if (checkTyped(from, index, firstBlind, strengths).status === 'failed') {
+    console.log('   The strength and the doses on this row do not fit each other. One of them may be wrong. Look at the photo and type both again.');
+    strengths = await askStrengths(ask, from.reading.active_ingredients);
+    again = ['dose', 'basis'];
+  }
+  const blind = await typeRow(ask, typings, reading(strengths), again);
+  const { status, isCorrected } = checkTyped(from, index, blind, strengths);
+  if (status === 'failed') throw new Blocked('The strength and the doses on this row still do not fit each other.');
+  if (status === 'not checked' && isCorrected) throw new Blocked('The typed dose differs from the reading, and no check could settle it. It needs a second person.');
+  return { strengths, blind };
+}
+
 /** One answer for each critical field (SPEC R3). */
-async function confirm(ask, { reading, checks }, index, blind) {
-  console.log('\n6. Check each of these against the photo. Type y if it matches, x if you cannot read it, or type what is printed.');
-  const isRejected = checks[index].rejected;
+async function confirm(ask, from, index, { strengths, blind }) {
+  console.log('   For the rest: type y if it matches, x if you cannot read it, or type what is printed.');
+  const { reading } = from;
+  const isRejected = recheckStrength(from, strengths).checks[index].rejected;
   const settle = async (name, read, hide = false) => {
     const text = await answer(ask, hide ? `${name}: this row failed a check, so type it from the photo, or x:` : `${name}: ${read ?? '(nothing read)'}`);
     if (text.toLowerCase() === 'y') return { choice: 'matches' };
     return text.toLowerCase() === 'x' ? { choice: 'cannot read' } : { choice: 'fixed', text };
   };
-  const strengths = [];
-  for (const { name, strength_text } of reading.active_ingredients) strengths.push(await settle(`Strength of ${name ?? 'the ingredient'}`, strength_text));
   const row = reading.uses[index];
   return {
     strengths,
@@ -84,6 +125,22 @@ async function confirm(ask, { reading, checks }, index, blind) {
   };
 }
 
+/** Only English is spoken: it is the one reviewed language so far (SPEC R12). */
+function reviewedEnglish() {
+  const language = offeredLanguages().find((offered) => offered.language === 'en');
+  if (!language) throw new Stop('No review of the English text is recorded yet (SPEC R12).');
+  return language;
+}
+
+async function say(sarvam, name, parts) {
+  for (const { text } of parts) console.log(`   ${text}`);
+  const sound = await speak(sarvam, parts);
+  if (flags.mock) return console.log('   Mock run: no sound was saved.');
+  const path = `private/out-speech-${name}.wav`;
+  writeFileSync(path, sound);
+  console.log(`   Saved. Listen to ${path}`);
+}
+
 async function journey(sarvam, photo, name, ask) {
   console.log('\n1. Is the photo clear?');
   const { isReadable, problem, side } = await checkPhoto(sarvam, photo);
@@ -97,31 +154,33 @@ async function journey(sarvam, photo, name, ask) {
   if (reading.uses.length === 0) throw new Stop('No crop row was found in this photo.');
 
   const index = await chooseRow(ask, reading.uses);
-  const blind = await typeRow(ask, { row: reading.uses[index], headings, rejected: checks[index].rejected });
+  if (checks[index].blocked) throw new Blocked(checks[index].blocked);
+  console.log('\n4. Look at the photo and type what is printed.');
+  const typings = [];
+  const firstBlind = await typeRow(ask, typings, { row: reading.uses[index], headings, rejected: checks[index].rejected });
   console.log('\n5. The typed values stand. The checks on this row:');
   for (const [check, { status, reason }] of Object.entries(checks[index].checks)) console.log(`   ${check.padEnd(16)} ${status.padEnd(12)} ${reason}`);
 
   const from = { reading, headings, checks };
-  const { speakable, missing } = Speakable.forVisit(from, await confirm(ask, from, index, blind));
+  const settled = await settleStrength(ask, from, index, typings, firstBlind);
+  const { speakable, missing } = Speakable.forVisit(from, await confirm(ask, from, index, settled));
+  if (Object.values(BLOCKED).some((reason) => missing.includes(reason))) throw new Blocked(`It needs ${missing.join(', ')}.`);
   if (!speakable) throw new Stop(`Not confirmed. Still missing: ${missing.join(', ')}.`);
 
   console.log('\n7. Confirmed for this visit only.');
   // A leaflet has no diamond. "That is not on this label" would be wrong, because the front of the pack has one.
   const hasDanger = speakable.colour !== null || speakable.signalWord !== null;
   if (!hasDanger) console.log('   Danger level: not in this photo. Look at the front of the pack.');
-  const language = offeredLanguages().find((offered) => offered.language === 'en');
-  if (!language) throw new Stop('No review of the English text is recorded yet (SPEC R12).');
+  const { correctedDose, notActive } = speakable.record;
+  if (correctedDose.length > 0) console.log('   Record: the person corrected the dose that the AI read.');
+  for (const ingredient of notActive) console.log(`   Record: the person said this is not an active ingredient: ${ingredient ?? '(no name read)'}.`);
+  const language = reviewedEnglish();
   const parts = [
     ...['product', ...(hasDanger ? ['danger'] : []), 'gear', 'waiting'].map((topic) => Speech.answer({ label: speakable, row: 0, topic, language })),
     Speech.fixed('aiVoice', language),
   ];
-  for (const { text } of parts) console.log(`   ${text}`);
   console.log(`   On screen only: ${Speech.answer({ label: speakable, row: 0, topic: 'dose', language }).text}`);
-  const sound = await speak(sarvam, parts);
-  if (flags.mock) return console.log('   Mock run: no sound was saved.');
-  const path = `private/out-speech-${name}.wav`;
-  writeFileSync(path, sound);
-  console.log(`   Saved. Listen to ${path}`);
+  await say(sarvam, name, parts);
 }
 
 if (positionals.length !== 1 || !['en', 'hi', 'te'].includes(flags.lang)) {
@@ -138,7 +197,16 @@ let sarvam = null;
 try {
   const photo = photoFrom(new Uint8Array(readFileSync(positionals[0])));
   sarvam = await connect({ isMock: flags.mock, limit: Number(flags.limit), usual: 2, most: 8.63, ask });
-  if (sarvam) await journey(sarvam, photo, basename(positionals[0]).replace(/\.\w+$/, ''), ask);
+  const name = basename(positionals[0]).replace(/\.\w+$/, '');
+  try {
+    if (sarvam) await journey(sarvam, photo, name, ask);
+  } catch (error) {
+    if (!(error instanceof Blocked)) throw error;
+    console.log(`\nBLOCKED. ${error.message} Nobody can confirm this row by typing it.`);
+    const language = reviewedEnglish();
+    await say(sarvam, name, [Speech.fixed('caution', language), Speech.fixed('aiVoice', language)]);
+    process.exitCode = 1;
+  }
 } catch (error) {
   if (!(error instanceof Stop || error instanceof SarvamError || error.code === 'ENOENT')) throw error;
   console.log(`\nSTOPPED, and nothing was spoken. ${error.message}`);

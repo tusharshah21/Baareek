@@ -304,6 +304,8 @@ describe('the strength is the one printed beside the product name', () => {
     ['टेस्टिन टैक्नीकल', '5.43% भार/भार'],
     ['టెస్టిన్ టెక్నికల్', '5.43% w/w'],
     ['Testin', '5.43% technical'],
+    ['टेस्टिन टैक्नि.', '4.1% भार/भार'],
+    ['Testin Tech.', '51.00% w/w'],
     [null, '5.43% तकनीकी'],
   ])('does not accept y for a technical amount: %s, %s', (name, strength) => {
     const from = pack(name, strength);
