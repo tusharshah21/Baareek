@@ -50,7 +50,8 @@ const asRow = ({ dose, basis, water, waiting }: Typing): Row => ({
 
 /** A row whose dose values a person typed from the photo. Only `compare` can make one. */
 export class BlindRow {
-  readonly #checked = true;
+  /** The reading this was compared with, so it cannot be used for another row. */
+  readonly #source: string;
   readonly crop: string | null;
   readonly pest: string | null;
   readonly dose: Dose & { unit: DoseUnit; basis: Basis };
@@ -59,6 +60,7 @@ export class BlindRow {
   readonly waiting: Time | null;
 
   private constructor(row: Row, dose: BlindRow['dose'], typed: Typing) {
+    this.#source = JSON.stringify(row);
     this.crop = row.crop;
     this.pest = row.pest;
     this.dose = dose;
@@ -84,8 +86,8 @@ export class BlindRow {
     return { row: new BlindRow(reading.row, { ...value, unit: value.unit, basis: value.basis }, last), again: [] };
   }
 
-  /** A copy or a cast is not a checked row. */
-  static isChecked(row: object): boolean {
-    return #checked in row;
+  /** False for a copy, a cast, or a row whose reading has changed since. */
+  static isFor(typed: object, row: Row): boolean {
+    return #source in typed && typed.#source === JSON.stringify(row);
   }
 }

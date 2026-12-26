@@ -1,0 +1,297 @@
+import { describe, expect, it } from 'vitest';
+import { BlindRow, type Typing } from '../src/blind.ts';
+import { Label, Speakable, type CheckedReading, type Confirmation, type RowConfirmation } from '../src/gate.ts';
+import { parseReading, type Reading } from '../src/label.ts';
+import { checkTable } from '../src/rows.ts';
+import { Speech } from '../src/speech.ts';
+
+// "Testkill 5%" is made up.
+const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };
+const WORDS = { crop: () => null, pest: () => null };
+const use = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: '10', formulation_dose_text: '200', water_text: '500', area_basis: 'per ha', waiting_period_text: '14', reentry_period_text: '24' };
+const PACK = {
+  brand_name: 'Testkill',
+  active_ingredients: [{ name: 'Testin', strength_text: '5% w/w' }],
+  formulation: 'EC',
+  signal_word: 'DANGER',
+  triangle_colour: 'blue',
+  protective_gear: ['Gloves'],
+  first_aid: 'Printed first aid',
+  antidote: 'Printed antidote',
+  poisoning_symptoms: 'Printed symptoms',
+  storage_disposal: 'Keep locked',
+  batch_number: 'BATCH-77',
+  manufacture_date: '01/2026',
+  expiry_date: '12/2027',
+  uses: [use, { ...use, crop: 'Okra', pest: 'Jassid', waiting_period_text: '5' }],
+};
+
+function read(change: object = {}): CheckedReading {
+  const reading = parseReading({ ...PACK, ...change }) as Reading;
+  const { rows } = checkTable({ rows: reading.uses, headings: HEADINGS, ingredients: reading.active_ingredients }, [], WORDS);
+  return { reading, headings: HEADINGS, checks: rows };
+}
+
+const TYPED: Typing = { dose: '200 ml', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+function typed(from: CheckedReading, index: number, change: Partial<Typing> = {}): BlindRow {
+  const typing = { ...TYPED, waiting: index === 1 ? '5 days' : '14 days', ...change };
+  const row = from.reading.uses[index];
+  const result = row && BlindRow.compare([typing, typing], { row, headings: HEADINGS, rejected: from.checks[index]?.rejected ?? true });
+  if (!result?.row) throw new Error('blind entry did not finish');
+  return result.row;
+}
+
+const matches = { choice: 'matches' } as const;
+const cannotRead = { choice: 'cannot read' } as const;
+const fixed = (text: string) => ({ choice: 'fixed', text }) as const;
+const confirmRow = (from: CheckedReading, index: number, change: Partial<RowConfirmation> = {}): RowConfirmation => ({
+  index,
+  crop: matches,
+  pest: matches,
+  reentry: matches,
+  blind: typed(from, index),
+  ...change,
+});
+const confirm = (from: CheckedReading, indexes: number[], change: Partial<Confirmation> = {}): Confirmation => ({
+  strengths: [matches],
+  formulation: matches,
+  signalWord: matches,
+  colour: matches,
+  isGearListComplete: true,
+  rows: indexes.map((index) => confirmRow(from, index)),
+  ...change,
+});
+
+const REVIEWER = { id: 'reviewer-1' };
+const TODAY = '2026-12-26';
+const inReview = (from = read()): Label => Label.draft(from, ['photo-1']).submit();
+const publish = (from = read(), change: Partial<Confirmation> = {}, reviewer: { id: string } | null = REVIEWER) =>
+  inReview(from).publish(confirm(from, [0, 1], change), reviewer, TODAY);
+
+const CAUTION = 'I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.';
+
+describe('before anyone confirms', () => {
+  it('speaks the fixed caution and no label fact', () => {
+    expect(Speech.aboutLabel(null).text).toBe(CAUTION);
+    for (const label of [Label.draft(read(), []), inReview()]) {
+      expect(label.speakable).toBeNull();
+      expect(Speech.aboutLabel(label.speakable).text).toBe(CAUTION);
+    }
+  });
+
+  it('speaks the caution for a forged, copied or cast label', () => {
+    const real = publish().label.speakable;
+    expect(Speech.aboutLabel(real).text).toContain('Testkill');
+    const forged = [{ brand: 'Testkill' }, Object.assign({}, real), Object.create(Speakable.prototype), PACK, 'Testkill'];
+    for (const fake of forged) expect(Speech.aboutLabel(fake as Speakable).text).toBe(CAUTION);
+  });
+});
+
+it('knows real speech from a copy or a plain object', () => {
+  const speech = Speech.aboutLabel(null);
+  expect(Speech.isReal(speech)).toBe(true);
+  for (const fake of [{ text: '200 ml' }, Object.assign({}, speech), Object.create(Speech.prototype), '200 ml', null]) expect(Speech.isReal(fake)).toBe(false);
+  expect(() => Object.assign(speech, { text: '200 ml' })).toThrow(TypeError);
+});
+
+describe('this visit only', () => {
+  it('unlocks the one row that was typed and confirmed', () => {
+    const from = read();
+    const { speakable, missing } = Speakable.forVisit(from, confirm(from, [1]));
+    expect(missing).toEqual([]);
+    expect(speakable).toMatchObject({ level: 'this visit only', checkedOn: null, brand: 'Testkill' });
+    expect(speakable?.rows).toEqual([
+      { crop: 'Okra', pest: 'Jassid', dose: { min: 200, max: 200, unit: 'ml', basis: { per: 'hectare' } }, water: { min: 500, max: 500, basis: { per: 'hectare' } }, waiting: { min: 5, max: 5, unit: 'day' }, reentry: { min: 24, max: 24, unit: 'hour' } },
+    ]);
+    expect(Speech.aboutLabel(speakable).text).toContain('Testkill');
+  });
+
+  it('needs exactly one row', () => {
+    const from = read();
+    expect(Speakable.forVisit(from, confirm(from, []))).toEqual({ speakable: null, missing: ['one crop row'] });
+    expect(Speakable.forVisit(from, confirm(from, [0, 1])).missing).toEqual(['one crop row']);
+  });
+});
+
+describe('publishing', () => {
+  it('needs every row, a signed-in reviewer and a complete gear list', () => {
+    const { label, missing } = publish();
+    expect(missing).toEqual([]);
+    expect(label).toMatchObject({ state: 'verified', version: 1, checkedBy: 'reviewer-1', checkedOn: TODAY, photos: ['photo-1'] });
+    expect(label.speakable).toMatchObject({ level: 'published', checkedOn: TODAY });
+    expect(label.speakable?.rows).toHaveLength(2);
+  });
+
+  it.each([null, { id: '' }, { id: '  ' }])('is refused without a signed-in reviewer: %j', (reviewer) => {
+    const { label, missing } = publish(read(), {}, reviewer);
+    expect(missing).toEqual(['a signed-in reviewer']);
+    expect(label.state).toBe('needs_review');
+    expect(label.speakable).toBeNull();
+  });
+
+  it('is refused unless every row was typed blind, once each', () => {
+    const from = read();
+    const rows = (indexes: number[]) => inReview(from).publish(confirm(from, indexes), REVIEWER, TODAY).missing;
+    expect(rows([0])).toEqual(['every crop row']);
+    expect(rows([])).toEqual(['every crop row']);
+    expect(rows([0, 0])).toEqual(['every crop row']);
+  });
+
+  it('is refused when the blind entry belongs to another row, or is not a real one', () => {
+    const from = read();
+    const swapped = [confirmRow(from, 0, { blind: typed(from, 1) }), confirmRow(from, 1)];
+    expect(publish(from, { rows: swapped }).missing).toEqual(['blind entry']);
+    const copied = [confirmRow(from, 0, { blind: Object.assign({}, typed(from, 0)) }), confirmRow(from, 1)];
+    expect(publish(from, { rows: copied }).missing).toEqual(['blind entry']);
+  });
+
+  it('is refused from any state but needs_review', () => {
+    const from = read();
+    const all = confirm(from, [0, 1]);
+    expect(Label.draft(from, []).publish(all, REVIEWER, TODAY).missing).toEqual(['a label in review']);
+    expect(publish(from).label.publish(all, REVIEWER, TODAY).missing).toEqual(['a label in review']);
+    expect(publish(from).label.retire().publish(all, REVIEWER, TODAY).label.state).toBe('retired');
+  });
+
+  it('works for a label with one row, one with several ingredients, and one with no brand name', () => {
+    const one = read({ uses: [use], brand_name: null });
+    const { label } = inReview(one).publish(confirm(one, [0]), REVIEWER, TODAY);
+    expect(label.state).toBe('verified');
+    expect(Speech.aboutLabel(label.speakable).text).toBe('This is a pesticide.');
+    const two = read({ active_ingredients: [{ name: 'Testin', strength_text: '5%' }, { name: 'Provin', strength_text: '2%' }] });
+    expect(publish(two, { strengths: [matches, fixed('3%')] }).label.speakable?.ingredients).toEqual([{ name: 'Testin', strength: '5%' }, { name: 'Provin', strength: '3%' }]);
+    expect(publish(two, { strengths: [matches] }).missing).toEqual(['ingredient strength']);
+  });
+
+  it('works for a new label that prints no crop table', () => {
+    const from = read({ uses: [] });
+    expect(inReview(from).publish(confirm(from, []), REVIEWER, TODAY).label.state).toBe('verified');
+  });
+});
+
+describe('every critical field needs its own answer', () => {
+  it.each([
+    ['the protective gear list', { isGearListComplete: false }],
+    ['ingredient strength', { strengths: [] }],
+    ['ingredient strength', { strengths: [matches, matches] }],
+    ['ingredient strength', { strengths: [fixed('')] }],
+    ['formulation', { formulation: fixed(' ') }],
+    ['signal word', { signalWord: fixed('') }],
+    ['diamond colour', { colour: fixed('purple') }],
+    ['diamond colour', { colour: fixed('') }],
+  ])('refuses without %s', (name, change) => {
+    const { label, missing } = publish(read(), change);
+    expect(missing).toEqual([name]);
+    expect(label.speakable).toBeNull();
+    const from = read();
+    expect(Speakable.forVisit(from, confirm(from, [0], change)).missing).toEqual([name]);
+  });
+
+  it('refuses a label with no ingredient at all', () => {
+    expect(publish(read({ active_ingredients: [] }), { strengths: [] }).missing).toEqual(['ingredient strength']);
+  });
+
+  it('names everything that is missing', () => {
+    expect(publish(read(), { isGearListComplete: false, formulation: fixed('') }, null).missing).toEqual(['a signed-in reviewer', 'formulation', 'the protective gear list']);
+  });
+
+  it.each([
+    ['crop', { crop: cannotRead }],
+    ['crop', { crop: fixed('') }],
+    ['pest', { pest: cannotRead }],
+    ['re-entry period', { reentry: fixed('24 weeks') }],
+    ['re-entry period', { reentry: fixed('24-') }],
+  ])('refuses a row without its %s', (name, change) => {
+    const from = read();
+    expect(Speakable.forVisit(from, confirm(from, [], { rows: [confirmRow(from, 0, change)] }))).toEqual({ speakable: null, missing: [name] });
+  });
+
+  it('a field that cannot be read, or is not printed, is never a value', () => {
+    const from = read({ signal_word: null });
+    const change = { formulation: cannotRead, colour: cannotRead, strengths: [cannotRead], rows: [confirmRow(from, 0, { reentry: cannotRead })] };
+    const { speakable } = Speakable.forVisit(from, confirm(from, [], change));
+    expect(speakable).toMatchObject({ formulation: null, colour: null, signalWord: null, ingredients: [{ name: 'Testin', strength: null }] });
+    expect(speakable?.rows[0]?.reentry).toBeNull();
+  });
+
+  it.each(['red', 'yellow', 'blue', 'green'])('accepts the diamond colour %s', (colour) => {
+    expect(publish(read(), { colour: fixed(colour) }).label.speakable?.colour).toBe(colour);
+  });
+
+  it('uses the corrected text, not the reading', () => {
+    const from = read();
+    const change = { formulation: fixed('SC'), colour: fixed('red'), signalWord: fixed('POISON'), strengths: [fixed('50% w/w')], rows: [confirmRow(from, 0, { crop: fixed('Chilli'), pest: fixed('Thrips'), reentry: fixed('2 days') })] };
+    const { speakable } = Speakable.forVisit(from, confirm(from, [], change));
+    expect(speakable).toMatchObject({ formulation: 'SC', colour: 'red', signalWord: 'POISON', ingredients: [{ strength: '50% w/w' }], rows: [{ crop: 'Chilli', pest: 'Thrips', reentry: { min: 2, unit: 'day' } }] });
+  });
+
+  it('a re-entry period in words is not a number', () => {
+    const from = read();
+    const rows = [confirmRow(from, 0, { reentry: fixed('When dry') })];
+    expect(Speakable.forVisit(from, confirm(from, [], { rows })).speakable?.rows[0]?.reentry).toBeNull();
+  });
+});
+
+describe('a rejected row', () => {
+  const from = read({ uses: [{ ...use, formulation_dose_text: '2000' }] });
+
+  it('cannot be confirmed as matching', () => {
+    expect(from.checks[0]?.rejected).toBe(true);
+    expect(Speakable.forVisit(from, confirm(from, [0])).missing).toEqual(['crop', 'pest', 're-entry period']);
+  });
+
+  it('can be typed from the photo', () => {
+    const rows = [confirmRow(from, 0, { crop: fixed('Brinjal'), pest: fixed('Borer'), reentry: fixed('24 hours') })];
+    expect(Speakable.forVisit(from, confirm(from, [], { rows })).speakable?.rows[0]?.dose.min).toBe(200);
+  });
+
+  it('counts as rejected when its checks are missing', () => {
+    const unchecked = { ...read(), checks: [] };
+    expect(Speakable.forVisit(unchecked, confirm(unchecked, [0])).missing).toEqual(['crop', 'pest', 're-entry period']);
+  });
+});
+
+describe('after publishing', () => {
+  it('an edit makes a new version, returns it to review and stops speech', () => {
+    const published = publish().label;
+    const edited = published.edit(read({ formulation: 'SC' }));
+    expect(edited).toMatchObject({ state: 'needs_review', version: 2, checkedBy: null, checkedOn: null });
+    expect(edited.speakable).toBeNull();
+    expect(Speech.aboutLabel(edited.speakable).text).toBe(CAUTION);
+    expect(published.state).toBe('verified');
+  });
+
+  it('a retired label is not spoken and cannot come back without a new version', () => {
+    const retired = publish().label.retire();
+    expect(retired).toMatchObject({ state: 'retired', speakable: null, checkedBy: 'reviewer-1' });
+    expect(retired.submit().state).toBe('retired');
+  });
+
+  it('only a verified label can be retired, and only a draft submitted', () => {
+    expect(inReview().retire().state).toBe('needs_review');
+    expect(publish().label.submit().state).toBe('verified');
+  });
+
+  it('nothing can change a label or its facts in place', () => {
+    const { label } = publish();
+    expect(() => Object.assign(label, { state: 'draft' })).toThrow(TypeError);
+    expect(() => Object.assign(label.speakable ?? {}, { brand: 'Other' })).toThrow(TypeError);
+    expect(() => Object.assign(label.speakable?.rows[0]?.dose ?? {}, { min: 9 })).toThrow(TypeError);
+  });
+});
+
+describe('what a label never carries', () => {
+  it('batch and dates are not stored with a label or spoken', () => {
+    const { label } = publish();
+    const from = read();
+    const visit = Speakable.forVisit(from, confirm(from, [0])).speakable;
+    for (const kept of [JSON.stringify(label), JSON.stringify(label.speakable), JSON.stringify(visit), JSON.stringify(Label.draft(from, []))]) {
+      expect(kept).not.toMatch(/BATCH-77|01\/2026|12\/2027/);
+    }
+    expect(JSON.stringify(label)).toContain('Testkill');
+  });
+
+  it('first aid, antidote and symptoms are for the photo only, never for speech', () => {
+    expect(JSON.stringify(publish().label.speakable)).not.toMatch(/Printed (?:first aid|antidote|symptoms)/);
+  });
+});

@@ -21,7 +21,7 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 - [x] **4.5 Tank calculator** | needed to submit | SPEC 4 (F7), 11 | after: 4.3
   - Done when: all three worked checks in the spec give the printed answers; any missing value gives no number; the printed maximum is never exceeded.
   - Check: `pnpm test`, mutation score of 90 or more.
-- [ ] **4.6 Label states and speech gate** | needed to submit | SPEC 5 (R1, R2, R3, R5), 10.3 | after: 4.4
+- [x] **4.6 Label states and speech gate** | needed to submit | SPEC 5 (R1, R2, R3, R5), 10.3 | after: 4.4
   - Done when: no label fact can be passed to speech before a visit or published confirmation; the fixed caution is given instead; batch and expiry are never reused; a critical edit returns the label to review.
   - Check: `pnpm test:safety` proves each blocked path.
 - [ ] **4.7 Fixed text, word lists and number check** | needed to submit | SPEC 5 (R4, R6 to R10, R12, R13), 12 | after: 4.6

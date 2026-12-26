@@ -131,8 +131,9 @@ describe('typing again', () => {
 
 it('nothing but a comparison can make a checked row', () => {
   const { row } = BlindRow.compare([typing()], reading());
-  expect(row && BlindRow.isChecked(row)).toBe(true);
-  expect(BlindRow.isChecked(Object.assign({}, row))).toBe(false);
-  expect(BlindRow.isChecked(Object.create(BlindRow.prototype) as object)).toBe(false);
+  expect(row && BlindRow.isFor(row, ROW)).toBe(true);
+  expect(row && BlindRow.isFor(row, { ...ROW, crop: 'Okra' })).toBe(false);
+  expect(BlindRow.isFor(Object.assign({}, row), ROW)).toBe(false);
+  expect(BlindRow.isFor(Object.create(BlindRow.prototype) as object, ROW)).toBe(false);
   expect(Object.isFrozen(row)).toBe(true);
 });
