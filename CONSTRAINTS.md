@@ -76,13 +76,5 @@ Each one needs a reason, an owner and an expiry date within 90 days, and a yes f
 
 | Rule | Path | Exact line removed | Reason | Owner | Expires |
 |---|---|---|---|---|---|
-| E1 | packages/label-core/test/calculator.test.ts | `    expect(tank('500', '500', 15, null)).toEqual({ amount: 15, unit: 'ml', isLowerOfRange: false, byArea: null, byWater: 15 });` | The owner decided: no amount when tanks per acre is unknown | project owner | 2026-12-29 |
-| E2 | packages/label-core/test/calculator.test.ts | `    expect(tank('101-102', '100', 15, null)).toMatchObject({ byWater: 15.15, amount: 15 });` | The same decision, for a dose range | project owner | 2026-12-29 |
-| E3 | packages/label-core/test/speech.safety.test.ts | `    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount']);` | Four approved texts were added to the list | project owner | 2026-12-29 |
-| E4 | packages/label-core/test/speech.safety.test.ts | `    expect(tank(confirmed(), 15, 99)).toBe(FIXED_TEXT.noAmount.en);` | Wrong water now has its own approved text | project owner | 2026-12-29 |
-| E5 | packages/label-core/test/speech.safety.test.ts | `    expect(FIXED_TEXT.expiry.en).toBe('Check the expiry date on your bottle.');` | The owner approved the word pack instead of bottle | project owner | 2026-12-29 |
-| E6 | packages/label-core/test/speech.safety.test.ts | `    expect(offeredLanguages()).toEqual([]);` | English becomes available once its review is recorded | project owner | 2026-12-29 |
-| E7 | packages/label-core/test/speech.safety.test.ts | `    for (const topic of ['water', 'waiting', 'reentry', 'danger', 'storage'] as const) expect(say(topic, bare)).toBe(FIXED_TEXT.notOnLabel.en);` | The owner approved a separate sentence for each missing topic, because 'not on this label' could be heard as safe | project owner | 2027-01-26 |
-| E8 | packages/label-core/test/speech.safety.test.ts | `    expect(say('gear', bare)).toBe(FIXED_TEXT.gearMinimum.en);` | The owner approved a separate sentence for each missing topic, because 'not on this label' could be heard as safe | project owner | 2027-01-26 |
-| E9 | packages/label-core/test/speech.safety.test.ts | `    expect(Speech.answer({ label: confirmed(), row: 7, topic: 'dose', language: EN }).text).toBe(FIXED_TEXT.notOnLabel.en);` | The owner approved a separate sentence for each missing topic, because 'not on this label' could be heard as safe | project owner | 2027-01-26 |
-| E10 | packages/label-core/test/speech.safety.test.ts | `    expect(say('storage', confirmed({}, { storage_disposal: null }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.notOnLabel.en);` | The owner approved a separate sentence for each missing topic, because 'not on this label' could be heard as safe | project owner | 2027-01-26 |
+
+None now. E1 to E10 were used in the Phase 5 merge.
