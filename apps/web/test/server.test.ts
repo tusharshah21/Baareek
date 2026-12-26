@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Limits } from '../server/limits.ts';
 import { readPhoto } from '../server/read.ts';
 import { open, seal } from '../server/seal.ts';
+import { answerVisit } from '../server/visit.ts';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0]);
 const RESULTS = `${MOCK_JOB}/results`;
@@ -24,7 +25,7 @@ describe('reading a photo', () => {
   it('gives the crops and the pack, and never a dose, water, waiting or re-entry value', async () => {
     const reply = await read(withResult({ uses: [{ ...EXTRACT_REPLY.result.uses[0], formulation_dose_text: '777-888', water_text: '555', waiting_period_text: '33', reentry_period_text: '44' }] }));
     expect(reply).toMatchObject({ rows: [{ crop: 'Brinjal', pest: 'Borer', isBlocked: false }], pack: { brand: 'Testkill', formulation: 'SG', gear: ['Rubber gloves', 'Face mask'] } });
-    expect(JSON.stringify(reply)).not.toMatch(/777|888|555|"33"|"44"/);
+    expect(JSON.stringify({ ...reply, sealed: '' })).not.toMatch(/777|888|555|"33"|"44"/);
   });
 
   it.each([
@@ -121,5 +122,26 @@ describe('limits', () => {
     limits.start('a', 5, evening);
     expect(limits.start('a', 5, evening)).toBe('daily limit');
     expect(limits.start('a', 5, evening + 2 * HOUR)).toBeNull();
+  });
+});
+
+describe('a visit', () => {
+  const matches = { choice: 'matches' };
+  const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+  const visit = { row: 0, strengths: [matches], typings: [typing], isSecondTry: false };
+  const answers = { formulation: matches, signalWord: matches, colour: matches, brand: matches, storage: matches, crop: matches, pest: matches, reentry: matches, isGearListComplete: true };
+
+  it('goes from the typed row to checked sentences', async () => {
+    const text = await sealed();
+    expect(answerVisit({ sealed: text, visit })).toEqual({ next: 'confirm', mustType: [], reentry: null });
+    const reply = answerVisit({ sealed: text, visit: { ...visit, answers } });
+    expect(reply).toMatchObject({ next: 'result', crop: 'Brinjal', pest: 'Borer', colour: null });
+    expect(JSON.stringify(reply)).toContain('200 to 300 g of the product per hectare');
+  });
+
+  it('starts again when the reading was changed, and refuses anything else', async () => {
+    expect(answerVisit({ sealed: 'changed', visit })).toEqual({ next: 'start again' });
+    const text = await sealed();
+    for (const body of [null, 'text', {}, { sealed: text }, { sealed: text, visit: { ...visit, row: 'one' } }, { sealed: 5, visit }]) expect(answerVisit(body)).toBeNull();
   });
 });

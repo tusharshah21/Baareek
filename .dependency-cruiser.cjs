@@ -19,7 +19,7 @@ module.exports = {
       comment: 'Only the server part of the app may use the Sarvam package, because it holds the key.',
       severity: 'error',
       from: { path: '^apps/web/', pathNot: '^apps/web/(app/api|server|test)/' },
-      to: { path: ['^packages/sarvam/', '^apps/web/server/'] },
+      to: { path: ['^packages/sarvam/', '^apps/web/server/'], dependencyTypesNot: ['type-only'] },
     },
     { name: 'no-unresolvable', severity: 'error', from: {}, to: { couldNotResolve: true } },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },

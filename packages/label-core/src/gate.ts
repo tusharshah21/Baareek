@@ -16,7 +16,8 @@ export type Confirmation = {
   formulation: Answer;
   signalWord: Answer;
   colour: Answer;
-  isGearListComplete: boolean;
+  /** "left out": a person says the list is not full, so for this visit only the fixed minimum is spoken (SPEC R9). Publishing always needs the full list. */
+  isGearListComplete: boolean | 'left out';
   /** Not asked means not confirmed, so it is never spoken. */
   brand?: Answer;
   storage?: Answer;
@@ -190,7 +191,7 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
       formulation,
       signalWord,
       colour,
-      gear: reading.protective_gear.flatMap((item) => statement(item) ?? []),
+      gear: confirmation.isGearListComplete !== true ? [] : reading.protective_gear.flatMap((item) => statement(item) ?? []),
       storage,
       rows,
       crops,
@@ -260,6 +261,7 @@ export class Speakable implements Readonly<Facts> {
     const { facts, missing } = collect(from, confirmation);
     const named = [...confirmation.rows, ...(confirmation.notConfirmed ?? [])].flatMap(({ index }) => index ?? []);
     const isEveryRow = named.length === from.reading.uses.length && from.reading.uses.every((_, index) => named.includes(index));
+    if (confirmation.isGearListComplete === 'left out') missing.push('the protective gear list');
     if (!confirmation.isCropListComplete) missing.unshift('the crop list');
     if (confirmation.rows.length === 0 && from.reading.uses.length > 0 && isEveryRow) missing.unshift('a confirmed crop row');
     if (!isEveryRow) missing.unshift('every crop row');

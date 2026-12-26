@@ -1,0 +1,36 @@
+import type { BlindField, StrengthAnswer, Typing, Visit } from 'label-core';
+import type { Read } from '../server/read.ts';
+import type { VisitReply } from '../server/visit.ts';
+import type { Picture } from './photo.ts';
+import type { Problem } from './problem.tsx';
+
+export type Side = 'table' | 'front';
+export type Answers = NonNullable<Visit['answers']>;
+type Confirm = Extract<VisitReply, { next: 'confirm' }>;
+export type Result = Extract<VisitReply, { next: 'result' }>;
+
+/** Everything about this visit. Each screen keeps its own copy, so going back also takes back what was typed after it. */
+export type Data = {
+  pictures: Partial<Record<Side, string>>;
+  label: Read | null;
+  row: number;
+  strengths: StrengthAnswer[];
+  typings: Typing[];
+  isSecondTry: boolean;
+  typed: Partial<Typing>;
+  confirm: Confirm | null;
+  answers: Partial<Answers>;
+};
+export const NOTHING: Data = { pictures: {}, label: null, row: 0, strengths: [], typings: [], isSecondTry: false, typed: {}, confirm: null, answers: {} };
+
+export type Step =
+  | { name: 'start' | 'front' | 'crop' | 'no crop' | 'caution' | 'too old' }
+  | { name: 'look'; side: Side; picture: Picture }
+  | { name: 'problem'; side: Side; problem: Problem; picture: Picture | null }
+  | { name: 'strength'; at: number; note: 'wrong place' | 'does not fit' | null }
+  | { name: 'type'; fields: BlindField[]; isAgain: boolean }
+  | { name: 'confirm'; at: number }
+  | { name: 'result'; result: Result };
+
+/** What to do with one answer: the next screen, and what it changes. */
+export type Go = (step: Step, change?: Partial<Data>) => void;
