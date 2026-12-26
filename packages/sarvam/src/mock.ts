@@ -57,7 +57,22 @@ export const EXTRACT_REPLY = {
   annotations: { brand_name: NOT_FOUND, uses: ROWS.map(rowAnnotation) },
 };
 
+export const CLEF_REPLY = {
+  model: 'clef',
+  answers: {
+    readable: { type: 'noul', noul: 0.8988 },
+    problem: { type: 'choice', choice: 'none', confidence: 0.9202, probabilities: { none: 0.9468, blurry: 0.0315, dark: 0.0217 } },
+    side: { type: 'choice', choice: 'leaflet', confidence: 0.9233, probabilities: { front_label: 0.0365, leaflet: 0.9489, other: 0.0146 } },
+  },
+  usage: { input_tokens: 1520, output_tokens: 0 },
+};
+
+/** A sound file with no sound in it. */
+export const BULBUL_REPLY = { request_id: JOB, audios: ['UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA='] };
+
 const REPLIES: Record<string, unknown> = {
+  '/v2/systemone': CLEF_REPLY,
+  '/text-to-speech': BULBUL_REPLY,
   '/doc-ai/v1/job/extract': { job_id: JOB, status: 'pending', run_id: JOB },
   [`/doc-ai/v1/job/${JOB}/status`]: { job_id: JOB, status: 'completed', usage: EXTRACT_REPLY.usage },
   [`/doc-ai/v1/job/${JOB}/results`]: EXTRACT_REPLY,
