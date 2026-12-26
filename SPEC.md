@@ -82,11 +82,11 @@ Until one of these happens, speak no fact from the label. Play the fixed caution
 
 **R4. Numbers come from code, never from a language model.** Models may choose wording. Every number in an answer must match a confirmed label field or a calculator result. If the check fails, discard the answer and use the fixed template.
 
-**R5. Batch and expiry are never reused.** They differ on each bottle. Read them live, or say "check the expiry date on your bottle".
+**R5. Batch and expiry are never reused.** They differ on each bottle. Read them live, or say "check the expiry date on your pack".
 
-**R6. Emergencies use fixed text.** If someone swallowed, inhaled or was splashed, or has symptoms, show and play the approved emergency card at once. No model writes it. It says: call 112, call the National Poisons Information Centre on 1800 116 117, go to a hospital now, and take the bottle or label. The label's printed first-aid and antidote text is shown underneath only as a cropped photo for medical staff. It is never reworded, translated or spoken. Any first-aid question opens this card.
+**R6. Emergencies use fixed text.** If someone swallowed, inhaled or was splashed, or has symptoms, show and play the approved emergency card at once. No model writes it. It says: call 112, call the National Poisons Information Centre on 1800 116 117, go to a hospital now, and take the bottle, packet or label. The label's printed first-aid and antidote text is shown underneath only as a cropped photo for medical staff. It is never reworded, translated or spoken. Any first-aid question opens this card.
 
-**R7. Distress.** If someone sounds like they may harm themselves, stop the label flow. Speak no dose, no toxicity and no product facts. Show and play a short, kind fixed message with Tele MANAS 14416 and 112, and suggest staying with someone they trust. Do not save the recording or transcript. Spoken detection needs internet, so the emergency screen also has a visible "I need to talk to someone" button that plays the same message offline.
+**R7. Distress.** If someone sounds like they may harm themselves, stop the label flow. Speak no dose, no toxicity and no product facts. Show and play a short, kind fixed message with Tele MANAS 14416 at any time, 112 if they are in danger right now, and suggest staying with someone they trust. Do not save the recording or transcript. Spoken detection needs internet, so the emergency screen also has a visible "I need to talk to someone" button that plays the same message offline.
 
 **R8. No danger rankings.** Never answer "which is strongest", "which is most poisonous" or "how much is harmful". Give the fixed safety reply.
 
@@ -343,7 +343,7 @@ A JSON file per language with verified labels, templates, emergency cards and au
 
 ## 11. Tank calculator
 
-Inputs: a confirmed use row, tank size in litres and, for doses per area, tanks used per acre. The dose is always `formulation_dose_text`, never `ai_dose_text`.
+For backpack sprayers only. Inputs: a confirmed use row, tank size and, for doses per area, tanks used per acre. The tank must be 5 to 25 litres, with 10, 15, 16 and 20 as choices. Anything else gives no number and says this works for backpack sprayers only. The dose is always `formulation_dose_text`, never `ai_dose_text`.
 
 **Case A: dose per area**, such as 500 ml per hectare
 
@@ -359,11 +359,14 @@ per_tank          = the smaller of the two
 per_tank = dose * tank_litres / volume_litres
 ```
 
+This cannot be compared with an amount per area, so show "not checked by area" beside it.
+
 Rules:
 - Convert hectares to acres by dividing by 2.471. Skip it if the dose is already per acre.
 - In Case A, compare `tanks_per_acre * tank_litres` with the printed water range per acre. More than 10% outside it: give no number, and explain that the label asks for a different amount of water.
 - "Never exceed the printed maximum" covers both the amount per area and the strength of the mix. Taking the smaller value in Case A enforces both.
-- If the dose is a range, use the lower number and say so.
+- The amount may end up to 10% below the printed dose per area. Lower than that: give no number.
+- If the dose is a range, use the lower number and say so. With a water range too, the strength is that lower dose in the lowest printed water. Only rounding up may pass it, and never past the highest printed dose.
 - If any needed value is missing, give no number.
 - Always show the working and the printed line.
 
@@ -384,7 +387,7 @@ Worked checks:
 - The same label with 13 tanks per acre: 15.57 ml by area, 15 ml by water, spoken as 15 ml. The water cap prevents an over-strong mix.
 - 5 g per 10 litres, 15 litre tank: 7.5 g.
 
-If the person does not know tanks per acre, use `per_tank_by_water` only when the label prints one water value, not a range.
+If the person does not know tanks per acre, give no number. If the label prints one water value, code works out how many tanks that makes for one acre, to the nearest half, and asks if they will use about that many. Only a yes counts as their answer. If the label prints a water range, or half tanks land more than 10% off, ask how many tanks they use.
 
 ## 12. Question flow
 

@@ -150,10 +150,10 @@ No Sarvam calls. All tests use made-up products, so they show that the rules wor
 - Phase 6 screens must clear a field that has to be typed again, and the server must repeat the comparison from the typed values.
 - Review rounds used one model. The second model is saved for Phase 13.
 
-### Open calculator questions
-SPEC section 11 was followed as written. These need a decision:
-1. Without tanks per acre, the amount can be over the printed amount per area. Example: 15 ml per tank from 500 ml in 500 litres per hectare, but a person who sprays 20 tanks per acre uses 48% too much. Giving no number is safer.
-2. There is no upper limit on tank size, so 1500 typed for 15.00 gives a huge amount.
-3. A dose per volume of water has no check against the printed water per area.
-4. With a dose range and a water range, "printed maximum strength" is not defined. The code uses the highest dose in the lowest water.
-5. For a range, taking the smaller of the two results can fall below the printed minimum.
+### Calculator questions, decided by the project owner (26 December 2026)
+The rules are in SPEC section 11.
+1. Tanks per acre unknown: no amount. Code asks about a number worked out from the label's water, and only a yes counts.
+2. Tanks of 5 to 25 litres only.
+3. A dose per volume of water is allowed, and marked "not checked by area".
+4. Dose range with a water range: the dose we use, in the lowest printed water. The code already did this. The highest dose limits only the rounding up.
+5. Up to 10% below the printed dose per area is allowed, measured on the final rounded amount. Never above the printed maximum.

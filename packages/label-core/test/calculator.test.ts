@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateTank, type Tank } from '../src/calculator.ts';
+import { calculateTank, TANK_CHOICES, type Tank } from '../src/calculator.ts';
 import { ACRES_PER_HECTARE } from '../src/strength.ts';
 import { parseDose, parseWater, type Dose } from '../src/values.ts';
 
@@ -18,6 +18,11 @@ describe('worked examples in SPEC section 11', () => {
 
   it('5 g per 10 litres, 15 litre tank: 7.5 g', () => {
     expect(calculateTank(dose('5 g/10 lit', 'g'), null, { litres: 15, perAcre: null })).toEqual({ amount: 7.5, unit: 'g', isLowerOfRange: false, byArea: null, byWater: 7.5 });
+  });
+
+  it('says when an amount was not checked by area', () => {
+    expect(tank('500', '500', 15, 13.5)).toMatchObject({ byArea: 14.99 });
+    expect(calculateTank(dose('5 g/10 lit', 'g'), water('500'), { litres: 15, perAcre: 13.5 })).toMatchObject({ amount: 7.5, byArea: null });
   });
 });
 
@@ -43,9 +48,37 @@ describe('dose per area', () => {
     expect(perAcre(220.1)).toEqual({ amount: null, why: 'different water' });
   });
 
-  it('works without tanks per acre only when one water value is printed', () => {
-    expect(tank('500', '500', 15, null)).toEqual({ amount: 15, unit: 'ml', isLowerOfRange: false, byArea: null, byWater: 15 });
+  it('gives no amount without tanks per acre, and works out the number to ask about from one water value', () => {
+    expect(tank('500', '500', 15, null)).toEqual({ amount: null, why: 'count tanks', ask: 13.5 });
+    expect(tank('500', '500', 10, null)).toEqual({ amount: null, why: 'count tanks', ask: 20 });
+    expect(calculateTank(dose('200', 'ml', 'per acre'), water('200', 'per acre'), { litres: 16, perAcre: null })).toEqual({ amount: null, why: 'count tanks', ask: 12.5 });
     expect(tank('500', '500-750', 15, null)).toEqual({ amount: null, why: 'count tanks' });
+  });
+
+  it('asks about no number when half tanks are too coarse for the printed water', () => {
+    const ask = (perAcre: string, litres: number) => calculateTank(dose('200', 'ml', 'per acre'), water(perAcre, 'per acre'), { litres, perAcre: null });
+    expect(ask('32', 25)).toEqual({ amount: null, why: 'count tanks' });
+    expect(ask('5', 25)).toEqual({ amount: null, why: 'count tanks' });
+    expect(ask('55', 20)).toMatchObject({ ask: 3 });
+    expect(ask('45', 20)).toEqual({ amount: null, why: 'count tanks' });
+    expect(ask('50', 20)).toMatchObject({ ask: 2.5 });
+  });
+
+  it('gives an amount when the person says yes to that number', () => {
+    for (const litres of TANK_CHOICES) {
+      for (const printed of ['200', '375', '500', '1000']) {
+        const asked = tank('500', printed, litres, null);
+        if (!('ask' in asked)) throw new Error('nothing to ask');
+        expect(tank('500', printed, litres, asked.ask).amount).not.toBeNull();
+      }
+    }
+  });
+
+  it('may end up to 10% below the printed dose per area, and gives no amount past that', () => {
+    const at = (perAcre: number, printed = '200') => calculateTank(dose(printed, 'ml', 'per acre'), water('200', 'per acre'), { litres: 10, perAcre });
+    expect(at(18)).toMatchObject({ amount: 10, byArea: 11.11, byWater: 10 });
+    expect(at(18, '205')).toEqual({ amount: null, why: 'below the label' });
+    expect(at(18.5, '205')).toMatchObject({ amount: 10 });
   });
 });
 
@@ -61,7 +94,12 @@ describe('a dose range', () => {
 
   it('rounds down when rounding up would pass the printed maximum strength', () => {
     expect(calculateTank(dose('101-102 ml/100 lit'), null, { litres: 15, perAcre: null })).toMatchObject({ byWater: 15.15, amount: 15 });
-    expect(tank('101-102', '100', 15, null)).toMatchObject({ byWater: 15.15, amount: 15 });
+    expect(tank('101-102', '100', 15, 2.7)).toMatchObject({ byWater: 15.15, amount: 15 });
+  });
+
+  it('mixes the lower dose in the lowest printed water, never the higher dose', () => {
+    expect(tank('500-1000', '500-750', 15, 13.5)).toMatchObject({ amount: 15, byArea: 14.99, byWater: 15 });
+    expect(tank('500-1000', '500-750', 15, 13)).toMatchObject({ amount: 15, byArea: 15.57, byWater: 15 });
   });
 
   it('may round up to exactly the printed maximum', () => {
@@ -74,13 +112,13 @@ describe('a dose range', () => {
 it('never shows working that contradicts the answer', () => {
   expect(tank('500', '500', 15, 13.49)).toMatchObject({ byArea: 14.99, byWater: 15, amount: 14.5 });
   expect(tank('75', '291-687', 16, 16)).toMatchObject({ byArea: 1.89, amount: 1.8 });
-  const almostOne = (litres: number) => calculateTank(dose('1 ml/litre'), null, { litres, perAcre: null });
+  const almostOne = (perTen: number) => calculateTank({ min: perTen, max: perTen, unit: 'ml', basis: { per: 'water', litres: 10 } }, null, { litres: 10, perAcre: null });
   expect(almostOne(0.9999999995)).toEqual({ amount: null, why: 'too small to measure' });
   expect(almostOne(0.99999999999)).toMatchObject({ amount: 1 });
 });
 
 describe('rounding', () => {
-  const single = (perLitre: string) => calculateTank(dose(`${perLitre} ml/litre`), null, { litres: 1, perAcre: null });
+  const single = (perTen: string) => calculateTank(dose(`${perTen} ml/10 litre`), null, { litres: 10, perAcre: null });
 
   it.each([
     ['1', 1], ['1.09', 1], ['9.99', 9.9], ['10', 10], ['10.49', 10], ['99.9', 99.5], ['100', 100], ['104.9', 100], ['1234', 1230],
@@ -90,7 +128,7 @@ describe('rounding', () => {
   });
 
   it('rounds the lower end of a range up in the same steps', () => {
-    const range = (text: string) => calculateTank(dose(`${text} ml/litre`), null, { litres: 1, perAcre: null });
+    const range = (text: string) => calculateTank(dose(`${text} ml/10 litre`), null, { litres: 10, perAcre: null });
     expect(range('1.01-9')).toMatchObject({ amount: 1.1 });
     expect(range('2.3-9')).toMatchObject({ amount: 2.3 });
     expect(range('10.1-90')).toMatchObject({ amount: 10.5 });
@@ -122,6 +160,19 @@ describe('no number when anything is missing', () => {
     expect(calculateTank(dose('500'), water('500'), { litres: 15 } as Tank)).toEqual({ amount: null, why: 'bad tank' });
   });
 
+  it.each([5, 25, ...TANK_CHOICES])('works for a backpack sprayer of %j litres', (litres) => {
+    expect(calculateTank(dose('5 ml/lit'), null, { litres, perAcre: null })).toMatchObject({ amount: litres * 5 });
+  });
+
+  it.each([4.99, 25.01, 1500, 1e308, 0, -15, NaN, Infinity])('refuses a tank of %j litres', (litres) => {
+    expect(calculateTank(dose('5 ml/lit'), null, { litres, perAcre: null })).toEqual({ amount: null, why: 'bad tank' });
+    expect(tank('500', '500', litres, 13.5)).toEqual({ amount: null, why: 'bad tank' });
+  });
+
+  it('offers the common sizes', () => {
+    expect(TANK_CHOICES).toEqual([10, 15, 16, 20]);
+  });
+
   it('does not need the tank count for a dose per volume', () => {
     expect(calculateTank(dose('5 ml/10 lit'), null, { litres: 15, perAcre: 0 })).toMatchObject({ amount: 7.5 });
   });
@@ -150,6 +201,7 @@ it('never passes the printed maximum per area or per litre of water, and never f
               answers++;
               const perHectare = result.amount * perAcre * ACRES_PER_HECTARE;
               expect(perHectare).toBeLessThanOrEqual(printed.max + 1e-6);
+              expect(perHectare).toBeGreaterThanOrEqual(printed.min * 0.9 - 1e-6);
               expect(result.amount / litres).toBeLessThanOrEqual(printed.max / lowWater + 1e-9);
             }
           }

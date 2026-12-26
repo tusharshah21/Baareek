@@ -1,4 +1,4 @@
-import { calculateTank, type Tank } from './calculator.ts';
+import { calculateTank, isBackpack, type NoAmount, type Tank } from './calculator.ts';
 import { Speakable, type ConfirmedRow } from './gate.ts';
 import { numbersMatch } from './numbers.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
@@ -13,6 +13,9 @@ export type Draft = { text: string; support: number };
 const LOWEST_SUPPORT = 0.9;
 /** A model may word these topics. Every other topic is critical and always uses the template. */
 const MODEL_TOPICS = new Set<Topic>(['storage']);
+
+/** Why there is no amount, when the person can do something about it. */
+const REASONS: Partial<Record<NoAmount, FixedText>> = { 'different water': 'differentWater', 'count tanks': 'countTanks' };
 
 const COLOURS = ['red', 'yellow', 'blue', 'green'] as const;
 
@@ -89,15 +92,17 @@ export class Speech {
     return new Speech(isDraftSafe ? draft.text : text, language);
   }
 
-  /** The calculator result for a confirmed row. */
+  /** The calculator result for a confirmed row, or the question that must be answered first. */
   static tank(ask: { label: Speakable | null; row: number; tank: Tank; language: ReviewedLanguage }): Speech {
     const { label, tank } = ask;
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
+    if (!isBackpack(tank.litres)) return Speech.fixed('backpackOnly', ask.language);
     const row = label.rows[ask.row];
     const result = calculateTank(row?.dose ?? null, row?.water ?? null, tank);
-    if (result.amount === null) return Speech.fixed('noAmount', ask.language);
     const wording = WORDING[language];
+    if ('ask' in result) return new Speech(wording.askTanks(tank.litres, result.ask), language);
+    if (result.amount === null) return Speech.fixed(REASONS[result.why] ?? 'noAmount', ask.language);
     const sentence = wording.tank(`${result.amount} ${wording.unit[result.unit]}`, tank.litres);
     return new Speech(result.isLowerOfRange ? `${sentence} ${wording.lowerNumber}` : sentence, language);
   }

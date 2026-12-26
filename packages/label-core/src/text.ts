@@ -1,3 +1,4 @@
+import { TANK_LITRES } from './calculator.ts';
 import type { AreaBasis, Basis, DoseUnit, Range, Time } from './values.ts';
 
 export type Language = 'en' | 'hi' | 'te';
@@ -18,14 +19,14 @@ export const FIXED_TEXT = {
     te: 'ఈ లేబుల్ గురించి నాకు ఇంకా ఖచ్చితంగా తెలియదు. దీన్ని ప్రమాదకరంగా భావించండి. మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి. దుకాణదారుని అడగండి.',
   },
   emergency: {
-    en: `This is an emergency. Call ${emergency} now. Call the National Poisons Information Centre on ${poisons}. Go to a hospital now. Take the bottle or label with you.`,
-    hi: `यह आपातकाल है। अभी ${emergency} पर फ़ोन करें। राष्ट्रीय विष सूचना केंद्र को ${poisons} पर फ़ोन करें। अभी अस्पताल जाएँ। बोतल या लेबल साथ ले जाएँ।`,
-    te: `ఇది అత్యవసర పరిస్థితి. వెంటనే ${emergency} కు ఫోన్ చేయండి. జాతీయ విష సమాచార కేంద్రానికి ${poisons} కు ఫోన్ చేయండి. వెంటనే ఆసుపత్రికి వెళ్ళండి. సీసా లేదా లేబుల్ వెంట తీసుకెళ్ళండి.`,
+    en: `This is an emergency. Call ${emergency} now. Call the National Poisons Information Centre on ${poisons}. Go to a hospital now. Take the bottle, packet or label with you.`,
+    hi: `यह आपातकाल है। अभी ${emergency} पर फ़ोन करें। राष्ट्रीय विष सूचना केंद्र को ${poisons} पर फ़ोन करें। अभी अस्पताल जाएँ। बोतल, पैकेट या लेबल साथ ले जाएँ।`,
+    te: `ఇది అత్యవసర పరిస్థితి. వెంటనే ${emergency} కు ఫోన్ చేయండి. జాతీయ విష సమాచార కేంద్రానికి ${poisons} కు ఫోన్ చేయండి. వెంటనే ఆసుపత్రికి వెళ్ళండి. సీసా, ప్యాకెట్ లేదా లేబుల్ వెంట తీసుకెళ్ళండి.`,
   },
   distress: {
-    en: `I am sorry you are going through this. You are not alone. Please talk to someone now. Call Tele MANAS on ${distress}, or ${emergency}. Stay with someone you trust.`,
-    hi: `मुझे दुख है कि आप इस तकलीफ़ से गुज़र रहे हैं। आप अकेले नहीं हैं। कृपया अभी किसी से बात करें। टेली मानस को ${distress} पर या ${emergency} पर फ़ोन करें। किसी भरोसेमंद व्यक्ति के साथ रहें।`,
-    te: `మీరు ఈ బాధను అనుభవిస్తున్నందుకు నాకు బాధగా ఉంది. మీరు ఒంటరిగా లేరు. దయచేసి ఇప్పుడే ఎవరితోనైనా మాట్లాడండి. టెలీ మానస్ ${distress} కు లేదా ${emergency} కు ఫోన్ చేయండి. మీరు నమ్మే వ్యక్తితో ఉండండి.`,
+    en: `I am sorry you are going through this. You are not alone. Please talk to someone now. Call Tele MANAS on ${distress}, at any time. If you are in danger right now, call ${emergency}. Stay with someone you trust.`,
+    hi: `मुझे दुख है कि आप इस तकलीफ़ से गुज़र रहे हैं। आप अकेले नहीं हैं। कृपया अभी किसी से बात करें। टेली मानस को ${distress} पर किसी भी समय फ़ोन करें। अगर आप अभी खतरे में हैं, तो ${emergency} पर फ़ोन करें। किसी भरोसेमंद व्यक्ति के साथ रहें।`,
+    te: `మీరు ఈ బాధను అనుభవిస్తున్నందుకు నాకు బాధగా ఉంది. మీరు ఒంటరిగా లేరు. దయచేసి ఇప్పుడే ఎవరితోనైనా మాట్లాడండి. టెలీ మానస్ ${distress} కు ఎప్పుడైనా ఫోన్ చేయండి. మీరు ఇప్పుడే ప్రమాదంలో ఉంటే, ${emergency} కు ఫోన్ చేయండి. మీరు నమ్మే వ్యక్తితో ఉండండి.`,
   },
   mixing: {
     en: "I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.",
@@ -54,8 +55,8 @@ export const FIXED_TEXT = {
   },
   expiry: {
     en: 'Check the expiry date on your bottle.',
-    hi: 'अपनी बोतल पर एक्सपायरी की तारीख देखें।',
-    te: 'మీ సీసాపై గడువు తేదీని చూడండి.',
+    hi: 'अपने पैक पर एक्सपायरी की तारीख देखें।',
+    te: 'మీ ప్యాక్‌పై గడువు తేదీని చూడండి.',
   },
   notOnLabel: {
     en: `That is not on this label. You can ask the Kisan Call Centre on ${farming}.`,
@@ -66,6 +67,27 @@ export const FIXED_TEXT = {
     en: "I can't work out an amount for your tank. Use the measure supplied with the pack, or ask the shopkeeper.",
     hi: 'आपकी टंकी के लिए मात्रा नहीं निकाली जा सकी। पैक के साथ मिले माप का इस्तेमाल करें, या दुकानदार से पूछें।',
     te: 'మీ ట్యాంకుకు మోతాదు లెక్కించలేకపోయాను. ప్యాక్‌తో వచ్చిన కొలతను వాడండి, లేదా దుకాణదారుని అడగండి.',
+  },
+  differentWater: {
+    en: "The label asks for a different amount of water than you use, so I can't give an amount. Please ask the shopkeeper.",
+    hi: 'लेबल पर पानी की मात्रा आपके इस्तेमाल से अलग है, इसलिए दवा की मात्रा नहीं बताई जा सकती। कृपया दुकानदार से पूछें।',
+    te: 'లేబుల్‌లో ఉన్న నీటి పరిమాణం మీరు వాడే దానికి భిన్నంగా ఉంది, కాబట్టి మోతాదు చెప్పలేను. దయచేసి దుకాణదారుని అడగండి.',
+  },
+  backpackOnly: {
+    en: `This works for backpack sprayers only, with a tank of ${TANK_LITRES.least} to ${TANK_LITRES.most} litres.`,
+    hi: `यह सिर्फ़ पीठ पर टाँगने वाले स्प्रेयर के लिए है, जिसकी टंकी ${TANK_LITRES.least} से ${TANK_LITRES.most} लीटर की हो।`,
+    te: `ఇది వీపుకు తగిలించుకునే స్ప్రేయర్లకు మాత్రమే. ట్యాంకు ${TANK_LITRES.least} నుండి ${TANK_LITRES.most} లీటర్లు ఉండాలి.`,
+  },
+  countTanks: {
+    en: 'How many tanks do you spray on one acre?',
+    hi: 'आप एक एकड़ में कितनी टंकी छिड़कते हैं?',
+    te: 'మీరు ఒక ఎకరాకు ఎన్ని ట్యాంకులు పిచికారీ చేస్తారు?',
+  },
+  /** Shown beside an amount worked out from a dose per volume of water. */
+  notCheckedByArea: {
+    en: 'Not checked by area.',
+    hi: 'क्षेत्र के हिसाब से जाँचा नहीं गया।',
+    te: 'విస్తీర్ణం ప్రకారం తనిఖీ చేయలేదు.',
   },
 } satisfies Record<string, InEachLanguage>;
 export type FixedText = keyof typeof FIXED_TEXT;
@@ -116,6 +138,7 @@ type Wording = {
   labelAlsoSays: (text: string) => string;
   tank: (amount: string, litres: number) => string;
   lowerNumber: string;
+  askTanks: (litres: number, count: number) => string;
 };
 
 const perArea = (names: Record<AreaBasis['per'], string>, water: (litres: number) => string, seed: (kg: number) => string) => (basis: Basis): string =>
@@ -142,6 +165,7 @@ export const WORDING: Record<Language, Wording> = {
     labelAlsoSays: (text) => `The label also says: ${text}`,
     tank: (amount, litres) => `Put ${amount} of the product in one tank of ${litres} litres.`,
     lowerNumber: 'The label prints a range, and this uses the lower number.',
+    askTanks: (litres, count) => `With a ${litres} litre tank, the label's water comes to about ${count} ${plural(count, 'tank')} for one acre. Will you use about that many?`,
   },
   hi: {
     range: joinRange('से'),
@@ -160,6 +184,7 @@ export const WORDING: Record<Language, Wording> = {
     labelAlsoSays: (text) => `लेबल पर यह भी लिखा है: ${text}`,
     tank: (amount, litres) => `${litres} लीटर की टंकी में ${amount} दवा डालें।`,
     lowerNumber: 'लेबल पर कम और ज़्यादा, दो मात्राएँ लिखी हैं। यह कम वाली मात्रा है।',
+    askTanks: (litres, count) => `${litres} लीटर की टंकी से, लेबल के हिसाब से एक एकड़ में लगभग ${count} टंकी पानी लगेगा। क्या आप लगभग इतनी ही टंकी छिड़केंगे?`,
   },
   te: {
     range: joinRange('నుండి'),
@@ -178,5 +203,6 @@ export const WORDING: Record<Language, Wording> = {
     labelAlsoSays: (text) => `లేబుల్‌పై ఇది కూడా ఉంది: ${text}`,
     tank: (amount, litres) => `${litres} లీటర్ల ట్యాంకులో ${amount} మందు వేయండి.`,
     lowerNumber: 'లేబుల్‌పై మోతాదు పరిధి ఉంది. ఇది తక్కువ మోతాదు.',
+    askTanks: (litres, count) => `${litres} లీటర్ల ట్యాంకుతో, లేబుల్ ప్రకారం ఒక ఎకరాకు సుమారు ${count} ట్యాంకులు కావాలి. మీరు సుమారు అన్నే వాడతారా?`,
   },
 };

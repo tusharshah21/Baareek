@@ -37,7 +37,7 @@ describe('fixed text', () => {
   const names = Object.keys(FIXED_TEXT) as FixedText[];
 
   it('exists in English, Hindi and Telugu, each in its own script', () => {
-    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount']);
+    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea']);
     for (const name of names) {
       expect(FIXED_TEXT[name].en).toMatch(/[a-z]{3}/i);
       expect(FIXED_TEXT[name].hi).toMatch(/\p{Script=Devanagari}{3}/u);
@@ -51,6 +51,7 @@ describe('fixed text', () => {
     expect(numbers('emergency')).toEqual(['112', '1800 116 117']);
     expect(numbers('distress')).toEqual(['14416', '112']);
     expect(numbers('notOnLabel')).toEqual(['1800-180-1551']);
+    expect(FIXED_TEXT.backpackOnly[language].match(/\d+/g)).toEqual(['5', '25']);
   });
 
   it('names no product, dose or danger in the distress message', () => {
@@ -58,6 +59,8 @@ describe('fixed text', () => {
   });
 
   it('uses the approved English wording', () => {
+    expect(FIXED_TEXT.emergency.en).toBe('This is an emergency. Call 112 now. Call the National Poisons Information Centre on 1800 116 117. Go to a hospital now. Take the bottle, packet or label with you.');
+    expect(FIXED_TEXT.distress.en).toBe('I am sorry you are going through this. You are not alone. Please talk to someone now. Call Tele MANAS on 14416, at any time. If you are in danger right now, call 112. Stay with someone you trust.');
     expect(FIXED_TEXT.caution.en).toBe('I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.');
     expect(FIXED_TEXT.mixing.en).toBe("I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.");
     expect(FIXED_TEXT.notice.en).toBe('This reads the label. It does not replace the label or an expert.');
@@ -257,9 +260,20 @@ describe('the amount for one tank', () => {
   });
 
   it('gives no number, and the caution when nothing is confirmed', () => {
-    expect(tank(confirmed(), 15, 99)).toBe(FIXED_TEXT.noAmount.en);
+    expect(tank(confirmed(), 15, 99)).toBe(FIXED_TEXT.differentWater.en);
+    expect(tank(confirmed(), 15, 0)).toBe(FIXED_TEXT.noAmount.en);
+    expect(tank(confirmed(), 1500, 13.5)).toBe(FIXED_TEXT.backpackOnly.en);
     expect(tank(confirmed(), 15, 13.5, EN, 3)).toBe(FIXED_TEXT.noAmount.en);
     expect(tank(null, 15, 13.5)).toBe(FIXED_TEXT.caution.en);
+  });
+
+  it.each([
+    ['en', "With a 15 litre tank, the label's water comes to about 13.5 tanks for one acre. Will you use about that many?"],
+    ['hi', '15 लीटर की टंकी से, लेबल के हिसाब से एक एकड़ में लगभग 13.5 टंकी पानी लगेगा। क्या आप लगभग इतनी ही टंकी छिड़केंगे?'],
+    ['te', '15 లీటర్ల ట్యాంకుతో, లేబుల్ ప్రకారం ఒక ఎకరాకు సుమారు 13.5 ట్యాంకులు కావాలి. మీరు సుమారు అన్నే వాడతారా?'],
+  ] as const)('asks about the number of tanks in %s, or asks for the number', (language, text) => {
+    expect(tank(confirmed(), 15, null, reviewed(language))).toBe(text);
+    expect(tank(confirmed({}, {}, { water: '500-750 L' }), 15, null, reviewed(language))).toBe(FIXED_TEXT.countTanks[language]);
   });
 
   it.each([

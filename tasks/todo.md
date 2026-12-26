@@ -243,4 +243,3 @@ You can see: the release checklist is fully ticked.
 - Compare each row's A.I. to formulation ratio with the rest of its table, to catch a misread inside the 15%.
 - Treat small printed doses as rounded, so 1.5 g printed as "2" does not fail.
 - Allow more room on the low side for dense liquids with a w/w strength.
-- Decide the open calculator questions in `docs/NOTES.md` (Phase 4).
