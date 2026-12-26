@@ -301,7 +301,7 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - To publish, this covers every row. For "this visit only", it covers the one crop row the person needs.
 - The same value written differently is a match: "10-15" and "10 to 15", "1 L" and "1000 ml".
 - Any difference, or no usable AI reading to compare with, sends the person back to the photo to type that value again. The message names the field, never the AI value.
-- Code never picks a side. The value stands only when the second typing agrees with the AI reading or with the person's own first typing. Otherwise it goes back to the photo again.
+- Code never picks a side. The value stands only when the second typing agrees with the AI reading or with the person's own previous typing. Otherwise it goes back to the photo again.
 - If no number is printed for water or waiting period, the person says so. That is an answer to compare, not a blank.
 
 **Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.

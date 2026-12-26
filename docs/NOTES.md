@@ -132,3 +132,28 @@ Deliberate damage to the 15 printed rows that have plain per-area doses:
 - A misread up to 15%, such as 200 read as 230, passes. A lower tolerance would catch more, but 5% would have wrongly rejected Gamely grapes if the 5.43% were used.
 - A fresh reviewer raised 20 points. Those that close a gap without changing the 15% are in SPEC 10.2. Not adopted: comparing each row with the rest of its table, rounding-aware limits, and a wider limit for dense liquids. They are under "Later" in `tasks/todo.md`. One review round, same model.
 - **Gap found:** the Extract schema has no field for units printed only in the column heading, so most rows would show "not checked". Task 6.3 covers it.
+
+## Phase 4: core logic (26 December 2026)
+No Sarvam calls. All tests use made-up products, so they show that the rules work, not that real labels will be read well.
+
+### Decisions
+- **Blind entry:** a value stands when the last typing equals the reading, or is the same twice in a row. A rejected row has no usable reading, so the person types it twice.
+- **Speech:** only the `Speech` class can become sound. It is made from fixed text or from a label a person confirmed. A plain string, an unconfirmed reading or an unreviewed language does not compile, and is refused again when the code runs.
+- **Number check:** a model's words may contain a number only inside a whole sentence that code built, word for word. An earlier version allowed a confirmed number among other words. Three review rounds kept finding right numbers with a wrong meaning, such as the water volume spoken as the dose, or "harvest before 14 days".
+- **Models may word only storage and disposal.** Dose, water, waiting, re-entry, gear and danger always use the template.
+- **Hindi and Telugu** texts, templates and crop and pest names are drafts. No language is offered until its review is recorded in `text.ts`, and that includes English.
+- **Mutation tests** use 4 workers and a 20 second limit. With more workers on battery, slow tests counted as caught mistakes and the score was too high.
+
+### Known gaps
+- The lists of number words in three languages cannot be complete. A model could still write a rare one in a storage answer.
+- The language cross-check cannot fully pass until a native speaker reviews the crop and pest names.
+- Phase 6 screens must clear a field that has to be typed again, and the server must repeat the comparison from the typed values.
+- Review rounds used one model. The second model is saved for Phase 13.
+
+### Open calculator questions
+SPEC section 11 was followed as written. These need a decision:
+1. Without tanks per acre, the amount can be over the printed amount per area. Example: 15 ml per tank from 500 ml in 500 litres per hectare, but a person who sprays 20 tanks per acre uses 48% too much. Giving no number is safer.
+2. There is no upper limit on tank size, so 1500 typed for 15.00 gives a huge amount.
+3. A dose per volume of water has no check against the printed water per area.
+4. With a dose range and a water range, "printed maximum strength" is not defined. The code uses the highest dose in the lowest water.
+5. For a range, taking the smaller of the two results can fall below the printed minimum.

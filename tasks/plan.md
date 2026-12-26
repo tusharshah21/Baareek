@@ -1,6 +1,6 @@
 # Plan
 
-Source: `SPEC.md`. Tasks, checks and progress are in `tasks/todo.md`. No code exists yet.
+Source: `SPEC.md`. Tasks, checks and progress are in `tasks/todo.md`. `packages/label-core` is built (Phase 4). There is no app yet.
 
 ## The goal and the deadline
 

@@ -1,8 +1,8 @@
 # Constraints
 
-Last reviewed: 25 December 2026.
+Last reviewed: 26 December 2026.
 
-**Status: written, not yet enforced.** There is no code yet. The tools and commands below are installed in Phase 4. Until a row has been seen to fail on a deliberate violation and pass on a clean control, do not call it enforced.
+**Status: enforced since Phase 4, except three rows.** Every other row was seen to fail on a deliberate violation and pass on a clean control. Not enforced yet: accessibility and contrast (no screens until Phase 6), and the 60 phrases in the safety suite (task 8.1; the suite itself runs and blocks).
 
 If this file and SPEC.md section 5 disagree, section 5 wins.
 
