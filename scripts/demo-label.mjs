@@ -177,18 +177,18 @@ async function journey(sarvam, photo, name, ask) {
   if (!speakable) throw new Stop(`Not confirmed. Still missing: ${missing.join(', ')}.`);
 
   console.log('\n7. Confirmed for this visit only.');
-  // A leaflet has no diamond. "That is not on this label" would be wrong, because the front of the pack has one.
-  const hasDanger = speakable.colour !== null || speakable.signalWord !== null;
-  if (!hasDanger) console.log('   Danger level: not in this photo. Look at the front of the pack.');
+  if (speakable.colour === null && speakable.signalWord === null) console.log('   Danger level: not in this photo. Look at the front of the pack.');
   const { correctedDose, notActive, filledIn } = speakable.record;
   if (correctedDose.length > 0) console.log('   Record: the person corrected the dose that the AI read.');
   for (const ingredient of notActive) console.log(`   Record: the person said this is not an active ingredient: ${ingredient ?? '(no name read)'}.`);
   for (const { field } of filledIn) console.log(`   Record: the AI could not read the ${field === 'water' ? 'water' : 'waiting period'}, and the person typed it.`);
-  const [waitingWords] = speakable.record.waitingWords;
-  if (waitingWords) console.log(`   Record: the waiting column has words, not days: ${waitingWords}.`);
+  const [words] = speakable.record.words;
+  if (words.water) console.log(`   Record: the water column has words, not an amount: ${words.water}.`);
+  if (words.waiting) console.log(`   Record: the waiting column has words, not days: ${words.waiting}.`);
+  if (words.reentry) console.log(`   Record: the re-entry period is printed in words: ${words.reentry}.`);
   const language = reviewedEnglish();
   const parts = [
-    ...['product', ...(hasDanger ? ['danger'] : []), 'gear', 'waiting'].map((topic) => Speech.answer({ label: speakable, row: 0, topic, language })),
+    ...['product', 'danger', 'gear', 'waiting'].map((topic) => Speech.answer({ label: speakable, row: 0, topic, language })),
     Speech.fixed('aiVoice', language),
   ];
   console.log(`   On screen only: ${Speech.answer({ label: speakable, row: 0, topic: 'dose', language }).text}`);

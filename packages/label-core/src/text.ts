@@ -60,6 +60,7 @@ export const FIXED_TEXT = {
     hi: 'अपने पैक पर एक्सपायरी की तारीख देखें।',
     te: 'మీ ప్యాక్‌పై గడువు తేదీని చూడండి.',
   },
+  /** No topic says this any more (SPEC R1). The safety tests look for it. */
   notOnLabel: {
     en: `That is not on this label. You can ask the Kisan Call Centre on ${farming}.`,
     hi: `यह जानकारी इस लेबल पर नहीं है। आप किसान कॉल सेंटर से ${farming} पर पूछ सकते हैं।`,
@@ -91,10 +92,51 @@ export const FIXED_TEXT = {
     hi: 'क्षेत्र के हिसाब से जाँचा नहीं गया।',
     te: 'విస్తీర్ణం ప్రకారం తనిఖీ చేయలేదు.',
   },
-  /** Approved in English only. The other languages say the caution until this sentence is translated and reviewed. */
+  // What to say when something was not found. Never "not on this label": that can be heard as "no danger".
+  // Approved in English only. The other languages say the caution until these are translated and reviewed.
   waitingWords: {
     ...caution,
     en: 'The label prints words here, not a number of days to wait before harvest. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer to read it to you before you harvest.',
+  },
+  noWaiting: {
+    ...caution,
+    en: `I could not find a waiting period on this label for this use. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer before you harvest. You can also call the Kisan Call Centre on ${farming}.`,
+  },
+  noDanger: {
+    ...caution,
+    en: 'I could not find the danger level. That does not mean it is safe. Treat it as dangerous, and cover your skin, eyes, nose and mouth. Ask the shopkeeper how dangerous it is.',
+  },
+  gearNotFound: {
+    ...caution,
+    en: 'I could not find the full list of protective gear. Ask the shopkeeper what else to wear.',
+  },
+  noStorage: {
+    ...caution,
+    en: 'I could not find how to store this product. Keep it locked away from children, food and animals. Ask the shopkeeper how to store it and what to do with the empty pack.',
+  },
+  noWater: {
+    ...caution,
+    en: 'I could not find how much water to use. Do not guess, and do not spray it without water unless an expert tells you to. Ask the shopkeeper or agriculture officer.',
+  },
+  waterWords: {
+    ...caution,
+    en: 'The label prints words here, not an amount of water. Do not guess. Ask the shopkeeper or agriculture officer to read it to you before you mix it.',
+  },
+  noReentry: {
+    ...caution,
+    en: 'I could not find how long to stay out of the field after spraying. That does not mean it is safe to go back in straight away. Ask the shopkeeper or agriculture officer before anyone goes back in.',
+  },
+  reentryWords: {
+    ...caution,
+    en: 'The label prints words here, not how many hours or days to stay out of the field. That does not mean it is safe to go back in straight away. Ask the shopkeeper or agriculture officer to read it to you before anyone goes back in.',
+  },
+  cropNotFound: {
+    ...caution,
+    en: `I could not find that crop in what I read from this label. It may still be printed there. ${caution.en}`,
+  },
+  cropNotConfirmed: {
+    ...caution,
+    en: 'I do not have a confirmed answer for that crop. Do not guess the amount. Ask the shopkeeper or agriculture officer before you use it.',
   },
 } satisfies Record<string, InEachLanguage>;
 export type FixedText = keyof typeof FIXED_TEXT;

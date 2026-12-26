@@ -26,8 +26,15 @@ function checkedLanguage(language: ReviewedLanguage): Language {
 
 const endSentence = (text: string): string => (/[.!?।]$/.test(text) ? text : `${text}.`);
 
-/** The fixed template for a topic. Null when the label does not say. */
-function template(label: Speakable, row: ConfirmedRow | undefined, topic: Topic, language: Language): string | null {
+/** What to say when a confirmed row has no number, and when words are printed there instead. */
+const NO_NUMBER = {
+  water: { nothing: 'noWater', words: 'waterWords' },
+  waiting: { nothing: 'noWaiting', words: 'waitingWords' },
+  reentry: { nothing: 'noReentry', words: 'reentryWords' },
+} as const;
+
+/** The fixed template for a topic, or the fixed text for what was not found. */
+function template(label: Speakable, index: number | null, topic: Topic, language: Language): string {
   const wording = WORDING[language];
   switch (topic) {
     case 'product':
@@ -35,30 +42,34 @@ function template(label: Speakable, row: ConfirmedRow | undefined, topic: Topic,
     case 'danger': {
       const colour = COLOURS.find((one) => one === label.colour);
       const parts = [colour && wording.diamond(wording.colours[colour]), label.signalWord && wording.labelSays(endSentence(label.signalWord))];
-      return parts.filter(Boolean).join(' ') || null;
+      return parts.filter(Boolean).join(' ') || FIXED_TEXT.noDanger[language];
     }
     case 'gear': {
       const minimum = FIXED_TEXT.gearMinimum[language];
-      return label.gear.length === 0 ? minimum : `${minimum} ${wording.labelAlsoSays(endSentence(label.gear.join(', ')))}`;
+      return `${minimum} ${label.gear.length === 0 ? FIXED_TEXT.gearNotFound[language] : wording.labelAlsoSays(endSentence(label.gear.join(', ')))}`;
     }
     case 'storage':
-      return label.storage && wording.labelSays(endSentence(label.storage));
-    default:
-      return row ? rowTemplate(row, topic, language) : null;
+      return label.storage ? wording.labelSays(endSentence(label.storage)) : FIXED_TEXT.noStorage[language];
+    default: {
+      if (index === null) return FIXED_TEXT.cropNotFound[language];
+      const [row, words] = [label.rows[index], label.record.words[index]];
+      return row && words ? rowTemplate(row, words, topic, language) : FIXED_TEXT.cropNotConfirmed[language];
+    }
   }
 }
 
-function rowTemplate(row: ConfirmedRow, topic: 'dose' | 'water' | 'waiting' | 'reentry', language: Language): string | null {
+type Words = Speakable['record']['words'][number];
+function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Words, language: Language): string {
   const wording = WORDING[language];
   const { dose, water, waiting, reentry } = row;
-  const sentences = {
-    dose: () => wording.dose(`${wording.range(dose)} ${wording.unit[dose.unit]}`, wording.per(dose.basis)),
-    water: () => water && wording.water(wording.range(water), water.basis ? wording.per(water.basis) : ''),
-    waiting: () => waiting && wording.waiting(wording.time(waiting)),
-    reentry: () => reentry && wording.reentry(wording.time(reentry)),
-  };
-  const sentence = sentences[topic]();
-  return sentence && wording.forUse(spokenName('crop', row.crop, language), spokenName('pest', row.pest, language)) + sentence;
+  const forUse = wording.forUse(spokenName('crop', row.crop, language), spokenName('pest', row.pest, language));
+  if (topic === 'dose') return forUse + wording.dose(`${wording.range(dose)} ${wording.unit[dose.unit]}`, wording.per(dose.basis));
+  const sentence = {
+    water: water && wording.water(wording.range(water), water.basis ? wording.per(water.basis) : ''),
+    waiting: waiting && wording.waiting(wording.time(waiting)),
+    reentry: reentry && wording.reentry(wording.time(reentry)),
+  }[topic];
+  return sentence ? forUse + sentence : FIXED_TEXT[NO_NUMBER[topic][words[topic] ? 'words' : 'nothing']][language];
 }
 
 /**
@@ -81,17 +92,13 @@ export class Speech {
     return new Speech(FIXED_TEXT[name][language], language);
   }
 
-  /** The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */
-  static answer(ask: { label: Speakable | null; row: number; topic: Topic; language: ReviewedLanguage; draft?: Draft }): Speech {
+  /** `row` is null when the crop a person asked about was not read. The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */
+  static answer(ask: { label: Speakable | null; row: number | null; topic: Topic; language: ReviewedLanguage; draft?: Draft }): Speech {
     const { label, topic, draft } = ask;
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
-    const row = label.rows[ask.row];
-    // "Not on this label" would be wrong: something is printed there, and it is not a number of days.
-    if (topic === 'waiting' && label.record.waitingWords[ask.row]) return Speech.fixed('waitingWords', ask.language);
-    const text = template(label, row, topic, language);
-    if (!text) return Speech.fixed('notOnLabel', ask.language);
-    const isDraftSafe = draft && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language);
+    const text = template(label, ask.row, topic, language);
+    const isDraftSafe = draft && label.storage && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language);
     return new Speech(isDraftSafe ? draft.text : text, language);
   }
 

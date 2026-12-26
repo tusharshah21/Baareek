@@ -35,9 +35,10 @@ test('goes through the real gate, field by field', () => {
   assert.match(out, /7\. Confirmed for this visit only/);
 });
 
-test('says that the danger level was not photographed, not that the label has none', () => {
+test('says aloud that the danger level could not be found, not that the label has none', () => {
   const { out } = demo(['1', ...RIGHT, ...ALL_MATCH]);
   assert.match(out, /Danger level: not in this photo/);
+  assert.match(out, /I could not find the danger level\. That does not mean it is safe\./);
   assert.doesNotMatch(out, /That is not on this label/);
 });
 

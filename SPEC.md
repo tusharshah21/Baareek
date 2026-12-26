@@ -68,7 +68,7 @@ Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/
 
 ## 5. Safety rules (these override every other requirement)
 
-**R1. Label only.** Every fact spoken comes from a field of this label. If the field is missing, say it is not on the label and give the Kisan Call Centre number.
+**R1. Label only.** Every fact spoken comes from a field of this label. If the field is missing, use the approved sentence for that topic. It says that the app could not find it, never that it is not on the label, and it tells the person who to ask.
 
 **R2. No guessing.** A critical field that is missing or unreadable is never spoken as a value. A low-confidence reading is never spoken until R3 is met.
 
@@ -324,7 +324,8 @@ Both dose fields count as "dose" in R3. Only `formulation_dose_text` is ever spo
 - Code never picks a side. The value stands only when the second typing agrees with the AI reading or with the person's own previous typing. Otherwise it goes back to the photo again.
 - If no number is printed for water or waiting period, the person says so. That is an answer to compare, not a blank.
 - **A blank water or waiting period costs that field, not the row.** If it is the only thing wrong, only that field is marked "not read". The person types its value, or "nothing printed", the same way twice before it stands, and types the crop and pest from the photo. The other fields are compared once, as normal. A blank is never taken as "nothing printed". When asking again, the app says that the AI could not read the field, and does not suggest that nothing is printed. If the person types a number there, the record says so. If anything else on the row fails, the whole row is rejected.
-- **Words in the waiting column**, such as "wet treatment", are not a number of days. The words are kept in the record. The app never says that there is no waiting period, that it is not on the label, or that it is safe to harvest at any time. Approved wording, English only: "The label prints words here, not a number of days to wait before harvest. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer to read it to you before you harvest." Other languages give the fixed caution until the sentence is translated and reviewed.
+- **Words in the waiting column**, such as "wet treatment", are not a number of days. The words are kept in the record. The app never says that there is no waiting period, that it is not on the label, or that it is safe to harvest at any time. Approved wording, English only: "The label prints words here, not a number of days to wait before harvest. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer to read it to you before you harvest." Other languages give the fixed caution until the sentence is translated and reviewed. Words in place of an amount of water or a re-entry period work the same way.
+- **What to say when something was not found.** The approved sentences, English only, are in `packages/label-core/src/text.ts`, one for each topic: danger level, protective gear, storage, water, waiting period, re-entry period, a crop that was not read, and a crop that nobody confirmed. No topic says "not on this label", because a farmer could hear that as "no danger".
 
 **Dose basis.** If the dose cell names its own basis, such as "200 ml/100 lit. water", use that and ignore the column heading.
 

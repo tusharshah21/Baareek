@@ -115,6 +115,8 @@ You can see: one real label is read and one sentence is spoken from a single com
 
 You can see: you photograph a pack, correct what is wrong, confirm it, and publish it.
 
+**No person has run the live journey end to end yet.** It must be done before Phase 6 is marked finished.
+
 - [ ] **6.1 Database, storage and reviewer sign-in** | needed to submit | SPEC 8, 10.5, 16 | after: 4.6, your yes to the database
   - Done when: the listed tables exist with row-level security; photos and audio are private with short-lived links; only a signed-in reviewer can publish.
   - Check: tests as a stranger and as a reviewer; a stranger can read only published labels and change nothing.
@@ -241,7 +243,6 @@ You can see: the release checklist is fully ticked.
 
 ## Later
 
-- Give speech a text for "this was not photographed", which differs from "this is not on the label" (needed by 7.1).
 - Test the checks on new products and real phone photos before trusting them.
 - Test crop, enlargement and instruction one at a time.
 - Compare each row's A.I. to formulation ratio with the rest of its table, to catch a misread inside the 15%.

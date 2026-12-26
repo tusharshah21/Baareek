@@ -40,8 +40,8 @@ function answers(row: Row, headings: Table['headings']): Record<BlindField, stri
   };
 }
 
-/** Words printed where the days should be, such as "wet treatment". Null for a number, a dash, a blank or "nothing printed". */
-const wordsIn = (text: string | null): string | null =>
+/** Words printed where a number should be, such as "wet treatment". Null for a number, a dash, a blank or "nothing printed". */
+export const wordsIn = (text: string | null): string | null =>
   text !== null && parseTime(text, null).why === 'no number' && !/^nothing printed$/i.test(text.trim()) ? text.trim() : null;
 
 const asRow = ({ dose, basis, water, waiting }: Typing): Row => ({
@@ -64,8 +64,8 @@ export class BlindRow {
   /** Null when no number is printed. */
   readonly water: Water | null;
   readonly waiting: Time | null;
-  /** The words the person typed instead of days, or the words the AI read when the person typed that nothing is printed. */
-  readonly waitingWords: string | null;
+  /** Words the person typed instead of a number, or the words the AI read when the person typed that nothing is printed. */
+  readonly words: { readonly water: string | null; readonly waiting: string | null };
 
   private constructor({ row, rejected }: BlindReading, dose: BlindRow['dose'], typed: Typing) {
     this.#source = JSON.stringify(row);
@@ -75,7 +75,10 @@ export class BlindRow {
     this.dose = dose;
     this.water = parseWater(typed.water, { unit: null, basis: typed.basis }).value;
     this.waiting = parseTime(typed.waiting, null).value;
-    this.waitingWords = this.waiting ? null : (wordsIn(typed.waiting) ?? wordsIn(row.waiting_period_text));
+    this.words = {
+      water: this.water ? null : (wordsIn(typed.water) ?? wordsIn(row.water_text)),
+      waiting: this.waiting ? null : (wordsIn(typed.waiting) ?? wordsIn(row.waiting_period_text)),
+    };
     Object.freeze(this);
   }
 

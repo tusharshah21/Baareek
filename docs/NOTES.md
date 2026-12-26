@@ -169,7 +169,7 @@ Endpoints checked in the Sarvam docs on this date: Extract (submit, status, resu
 - **Column headings:** six new Extract fields, one of them for re-entry, which was not in the request but fits the same table.
 - **Only a person confirms a label.** The live demo refuses answers that are piped in. AI typing is not a human check, not even in a demo.
 - **Places of cells** feed the same-line check. Replaying the saved Phase 1 replies (no calls), it raised no false alarm on the English and Hindi pages.
-- **Danger level on a leaflet photo:** `label-core` would say "That is not on this label", which is wrong when only the front of the pack has it. The demo shows "not in this photo" instead. Task 7.1 needs a proper text for this.
+- **Danger level on a leaflet photo:** the app says that it could not find the danger level and that the product should be treated as dangerous. The demo also shows "not in this photo" on the screen.
 - **Voices** were chosen by name only. A person has to listen to each.
 
 ### Live batch on 10 clean crops
@@ -295,3 +295,7 @@ The rules are in SPEC 10.2. Every saved result was replayed with the code before
 - One more wrong row is no longer rejected, but it cannot pass on the AI's reading: Cartal Hindi, third row, with a misread pest. Its water and waiting period are blank, so the person has to type the crop and pest. It is counted in neither of the last two columns.
 - Pest names were compared with the images only for the 14-crop batch.
 - Gamely English went from 3 of 3 to 2 of 3 rows right: the same image was read as "500-1000" once and "500 1000" the next time. One run each cannot show whether that is chance or the new field description.
+
+## Merge of Phase 5 (26 December 2026)
+- **No person has run the live journey end to end yet.** It must be done before Phase 6 is marked finished. The project owner decided that it no longer blocks the merge.
+- "Not on this label" is gone from every answer. The owner approved a sentence for each topic, in English only (exceptions E7 to E10 and SPEC R1).

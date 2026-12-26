@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BlindRow, type Typing } from '../src/blind.ts';
-import { checkTyped, Label, recheckStrength, Speakable, type CheckedReading, type Confirmation, type RowConfirmation } from '../src/gate.ts';
+import { checkTyped, Label, recheckStrength, Speakable, type Answer, type CheckedReading, type Confirmation, type RowConfirmation } from '../src/gate.ts';
 import { parseReading, type Reading } from '../src/label.ts';
 import { checkTable } from '../src/rows.ts';
 import { Speech } from '../src/speech.ts';
@@ -448,7 +448,7 @@ describe('the typed dose is checked too', () => {
     const { speakable, missing } = visit(label({ formulation_dose_text: '2000' }), { dose: '200 ml' });
     expect(missing).toEqual([]);
     expect(speakable?.rows[0]?.dose).toMatchObject({ min: 200, max: 200, unit: 'ml' });
-    expect(speakable?.record).toEqual({ correctedDose: [0], notActive: [], filledIn: [], waitingWords: [null] });
+    expect(speakable?.record).toEqual({ correctedDose: [0], notActive: [], filledIn: [], words: [{ water: null, waiting: null, reentry: null }] });
     expect(visit(label({ formulation_dose_text: '200-300', ai_dose_text: '10-16' }), { dose: '200-320 ml' }).speakable?.record.correctedDose).toEqual([0]);
   });
 
@@ -462,7 +462,7 @@ describe('the typed dose is checked too', () => {
 
   it('records which ingredient the person called not active', () => {
     const from = label({}, { active_ingredients: [{ name: 'Testin', strength_text: '5%' }, { name: 'Lactose', strength_text: 'q.s.' }] });
-    expect(visit(from, {}, { strengths: [matches, { choice: 'not active' }] }).speakable?.record).toEqual({ correctedDose: [], notActive: ['Lactose'], filledIn: [], waitingWords: [null] });
+    expect(visit(from, {}, { strengths: [matches, { choice: 'not active' }] }).speakable?.record).toEqual({ correctedDose: [], notActive: ['Lactose'], filledIn: [], words: [{ water: null, waiting: null, reentry: null }] });
   });
 });
 
@@ -525,7 +525,7 @@ describe('words in place of a waiting period', () => {
     const from = read({ uses: [{ ...use, waiting_period_text: printed }] });
     const rows = [confirmRow(from, 0, { crop: fixed('Brinjal'), pest: fixed('Borer'), blind: typed(from, 0, { waiting }) })];
     const { speakable } = Speakable.forVisit(from, confirm(from, [], { rows }));
-    return { waiting: speakable?.rows[0]?.waiting, waitingWords: speakable?.record.waitingWords };
+    return { waiting: speakable?.rows[0]?.waiting, waitingWords: speakable?.record.words.map((row) => row.waiting) };
   };
 
   it.each([
@@ -548,5 +548,14 @@ it('keeps the words of each published row beside that row, whatever order they w
   const rows = [confirmRow(from, 1, { blind: typed(from, 1, { waiting: 'wet treatment' }) }), confirmRow(from, 0)];
   const { speakable } = inReview(from).publish(confirm(from, [], { rows }), REVIEWER, TODAY).label;
   expect(speakable?.rows.map(({ crop }) => crop)).toEqual(['Okra', 'Brinjal']);
-  expect(speakable?.record.waitingWords).toEqual(['wet treatment', null]);
+  expect(speakable?.record.words.map(({ waiting }) => waiting)).toEqual(['wet treatment', null]);
+});
+
+it('keeps words printed for the re-entry period, even when the person cannot read them', () => {
+  const from = read({ uses: [{ ...use, reentry_period_text: 'When dry' }] });
+  const reentryWords = (reentry: Answer) => Speakable.forVisit(from, confirm(from, [], { rows: [confirmRow(from, 0, { reentry })] })).speakable?.record.words[0]?.reentry;
+  expect(reentryWords({ choice: 'matches' })).toBe('When dry');
+  expect(reentryWords(fixed('Until dry'))).toBe('Until dry');
+  expect(reentryWords({ choice: 'cannot read' })).toBe('When dry');
+  expect(reentryWords(fixed('24 hours'))).toBeNull();
 });

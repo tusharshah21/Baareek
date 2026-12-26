@@ -1,4 +1,4 @@
-import { BlindRow } from './blind.ts';
+import { BlindRow, wordsIn } from './blind.ts';
 import type { Ingredient, Reading } from './label.ts';
 import { basisText, notRead, whyBlocked, type NotRead, type RowResult, type Table } from './rows.ts';
 import { checkStrength, isTechnical, isTechnicalAmount, withoutTechnical, type Check } from './strength.ts';
@@ -37,9 +37,14 @@ type Facts = {
   rows: ConfirmedRow[];
   /**
    * What the person decided against the AI reading, or typed where it was blank. Never spoken.
-   * `waitingWords` has one entry for each confirmed row, in the same order: words printed instead of days.
+   * `words` has one entry for each confirmed row, in the same order: words printed instead of a number.
    */
-  record: { correctedDose: number[]; notActive: (string | null)[]; filledIn: { row: number; field: NotRead }[]; waitingWords: (string | null)[] };
+  record: {
+    correctedDose: number[];
+    notActive: (string | null)[];
+    filledIn: { row: number; field: NotRead }[];
+    words: Record<'water' | 'waiting' | 'reentry', string | null>[];
+  };
 };
 
 const COLOURS = ['red', 'yellow', 'blue', 'green'];
@@ -88,7 +93,7 @@ export function recheckStrength(from: CheckedReading, strengths: StrengthAnswer[
 function collect(from: CheckedReading, confirmation: Confirmation): { facts: Facts; missing: string[] } {
   const { reading, headings, checks } = recheckStrength(from, confirmation.strengths);
   const missing: string[] = [];
-  const record: Facts['record'] = { correctedDose: [], notActive: [], filledIn: [], waitingWords: [] };
+  const record: Facts['record'] = { correctedDose: [], notActive: [], filledIn: [], words: [] };
   const settle = (name: string, answer: Answer, read: string | null, isRejected = false): string | null => {
     if (answer.choice === 'cannot read') return null;
     if (answer.choice === 'matches' && !isRejected) return read;
@@ -135,7 +140,6 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
       return [];
     }
     if (isCorrected) record.correctedDose.push(index);
-    record.waitingWords.push(blind.waitingWords);
     const blank = notRead(row);
     record.filledIn.push(...blank.filter((field) => blind[field] !== null).map((field) => ({ row: index, field })));
     const name = (field: 'crop' | 'pest'): string => {
@@ -147,6 +151,7 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
     const reentryText = settle('re-entry period', answers.reentry, row.reentry_period_text, isRejected);
     const reentry = parseTime(reentryText, headings.reentry);
     if (reentryText && reentry.why && reentry.why !== 'no number' && reentry.why !== 'dash only') missing.push('re-entry period');
+    record.words.push({ ...blind.words, reentry: reentry.value ? null : (wordsIn(reentryText) ?? wordsIn(row.reentry_period_text)) });
     return { crop, pest, dose: blind.dose, water: blind.water, waiting: blind.waiting, reentry: reentry.value };
   });
 

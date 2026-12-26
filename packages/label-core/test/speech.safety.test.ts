@@ -39,7 +39,7 @@ describe('fixed text', () => {
   const names = Object.keys(FIXED_TEXT) as FixedText[];
 
   it('exists in English, Hindi and Telugu, each in its own script', () => {
-    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea', 'waitingWords']);
+    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea', 'waitingWords', 'noWaiting', 'noDanger', 'gearNotFound', 'noStorage', 'noWater', 'waterWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed']);
     for (const name of names) {
       expect(FIXED_TEXT[name].en).toMatch(/[a-z]{3}/i);
       expect(FIXED_TEXT[name].hi).toMatch(/\p{Script=Devanagari}{3}/u);
@@ -67,6 +67,16 @@ describe('fixed text', () => {
     expect(FIXED_TEXT.mixing.en).toBe("I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.");
     expect(FIXED_TEXT.notice.en).toBe('This reads the label. It does not replace the label or an expert.');
     expect(FIXED_TEXT.expiry.en).toBe('Check the expiry date on your pack.');
+    expect(FIXED_TEXT.noDanger.en).toBe('I could not find the danger level. That does not mean it is safe. Treat it as dangerous, and cover your skin, eyes, nose and mouth. Ask the shopkeeper how dangerous it is.');
+    expect(FIXED_TEXT.gearNotFound.en).toBe('I could not find the full list of protective gear. Ask the shopkeeper what else to wear.');
+    expect(FIXED_TEXT.noStorage.en).toBe('I could not find how to store this product. Keep it locked away from children, food and animals. Ask the shopkeeper how to store it and what to do with the empty pack.');
+    expect(FIXED_TEXT.noWater.en).toBe('I could not find how much water to use. Do not guess, and do not spray it without water unless an expert tells you to. Ask the shopkeeper or agriculture officer.');
+    expect(FIXED_TEXT.waterWords.en).toBe('The label prints words here, not an amount of water. Do not guess. Ask the shopkeeper or agriculture officer to read it to you before you mix it.');
+    expect(FIXED_TEXT.noReentry.en).toBe('I could not find how long to stay out of the field after spraying. That does not mean it is safe to go back in straight away. Ask the shopkeeper or agriculture officer before anyone goes back in.');
+    expect(FIXED_TEXT.reentryWords.en).toBe('The label prints words here, not how many hours or days to stay out of the field. That does not mean it is safe to go back in straight away. Ask the shopkeeper or agriculture officer to read it to you before anyone goes back in.');
+    expect(FIXED_TEXT.cropNotFound.en).toBe('I could not find that crop in what I read from this label. It may still be printed there. I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.');
+    expect(FIXED_TEXT.cropNotConfirmed.en).toBe('I do not have a confirmed answer for that crop. Do not guess the amount. Ask the shopkeeper or agriculture officer before you use it.');
+    expect(FIXED_TEXT.noWaiting.en).toBe('I could not find a waiting period on this label for this use. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer before you harvest. You can also call the Kisan Call Centre on 1800-180-1551.');
     expect(FIXED_TEXT.waitingWords.en).toBe('The label prints words here, not a number of days to wait before harvest. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer to read it to you before you harvest.');
     expect(FIXED_TEXT.gearMinimum.en).toBe('Cover your skin, eyes, nose and mouth.');
   });
@@ -127,11 +137,41 @@ describe('answers from a confirmed label', () => {
     expect(Speech.answer({ label: null, row: 0, topic: 'dose', language: EN, draft: { text: 'It is safe.', support: 1 } }).text).toBe(FIXED_TEXT.caution.en);
   });
 
-  it('says it is not on the label when a field is missing', () => {
+  it('says that it could not find a missing field, never that it is not on the label', () => {
     const bare = confirmed({ reentry_period_text: null }, { triangle_colour: null, signal_word: null, storage_disposal: null, protective_gear: [] }, { water: 'nothing printed', waiting: 'nothing printed' });
-    for (const topic of ['water', 'waiting', 'reentry', 'danger', 'storage'] as const) expect(say(topic, bare)).toBe(FIXED_TEXT.notOnLabel.en);
-    expect(say('gear', bare)).toBe(FIXED_TEXT.gearMinimum.en);
-    expect(Speech.answer({ label: confirmed(), row: 7, topic: 'dose', language: EN }).text).toBe(FIXED_TEXT.notOnLabel.en);
+    expect(say('water', bare)).toBe(FIXED_TEXT.noWater.en);
+    expect(say('reentry', bare)).toBe(FIXED_TEXT.noReentry.en);
+    expect(say('danger', bare)).toBe(FIXED_TEXT.noDanger.en);
+    expect(say('storage', bare)).toBe(FIXED_TEXT.noStorage.en);
+    expect(say('waiting', bare)).toBe(FIXED_TEXT.noWaiting.en);
+    expect(say('waiting', confirmed({ waiting_period_text: '-' }, {}, { waiting: '-' }))).toBe(FIXED_TEXT.noWaiting.en);
+    expect(say('gear', bare)).toBe(`${FIXED_TEXT.gearMinimum.en} ${FIXED_TEXT.gearNotFound.en}`);
+  });
+
+  it.each(['dose', 'water', 'waiting', 'reentry'] as const)('tells a crop that was not read from one that nobody confirmed: %s', (topic) => {
+    const ask = (row: number | null) => Speech.answer({ label: confirmed(), row, topic, language: EN }).text;
+    expect(ask(null)).toBe(FIXED_TEXT.cropNotFound.en);
+    for (const row of [1, 7, -1]) expect(ask(row)).toBe(FIXED_TEXT.cropNotConfirmed.en);
+  });
+
+  it('answers about the whole pack without a crop', () => {
+    for (const topic of ['product', 'danger', 'gear', 'storage'] as const) expect(Speech.answer({ label: confirmed(), row: null, topic, language: EN }).text).toBe(say(topic));
+  });
+
+  it.each(TOPICS)('never says "not on this label" about %s, whatever is missing', (topic) => {
+    const nothing = { water: 'nothing printed', waiting: 'nothing printed' };
+    const words = { water: 'As required', waiting: 'wet treatment' };
+    const noPack = { brand_name: null, triangle_colour: null, signal_word: null, storage_disposal: null, protective_gear: [] };
+    const labels = [confirmed({ reentry_period_text: null }, noPack, nothing), confirmed({ reentry_period_text: '-' }, noPack, { water: '-', waiting: '-' }), confirmed({ reentry_period_text: 'When dry' }, noPack, words), confirmed()];
+    for (const language of LANGUAGES) {
+      for (const label of labels) {
+        for (const row of [0, 7, null]) {
+          const { text } = Speech.answer({ label, row, topic, language: reviewed(language) });
+          expect(text).not.toContain(FIXED_TEXT.notOnLabel[language]);
+          expect(text).not.toMatch(/not on (?:this|the) label/i);
+        }
+      }
+    }
   });
 
   it('says only the half of the danger level that is printed', () => {
@@ -247,7 +287,7 @@ describe('an answer worded by a model', () => {
   });
 
   it('never fills in a missing field', () => {
-    expect(say('storage', confirmed({}, { storage_disposal: null }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.notOnLabel.en);
+    expect(say('storage', confirmed({}, { storage_disposal: null }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.noStorage.en);
   });
 });
 
@@ -368,5 +408,33 @@ describe('words in the waiting column that are not a number of days', () => {
 
   it('do not change the other answers', () => {
     expect(say('dose', confirmed({}, {}, { waiting: 'wet treatment' }))).toBe(say('dose'));
+  });
+});
+
+describe('words printed instead of an amount of water or a re-entry period', () => {
+  it.each([
+    ['As required', 'as required'],
+    ['500', 'as required'],
+    ['As required', 'nothing printed'],
+  ])('are not called missing: water read %j, typed %j', (water_text, water) => {
+    expect(say('water', confirmed({ water_text }, {}, { water }))).toBe(FIXED_TEXT.waterWords.en);
+  });
+
+  it('are not called missing: re-entry', () => {
+    expect(say('reentry', confirmed({ reentry_period_text: 'When dry' }))).toBe(FIXED_TEXT.reentryWords.en);
+    expect(say('reentry', confirmed({ reentry_period_text: '-' }))).toBe(FIXED_TEXT.noReentry.en);
+  });
+
+  it('do not mix with each other', () => {
+    const label = confirmed({}, {}, { water: 'as required' });
+    expect(say('waiting', label)).toBe(say('waiting'));
+    expect(say('reentry', label)).toBe(say('reentry'));
+  });
+
+  it('give the caution in a language where the sentence is not approved yet', () => {
+    const label = confirmed({ reentry_period_text: 'When dry' }, { storage_disposal: null, triangle_colour: null, signal_word: null }, { water: 'as required' });
+    for (const language of ['hi', 'te'] as const) {
+      for (const topic of ['water', 'reentry', 'danger', 'storage'] as const) expect(say(topic, label, reviewed(language))).toBe(FIXED_TEXT.caution[language]);
+    }
   });
 });
