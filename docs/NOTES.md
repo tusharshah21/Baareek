@@ -131,7 +131,7 @@ Deliberate damage to the 15 printed rows that have plain per-area doses:
 
 - A misread up to 15%, such as 200 read as 230, passes. A lower tolerance would catch more, but 5% would have wrongly rejected Gamely grapes if the 5.43% were used.
 - A fresh reviewer raised 20 points. Those that close a gap without changing the 15% are in SPEC 10.2. Not adopted: comparing each row with the rest of its table, rounding-aware limits, and a wider limit for dense liquids. They are under "Later" in `tasks/todo.md`. One review round, same model.
-- **Gap found:** the Extract schema has no field for units printed only in the column heading, so most rows would show "not checked". Task 6.3 covers it.
+- **Gap found:** the Extract schema has no field for units printed only in the column heading, so most rows would show "not checked". Done in Phase 5.
 
 ## Phase 4: core logic (26 December 2026)
 No Sarvam calls. All tests use made-up products, so they show that the rules work, not that real labels will be read well.
@@ -310,7 +310,14 @@ An independent reviewer read the full difference from main. Nothing critical. Fi
 - The floor guard missed conditional skips, tests that run alone and renamed test files.
 
 Not fixed, for Phase 6 or later:
-- Nobody confirms the brand and storage text yet (6.4).
-- When a corrected strength rejects a row late, water and waiting period are not typed a second time (6.4). They had already matched the reading once.
+- Nobody confirms the brand and storage text yet (6.1).
+- When a corrected strength rejects a row late, water and waiting period are not typed a second time (6.1). They had already matched the reading once.
 - The strength check does not look at the formulation field, so grams for a liquid are not caught there (13.1).
 - The floor guard cannot tell who approved an exception. Only looking at the change can.
+
+### The red run on main
+Phase 5 (`652cdaf`) passed on main. The second merge (`9412a7d`) failed there at the floor guard, so the steps after it were skipped. The same commit had passed every step on its own branch. On main the guard compares with the push before, and it found three test lines from Phase 5 that 5b replaced. The guard on the branch could not see this, because those lines were not on main yet:
+- Two in `gate.safety.test.ts`: typing everything twice used to clear a row whose strength does not fit. The new test says that it stays blocked.
+- One in `speech.safety.test.ts`: the list of fixed texts, which now has the approved sentences too.
+
+Lesson: when two branches are merged one after the other, run the guard with the first as its base before merging the second.
