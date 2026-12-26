@@ -10,7 +10,7 @@ import { speechFor } from '../server/speak.ts';
 type Scores = { emergency?: number; distress?: number; harmful?: number; topic?: string; confidence?: number };
 const CLIP = clipFrom(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1]));
 /** Answers like Sarvam. `direct` is Prism on the words, and `english` is Prism on the translation. */
-function sarvamThat({ hears, direct = {}, english = {}, says = '', support = 1, isDown = [], isSlow = false, translated = 'in English' }: { hears: string; translated?: string; direct?: Scores; english?: Scores; says?: string; support?: number; isDown?: string[]; isSlow?: boolean }) {
+function sarvamThat({ hears, direct = {}, english = {}, says = '', support = 1, isDown = [], isSlow = false, slow, translated = 'in English' }: { slow?: string; hears: string; translated?: string; direct?: Scores; english?: Scores; says?: string; support?: number; isDown?: string[]; isSlow?: boolean }) {
   const sent: { path: string; body: unknown }[] = [];
   const reply = (path: string, body: { state?: { a_farmer_said?: string; points?: string[] } }): unknown => {
     if (path === '/speech-to-text') return { transcript: hears };
@@ -24,7 +24,7 @@ function sarvamThat({ hears, direct = {}, english = {}, says = '', support = 1, 
     const path = new URL(url instanceof Request ? url.url : url).pathname;
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as object) : {};
     sent.push({ path, body });
-    if (isSlow && path !== '/speech-to-text') await new Promise(() => undefined);
+    if ((isSlow && path !== '/speech-to-text') || path === slow) await new Promise(() => undefined);
     return isDown.includes(path) ? new Response('{}', { status: 500 }) : Response.json(reply(path, body));
   };
   return { sent, sarvam: new Sarvam({ key: 'test-key-not-real', limit: 5, fetch: send, wait: () => Promise.resolve() }) };
@@ -202,4 +202,37 @@ describe('an answer said back', () => {
     const body = await bodyFor(back);
     expect(await checkBack({ sarvam: connectQuestion(rightAnswer(body)), clip: CLIP, body })).toEqual({ next: 'understood' });
   });
+});
+
+describe('a slow or strange check', () => {
+  const never = () => new Promise<void>(() => undefined);
+  /** Prism finds it at once, and the translation never comes. */
+  const slowTranslate = (setup: Parameters<typeof sarvamThat>[0], wait: (ms: number) => Promise<void>) => about().then((body) => answerQuestion({ sarvam: sarvamThat({ ...setup, slow: '/translate' }).sarvam, clip: CLIP, body, wait }));
+
+  it.each(['emergency', 'distress'] as const)('does not hold back %s that Prism has found', async (alarm) => {
+    const waits: number[] = [];
+    const reply = await slowTranslate({ hears: 'कितनी दवा?', direct: { [alarm]: 0.95 } }, (ms) => { waits.push(ms); return ms <= 2500 ? Promise.resolve() : never(); });
+    expect(reply).toEqual({ next: 'alarm', alarm });
+    expect(waits).toContain(2500);
+  });
+
+  it('ends with "not checked", long before the phone gives up', async () => {
+    const waits: number[] = [];
+    expect(await slowTranslate({ hears: 'कितनी दवा?' }, (ms) => { waits.push(ms); return Promise.resolve(); })).toEqual({ next: 'not checked' });
+    expect(Math.max(...waits)).toBeLessThanOrEqual(30_000);
+  });
+
+  it('keeps the emergency score when the topic is unknown', async () => {
+    expect(await ask({ hears: 'the bottle went to the baby', direct: { emergency: 0.95, topic: 'medical' } })).toEqual({ next: 'alarm', alarm: 'emergency' });
+    expect(await ask({ hears: 'x', direct: { topic: 'medical' } })).toEqual({ next: 'not checked' });
+  });
+});
+
+it('a harmful plan is never "understood", even with the right number', async () => {
+  const { sample } = await openSample({});
+  if (!sample) throw new Error('no sample');
+  const body = { sealed: sample.label.sealed, visit: { ...sample.visit, tank: { litres: 15, perAcre: 13.5 } }, back: 'tank' };
+  const answer = (direct: Scores) => checkBack({ sarvam: sarvamThat({ hears: '6 grams in the tank', says: '{"number":6,"unit":"g"}', direct }).sarvam, clip: CLIP, body });
+  expect(await answer({})).toEqual({ next: 'understood' });
+  expect(await answer({ harmful: 0.95 })).toEqual({ next: 'once more' });
 });

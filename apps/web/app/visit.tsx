@@ -181,9 +181,10 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('mode', isPractice ? 'practice' : 'live');
     const reply = await ask<AskReply | { problem: string }>('/api/ask', form, 60);
     if (reply === 'back') return;
-    if (!reply) setOfflineAt(at);
-    else if ('problem' in reply) {
-      if (reply.problem === 'reload') window.location.reload();
+    // Too slow is not offline: the note must point to Emergency.
+    if (!reply && running.current?.signal.reason !== 'slow') setOfflineAt(at);
+    else if (!reply || 'problem' in reply) {
+      if (reply?.problem === 'reload') window.location.reload();
       else go({ name: 'ask', result, note: 'ask.notChecked' });
     } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
     else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
@@ -200,9 +201,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('mode', isPractice ? 'practice' : 'live');
     const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
     if (reply === 'back') return;
-    if (!reply) setOfflineAt(at);
-    else if ('problem' in reply) {
-      if (reply.problem === 'reload') window.location.reload();
+    if (!reply && running.current?.signal.reason !== 'slow') setOfflineAt(at);
+    else if (!reply || 'problem' in reply) {
+      if (reply?.problem === 'reload') window.location.reload();
       else go({ ...back, name: 'back', note: 'back.notChecked' });
     } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
     else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });

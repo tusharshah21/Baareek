@@ -12,6 +12,8 @@ export type AskReply =
 
 /** How long a person in danger waits for the other checks, when the words alone were enough. */
 const SOON = 2500;
+/** How long the checks may take in all. The phone gives up after 60 seconds, and then nothing would point to Emergency. */
+const LONGEST_CHECK = 25_000;
 
 const isFixed = (say: Say): say is Say & FixedText => say in FIXED_TEXT;
 /** Hindi or Telugu by its letters. Null for English, which needs no translation. */
@@ -40,21 +42,25 @@ export async function listenTo({ sarvam, clip, how, risk = keywordRisk, wait = (
   const heard = await hear(sarvam, clip, null, how);
   if (heard === '') return { next: 'not heard' };
 
-  const risks: Risk[] = [risk(heard)];
+  const risks: Risk[] = [];
+  let onAlarm: () => void;
+  const alarmed = new Promise<void>((resolve) => { onAlarm = resolve; });
   const add = <T extends Risk>(one: T): T => {
     risks.push(one);
+    if (alarmFrom(risks)) onAlarm();
     return one;
   };
+  add(risk(heard));
   const from = toTranslate(heard);
   const checks = Promise.allSettled([judge(sarvam, heard).then(add), from ? toEnglish(sarvam, heard, from).then((english) => checkRisk(sarvam, english)).then(add) : null]);
+  // The first check that finds something is enough. The others get a moment more, for distress in the same sentence.
+  const done = await Promise.race([checks, alarmed, wait(LONGEST_CHECK)]);
   if (alarmFrom(risks)) await Promise.race([checks, wait(SOON)]);
-  const early = alarmFrom(risks);
-  if (early) return { next: 'alarm', alarm: early };
-  const [judged, second] = await checks;
   const alarm = alarmFrom(risks);
   if (alarm) return { next: 'alarm', alarm };
-  // A check that did not run might have found an emergency.
-  if (judged.status === 'rejected' || second.status === 'rejected') return { next: 'not checked' };
+  // A check that did not run or did not end might have found an emergency.
+  const [judged, second] = done ?? [];
+  if (judged?.status !== 'fulfilled' || second?.status !== 'fulfilled') return { next: 'not checked' };
   return { next: 'heard', heard, judged: judged.value };
 }
 

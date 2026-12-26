@@ -174,3 +174,10 @@ describe('the most natural right answers', () => {
   it.each(['6 grams in every mug of water', '6 grams is too little, I will put a full cup', '6 ग्राम से ज्यादा', 'more than 6 grams', '6 grams per litre', '6 గ్రాముల కంటే ఎక్కువ'])('dangerous for the tank, even if Prism is sure: %s', (heard) => { expect(said('tank', heard, 6, 'g', [1])).toBe(false); });
   it.each(['I wear goggles so it does not get in my eyes', 'A mask, so that it cannot go into my mouth'])('no emergency in good gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBeNull(); });
 });
+
+describe('answers that a third reviewer got through', () => {
+  it.each(['I put 6 grams with one bottle of urea in the tank', '6 grams and one packet of the other medicine in the tank', '6 grams with urea', 'at least 6 grams in the tank', 'over 6 grams', '6 grams and then 6 grams in the tank'])('not understood for the tank: %s', (heard) => { expect(said('tank', heard, 6, 'g', [1])).toBe(false); });
+  it.each(['wait up to 14 days after the last spray', 'harvest in 14 days or sooner', 'at most 14 days', 'not more than 14 days'])('not understood for the wait: %s', (heard) => { expect(said('waiting', heard, 14, 'day', [1])).toBe(false); });
+  it.each(['6 grams in one tank', 'एक टंकी में 6 ग्राम', 'ఒక ట్యాంకులో 6 గ్రాములు', 'Not over 6 grams'])('still understood: %s', (heard) => { expect(said('tank', heard, 6, 'g')).toBe(true); });
+  it('keeps an emergency that is not about the gear', () => { expect(alarmFrom([recallRisk('we cannot reach the hospital')])).toBe('emergency'); });
+});

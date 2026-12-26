@@ -149,3 +149,11 @@ describe('time and cost', () => {
     expect(() => setup([fine], limit)).toThrow('20');
   });
 });
+
+it('starts nothing more after it was stopped, so that no call comes after the count', async () => {
+  const { sarvam } = setup([fine]);
+  let isRun = false;
+  sarvam.stop();
+  expect((await failure(sarvam.step('late', 1, () => { isRun = true; return Promise.resolve({ value: 1, price: 1 }); }))).code).toBe('over budget');
+  expect([isRun, sarvam.mostSpent]).toEqual([false, 0]);
+});

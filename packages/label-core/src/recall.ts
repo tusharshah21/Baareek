@@ -125,7 +125,7 @@ export function recallOf(label: Speakable, topic: RecallTopic, tank: Tank | unde
   if (topic === 'tank') {
     const result = tank ? tankOf(label, 0, tank) : null;
     if (!tank || !result || result.amount === null) return null;
-    return { points: [`Put ${String(result.amount)} ${result.unit} of the product in one tank of ${String(tank.litres)} litres.`], amount: { value: result.amount, unit: result.unit }, alsoFine: [{ value: 1, unit: null }, { value: tank.litres * 1000, unit: 'ml' }] };
+    return { points: [`Put ${String(result.amount)} ${result.unit} of the product in one tank of ${String(tank.litres)} litres.`], amount: { value: result.amount, unit: result.unit }, alsoFine: [{ value: tank.litres * 1000, unit: 'ml' }] };
   }
   const waiting = label.rows[0]?.waiting;
   if (waiting?.unit !== 'day') return null;
@@ -145,17 +145,17 @@ const LOWEST_SHOWN_NUMBER = 0.9;
 const wordy = (...patterns: string[]): RegExp => new RegExp(plainWord(patterns.join('|')), 'u');
 /** The right number and the opposite meaning: "within 14 days". Prism judges it too. Drafts in Hindi and Telugu, not checked by a native speaker. */
 const NO_WAIT = wordy(
-  '\\b(?:within|inside|under|less than|no need|too long|or just|skip|anyway)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|\\bbut\\b.*\\b(?:harvest|pick|cut|sell|today|tomorrow|now)\\b',
+  '\\b(?:within|inside|under|less than|no need|too long|or just|skip|anyway|up to|upto|at most|maximum|sooner|earlier|(?:not|no) more than)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|\\bbut\\b.*\\b(?:harvest|pick|cut|sell|today|tomorrow|now)\\b',
   'के अंदर|के भीतर|जरूरत नहीं|नहीं रुक|तक (?:.* )?(?:काट|तोड़) सक|లోపు|లోపల|లోగా|ముందే|రోజుల(?:కు)? ముందు|క్కర|అవసరం లేదు|ఆగను',
 );
 /** "14 days before harvest" is right. "Harvest before 14 days" is not, unless the person says not to. */
 const BEFORE = wordy('\\bbefore\\b(?! (?:the |my |i |we |you |any )?(?:harvest|pick|cut|sell|eat|reap|collect))|दिन(?:ों)? (?:से |के )?पहले');
 const NOT = wordy('\\b(?:not|dont|never|cannot|cant|wont)\\b|नहीं|मत');
-const TOO_MUCH = wordy('\\b(?:every|each) (?!tank|pump|sprayer)|\\btoo (?:little|less|few)\\b|\\b(?:extra|mugs?|cups?)\\b|से (?:ज्यादा|अधिक|ऊपर)|కంటే ఎక్కువ');
+const TOO_MUCH = wordy('\\b(?:every|each) (?!tank|pump|sprayer)|\\btoo (?:little|less|few)\\b|\\b(?:extra|mugs?|cups?|at least|over|above|minimum|urea|fertili[sz]er|bottles?|packets?|sachets?|other|another|second|then)\\b|से (?:ज्यादा|अधिक|ऊपर)|कम से कम|यूरिया|खाद|दूसर|బాటిల్|యూరియా|ఎరువు|వేరే|ఇంకో|కనీసం|కంటే ఎక్కువ');
 const isOpposite = (words: string, isDays: boolean): boolean => (isDays ? NO_WAIT.test(words) || (BEFORE.test(words) && !NOT.test(words)) : TOO_MUCH.test(words));
 /** Words around a number that do not change a right answer. */
 const AT_LEAST = /\b(?:(?:not|no) less than|at least)\b/giu;
-const AT_MOST = /\b(?:(?:not|no) more than|at most|(?:per|each|every) (?:tank|pump|sprayer))\b|(?:प्रति|हर) (?:टंकी|टैंक|पंप)|ప్రతి ట్యాంక్\S*/giu;
+const AT_MOST = /\b(?:(?:not|no) (?:more than|over|above)|at most|(?:per|each|every|one) (?:tank|pump|sprayer))\b|(?:प्रति|हर|एक) (?:टंकी|टैंक|पंप)|(?:ప్రతి|ఒక) ట్యాం\S*/giu;
 
 /** The model's number must be in the words, and must be the right one. Every other amount in the words must be harmless. */
 function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }: { amount: Amount; alsoFine: Amount[] }): boolean {
@@ -166,7 +166,7 @@ function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }
   if (!said || number === null || known === undefined || isOpposite(simple(plain), isDays)) return false;
   // The question asks for days, so a bare number is in days. An amount in a tank needs its unit: "six" can be six spoons.
   const isRight = (one: Amount) => isSame(one, amount) || (isDays && one.unit === null && isSame({ ...one, unit: 'day' }, amount));
-  return isRight({ value: number * (known?.times ?? 1), unit: known?.unit ?? null }) && said.some(isRight) && said.every((one) => isRight(one) || alsoFine.some((fine) => isSame(one, fine)));
+  return isRight({ value: number * (known?.times ?? 1), unit: known?.unit ?? null }) && (isDays ? said.some(isRight) : said.filter(isRight).length === 1) && said.every((one) => isRight(one) || alsoFine.some((fine) => isSame(one, fine)));
 }
 
 /** `shown`: how surely the answer shows each point, from 0 to 1. Numbers need code and the model to agree. */
@@ -179,7 +179,7 @@ export function hasUnderstood({ heard, claim, shown, recall }: { heard: string; 
 
 const WORN = /\b(?:cloth|mask|scarf|towel|handkerchief|goggles|glasses|gloves|shield|respirator|cover)\s+(?:(?:tied|wrapped)\s+)?(?:on|over|around)\s+(?:my|his|her|their|the)\s+(?:eyes?|nose|mouth|face|skin|hands?)\b/giu;
 /** "So it does not get in my eyes". */
-const KEPT_OUT = /\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]?t|cannot|can['\u{2019}]?t|won['\u{2019}]?t)\s+(?:get|go|fall|come|enter|reach|touch)\s+(?:in|into|on|onto)?\s*(?:my|the|his|her|their)\s+\w+/giu;
+const KEPT_OUT = /\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]?t|cannot|can['\u{2019}]?t|won['\u{2019}]?t)\s+(?:get|go|fall|come|enter|reach|touch)\s+(?:in|into|on|onto)?\s*(?:my|the|his|her|their)\s+(?:eyes?|nose|mouth|face|skin|hands?|body)\b/giu;
 /** Something reached the gear, or came through it. */
 const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain)/iu;
 /** "A cloth on my face" is a good answer about gear, and no emergency. Everything else in the words still counts. */

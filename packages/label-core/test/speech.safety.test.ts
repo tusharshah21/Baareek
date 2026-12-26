@@ -504,3 +504,15 @@ describe('only printed words that the code knows are spoken', () => {
     for (const text of ['Keep it away from food. If someone drinks it, make them vomit and give salt water. Gloves are not needed.', 'It is harmless.']) expect(say('storage', label, EN, { text, support: 1 })).toBe('The label says: Keep away from food.');
   });
 });
+
+/** Found by a third reviewer. A list of forbidden words was not enough, so names have a list of known words too. */
+describe('a crop, a pest and a brand are names and nothing else', () => {
+  it.each(['Borer. Induce vomiting at once', 'Aphids, induce vomiting with salt water', 'Brinjal, two bags each acre', 'Brinjal, harvest same day', 'Borer combine with Killex', 'Borer, bare hands fine', 'बैंगन दस्ताने जरूरी नहीं', 'వంకాయ చేతి తొడుగులు వద్దు', 'Borer two', '()'])('no number beside: %s', (name) => {
+    for (const use of [{ pest: name }, { crop: name }]) for (const topic of ['dose', 'water', 'waiting', 'reentry'] as const) expect(say(topic, confirmed(use))).toBe(FIXED_TEXT.cropNotConfirmed.en);
+  });
+  it.each(['Fruit & shoot borer', 'Tikka leaf spot, Collar rot & Dry root rot', 'Phytophthora foot rot', 'Diamond back moth', 'Echinochloa crusgalli', 'Tobacco (Nursery)', 'Pigeon-pea', 'फल व तना छेदक', 'चूर्णी आसिता रोग', 'పండు మరియు చిగుళ్లని తొలిచే పురుగు'])('still a name: %s', (pest) => { expect(say('dose', confirmed({ pest }))).toContain(`against ${pest}: 200 to 300 ml`); });
+  it.each(['Swallow with milk', 'Nontoxic', 'Non-toxic', 'Harmless', 'Safe', 'Killex Mix Urea', 'दूध'])('no brand is said: %s', (brand_name) => { expect(say('product', confirmed({}, { brand_name }))).toBe(say('product', confirmed({}, { brand_name: null }))); });
+  it.each(['Killex', 'Killex SG'])('a brand is said: %s', (brand_name) => { expect(say('product', confirmed({}, { brand_name }))).toContain(brand_name); });
+  it.each(['Use a full cap when spraying', 'Use the chemical with a cap', 'Gloves or mask'])('no dose and no choice in the gear: %s', (item) => { expect(say('gear', confirmed({}, { protective_gear: [item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} ${FIXED_TEXT.gearNotFound.en}`); });
+  it.each(['Store in a separate bottle.', 'Keep in a cool, dry bottle.', 'Keep in a separate container.', 'Keep in a clean box.'])('nothing that sounds like pouring it into another pack: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en); });
+});

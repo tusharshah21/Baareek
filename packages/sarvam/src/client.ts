@@ -35,6 +35,7 @@ export class Sarvam {
   readonly #limit: number;
   readonly #fetch: typeof fetch;
   #reserved = 0;
+  #isStopped = false;
   readonly wait: (ms: number) => Promise<void>;
   readonly calls: Call[] = [];
 
@@ -58,12 +59,18 @@ export class Sarvam {
     return this.spent + this.#reserved;
   }
 
+  /** No new step from now on. A step that is running already is in `mostSpent`. */
+  stop(): void {
+    this.#isStopped = true;
+  }
+
   /**
    * Records the time and cost of one step. It does not start if its highest price could pass the limit.
    * Prices are before GST. A step that fails counts at its highest price, because it may have been charged.
    */
   async step<T>(what: string, highestPrice: number, run: () => Promise<{ value: T; price: number }>): Promise<T> {
     const most = highestPrice * GST;
+    if (this.#isStopped) throw new SarvamError('over budget', null, `Stopped before "${what}": the request is over.`);
     if (this.spent + this.#reserved + most > this.#limit) {
       throw new SarvamError('over budget', null, `Stopped before "${what}": it could pass the limit of ${this.#limit} rupees.`);
     }

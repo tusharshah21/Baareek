@@ -170,3 +170,15 @@ test('lets go of the microphone when it cannot record', async ({ page }) => {
   await expect(page.getByRole('alert').filter({ hasText: 'I cannot use the microphone.' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { tracks: MediaStreamTrack[] }).tracks.map(({ readyState }) => readyState))).toEqual(['ended']);
 });
+
+test('points to Emergency when the check takes too long, and does not call it a lost connection', async ({ page }) => {
+  await page.clock.install();
+  await page.route('**/api/ask', () => undefined);
+  await toAsk(page);
+  const asked = page.waitForRequest('**/api/ask');
+  await speak(page);
+  await asked;
+  await page.clock.fastForward(61_000);
+  await expect(page.getByText('If someone is ill or hurt, press Emergency.')).toBeVisible();
+  await expect(page.getByText('There is no connection.')).toBeHidden();
+});

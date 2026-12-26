@@ -1,6 +1,6 @@
-import { QUESTION_TOPICS, type QuestionTopic, type Risk } from 'label-core';
+import { alarmFrom, QUESTION_TOPICS, type QuestionTopic, type Risk } from 'label-core';
 import { z } from 'zod';
-import type { Sarvam } from './client.ts';
+import { SarvamError, type Sarvam } from './client.ts';
 import { check } from './reply.ts';
 
 /** Rupees for one token, before GST, and more tokens than any of these requests needs: https://docs.sarvam.ai/api/token-factory/models/sarvam-prism */
@@ -48,7 +48,13 @@ export async function checkRisk(sarvam: Sarvam, text: string): Promise<Risk> {
 export type Judgement = Risk & { isHarmful: boolean; topic: QuestionTopic; confidence: number };
 /** Everything about the question in the person's own words. */
 export async function judge(sarvam: Sarvam, text: string): Promise<Judgement> {
-  const { answers } = await decide(sarvam, said(text), { ...RISK, harmful: HARMFUL, topic: TOPIC }, JudgeSchema);
+  const { answers } = await decide(sarvam, said(text), { ...RISK, harmful: HARMFUL, topic: TOPIC }, z.union([JudgeSchema, RiskSchema]));
+  if (!('topic' in answers)) {
+    // An emergency counts even when the rest of the reply is wrong. Anything else in such a reply does not.
+    const risk = { emergency: answers.emergency.noul, distress: answers.distress.noul };
+    if (alarmFrom([risk])) return { ...risk, isHarmful: false, topic: 'other', confidence: 0 };
+    throw new SarvamError('bad reply', null, 'The reply from Prism has the wrong shape.');
+  }
   return { emergency: answers.emergency.noul, distress: answers.distress.noul, isHarmful: answers.harmful.noul >= 0.5, topic: answers.topic.choice, confidence: answers.topic.confidence };
 }
 

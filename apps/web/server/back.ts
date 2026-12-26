@@ -26,6 +26,8 @@ export async function checkBack({ sarvam, clip, body, wait }: Question): Promise
   if (question === 'start again') return { next: question };
   const { topic, recall, tank } = question;
   const { heard } = said;
+  // The right number in a harmful plan, such as with a bottle of something else.
+  if (said.judged.isHarmful) return { next: 'once more' };
   try {
     const [claim, shown] = await Promise.all([recall.amount ? pullAmount(sarvam, screenText(`back.${topic}`, 'en', { litres: String(tank?.litres) }), heard) : null, shows(sarvam, heard, recall.points)]);
     return { next: hasUnderstood({ heard, claim, shown, recall }) ? 'understood' : 'once more' };

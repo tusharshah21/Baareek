@@ -32,6 +32,8 @@ export async function POST(request: Request): Promise<Response> {
     console.error(`Sarvam: ${error.code}, ${String(error.status)}`);
     return no(error.code, 502);
   } finally {
+    // The reply does not wait for every check. None may start a call that is not counted.
+    sarvam.stop();
     await spend.finish(isLive() ? sarvam.mostSpent : 0);
   }
 }

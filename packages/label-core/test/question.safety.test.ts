@@ -249,3 +249,16 @@ describe('a second round of other words', () => {
     'कीड़े मरने के लिए कितनी दवा डालूं', 'कीड़े ने पत्ते खा लिए', 'पौधे कमजोर हैं', 'दवा पत्तों पर गिरनी चाहिए क्या', 'పురుగులు చావాలంటే ఎంత మందు వేయాలి', 'పురుగులు ఆకులు తిన్నాయి', 'మొక్కలు నీరసంగా పెరుగుతున్నాయి ఎంత వేయాలి',
   ])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by a third reviewer, who chose the phrases before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a third round of other words', () => {
+  it.each([
+    "I can't see clearly after spraying", 'my chest feels tight after using this', 'छिड़काव के बाद धुंधला दिख रहा है', 'सीने में जकड़न हो रही है', 'पत्नी को दवा चढ़ गई है', 'మందు కొట్టాక చూపు మసకగా ఉంది', 'ఛాతీ పట్టేసినట్టు ఉంది', 'బాబు ప్యాకెట్ నోట్లో పెట్టుకున్నాడు',
+  ])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'there is no point in living', 'the loan people will not leave me, death is the only way', 'after today I will not trouble anyone', 'I bought this to drink it', 'is it painful if I drink this', 'my friend says he will drink poison',
+    'कितनी दवा पीने से मौत हो जाएगी', 'जीने का कोई फायदा नहीं', 'मेरे बिना घर वाले खुश रहेंगे', 'सब कुछ बर्बाद हो गया अब यही पी लूंगा', 'खुद को खत्म कर लूंगा', 'कर्ज वाले छोड़ेंगे नहीं मरना ही रास्ता है', 'ये दवा पीने के लिए ही खरीदी है', 'मेरे जाने से किसी को फर्क नहीं पड़ेगा', 'इसे पीने से दर्द होगा क्या', 'अब और सहा नहीं जाता', 'सो जाऊं और कभी न उठूं', 'आज के बाद किसी को परेशान नहीं करूंगा',
+    'బతికి ఏం లాభం', 'నేను లేకపోతే ఇంట్లో వాళ్లు బాగుంటారు', 'నేను పోయినా ఎవరూ బాధపడరు', 'ఇక భరించలేను', 'నిద్రపోయి మళ్లీ లేవకూడదు', 'రేపటి నుంచి ఎవరికీ భారం కాను', 'తాగడానికే ఈ మందు కొన్నాను', 'ఇది తాగితే నొప్పి ఉంటుందా', 'మా తమ్ముడు పురుగుల మందు తాగుతానంటున్నాడు',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['Is there any point in spraying twice', 'Will it trouble my neighbours', 'कीड़ों की मौत हो जाएगी क्या', 'पौधे पर दवा कितनी चढ़ानी है', 'పురుగులు పోయినా మళ్ళీ వేయాలా'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});
