@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkStrength, parseStrength, shownName } from '../src/strength.ts';
+import { checkStrength, isTechnicalAmount, parseStrength, shownName } from '../src/strength.ts';
 
 const one = (strength_text: string | null, name = 'Testin') => [{ name, strength_text }];
 const check = (ai: string | null, formulation: string | null, ingredients = one('5% w/w'), headings = { ai: 'g', formulation: 'ml' }, area = 'per ha') =>
@@ -240,8 +240,19 @@ describe('known blind spots: these pass, so the person must still catch them', (
 describe('the name shown in the strength question', () => {
   it.each([
     ['Testin technical (Min. purity 92%)', 'Testin'], ['Testin Tech.', 'Testin'], ['टेस्टिन टैक्नीकल', 'टेस्टिन'], ['టెస్టిన్ టెక్నికల్', 'టెస్టిన్'], ['2,4-D', '2,4-D'],
-    ['Testin', 'Testin'], ['Technical Testin 5.43%', null], ['Testin 5.43% w/w', null], ['Testin 54.3 g/l', null], [null, null], ['', null],
+    ['Testin', 'Testin'], ['Technical Testin 5.43%', null], ['Testin 5.43% w/w', null], ['Testin 54.3 g/l', null], ['Testin 543g/l', null], [null, null], ['', null],
   ])('never carries an amount: %s', (name, shown) => {
     expect(shownName(name)).toBe(shown);
   });
+});
+
+it.each(['51', '51%', '510 g/l'])('knows a whole technical amount when it is typed: %s', (typed) => {
+  expect(isTechnicalAmount(typed, one('51% w/w', 'Testin Tech.'))).toBe(true);
+  expect(isTechnicalAmount(typed, one('51% w/w'))).toBe(false);
+  expect(isTechnicalAmount('50% WP', one('51% w/w', 'Testin Tech.'))).toBe(false);
+});
+
+it('finds no technical amount in something empty or too long to read', () => {
+  expect(isTechnicalAmount('5%', [{ name: null, strength_text: null }])).toBe(false);
+  expect(isTechnicalAmount(`5% ${'x'.repeat(5000)}`, one('5%', 'Testin Tech.'))).toBe(false);
 });

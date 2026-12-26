@@ -71,7 +71,7 @@ export function shownName(name: string | null): string | null {
 const numbersIn = (text: string): number[] => ((clean(text) ?? '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 /** True when a typed strength is an amount that the reading marked as technical. A person may have copied it from the composition list. */
 export function isTechnicalAmount(typed: string, ingredients: Ingredient[]): boolean {
-  const technical = ingredients.filter(isTechnical).flatMap(({ name, strength_text }) => numbersIn(strength_text ?? name ?? ''));
+  const technical = ingredients.filter(isTechnical).flatMap(({ name, strength_text }) => numbersIn([strength_text ?? name].join('')));
   const percent = (parseStrength(typed) ?? 0) * 100;
   return technical.some((amount) => numbersIn(typed).includes(amount) || Math.abs(amount - percent) < 1e-9);
 }

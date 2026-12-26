@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../src/label.ts';
-import { checkTable, readAmounts, type CheckName, type Table } from '../src/rows.ts';
+import { checkTable, readAmounts, type CheckName, type Table, whyBlocked } from '../src/rows.ts';
 
 // "Testkill 5%" is made up. So are its crops, pests and doses.
 const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };
@@ -512,6 +512,18 @@ describe('a printed area that cannot be right', () => {
     expect(blocked({ ai_dose_text: '1.8 g a.i./vine' })).toMatch(/^The dose is per area/);
   });
 
+  it('uses the area a person typed when the reading has none', () => {
+    const typed = { basis: { per: 'hectare' }, water: null } as const;
+    const noArea = (water_text: string) => row({ ...NORMAL, area_basis: null, water_text });
+    expect(whyBlocked(noArea('2'), HEADINGS, null)).toBeNull();
+    expect(whyBlocked(noArea('2'), HEADINGS, typed)).toMatch(/^The water is too little/);
+    expect(whyBlocked(noArea('600'), HEADINGS, typed)).toBeNull();
+  });
+
+  it('does not judge a cell that is too long to read', () => {
+    expect(blocked({ water_text: `2 L/tree ${'x'.repeat(5000)}` })).toBeNull();
+  });
+
   it('leaves a normal row alone', () => {
     expect(result({})).toMatchObject({ rejected: false, blocked: null });
     expect(blocked({ water_text: '250-500' })).toBeNull();
@@ -527,6 +539,7 @@ describe('a printed area that cannot be right', () => {
     expect(blocked({ water_text: '20', area_basis: 'per acre' })).not.toBeNull();
     expect(blocked({ water_text: '21', area_basis: 'per acre' })).toBeNull();
     expect(blocked({ water_text: '20 L/acre' })).not.toBeNull();
+    expect(blocked({ water_text: '21 L/acre' })).toBeNull();
   });
 
   it('says nothing about a dose that names its own basis', () => {
