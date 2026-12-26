@@ -137,3 +137,19 @@ it('nothing but a comparison can make a checked row', () => {
   expect(BlindRow.isFor(Object.create(BlindRow.prototype) as object, ROW)).toBe(false);
   expect(Object.isFrozen(row)).toBe(true);
 });
+
+describe('a field that the AI could not read', () => {
+  it.each([['water', 'water_text', '500 L'], ['waiting', 'waiting_period_text', '14 days']] as const)('is typed twice, and only that field: %s', (field, cell, value) => {
+    const blank = reading({ [cell]: null });
+    for (const text of [value, 'nothing printed']) {
+      expect(again([typing({ [field]: text })], blank)).toEqual([field]);
+      expect(again([typing({ [field]: text }), typing({ [field]: text })], blank)).toEqual([]);
+    }
+    expect(again([typing({ [field]: value }), typing({ [field]: 'nothing printed' })], blank)).toEqual([field]);
+  });
+
+  it('does not help the other fields', () => {
+    const blank = reading({ water_text: null });
+    expect(again([typing({ dose: '250 ml' })], blank)).toEqual(['dose', 'water']);
+  });
+});

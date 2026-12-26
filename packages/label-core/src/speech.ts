@@ -86,7 +86,10 @@ export class Speech {
     const { label, topic, draft } = ask;
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
-    const text = template(label, label.rows[ask.row], topic, language);
+    const row = label.rows[ask.row];
+    // "Not on this label" would be wrong: something is printed there, and it is not a number of days.
+    if (topic === 'waiting' && label.record.waitingWords[ask.row]) return Speech.fixed('caution', ask.language);
+    const text = template(label, row, topic, language);
     if (!text) return Speech.fixed('notOnLabel', ask.language);
     const isDraftSafe = draft && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language);
     return new Speech(isDraftSafe ? draft.text : text, language);

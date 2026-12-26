@@ -448,7 +448,7 @@ describe('the typed dose is checked too', () => {
     const { speakable, missing } = visit(label({ formulation_dose_text: '2000' }), { dose: '200 ml' });
     expect(missing).toEqual([]);
     expect(speakable?.rows[0]?.dose).toMatchObject({ min: 200, max: 200, unit: 'ml' });
-    expect(speakable?.record).toEqual({ correctedDose: [0], notActive: [] });
+    expect(speakable?.record).toEqual({ correctedDose: [0], notActive: [], filledIn: [], waitingWords: [null] });
     expect(visit(label({ formulation_dose_text: '200-300', ai_dose_text: '10-16' }), { dose: '200-320 ml' }).speakable?.record.correctedDose).toEqual([0]);
   });
 
@@ -462,7 +462,7 @@ describe('the typed dose is checked too', () => {
 
   it('records which ingredient the person called not active', () => {
     const from = label({}, { active_ingredients: [{ name: 'Testin', strength_text: '5%' }, { name: 'Lactose', strength_text: 'q.s.' }] });
-    expect(visit(from, {}, { strengths: [matches, { choice: 'not active' }] }).speakable?.record).toEqual({ correctedDose: [], notActive: ['Lactose'] });
+    expect(visit(from, {}, { strengths: [matches, { choice: 'not active' }] }).speakable?.record).toEqual({ correctedDose: [], notActive: ['Lactose'], filledIn: [], waitingWords: [null] });
   });
 });
 
@@ -479,4 +479,74 @@ describe('a typed strength that is really the technical amount', () => {
     expect(answer(from('Testin technical', '5.43% w/w'), '5% SC')).toEqual([]);
     expect(answer(from('Testin a.i.', '5.43% w/w'), '5.43%')).toEqual([]);
   });
+});
+
+describe('a water or waiting period that the AI could not read', () => {
+  const NAMES = { crop: fixed('Brinjal'), pest: fixed('Borer') };
+  const visit = (from: CheckedReading, typing: Partial<Typing> = {}, names: Partial<RowConfirmation> = NAMES) =>
+    Speakable.forVisit(from, confirm(from, [], { rows: [confirmRow(from, 0, { blind: typed(from, 0, typing), ...names })] }));
+
+  it('is recorded when the person types a number there', () => {
+    const { speakable, missing } = visit(read({ uses: [{ ...use, water_text: null, waiting_period_text: ' ' }] }));
+    expect(missing).toEqual([]);
+    expect(speakable?.record.filledIn).toEqual([{ row: 0, field: 'water' }, { row: 0, field: 'waiting' }]);
+    expect(speakable?.rows[0]).toMatchObject({ water: { min: 500 }, waiting: { min: 14 } });
+  });
+
+  it('is not recorded for "nothing printed", or when the AI read something', () => {
+    expect(visit(read({ uses: [{ ...use, water_text: null }] }), { water: 'nothing printed' }).speakable).toMatchObject({ record: { filledIn: [] }, rows: [{ water: null }] });
+    expect(visit(read()).speakable?.record.filledIn).toEqual([]);
+    expect(visit(read({ uses: [{ ...use, water_text: '-' }] })).speakable?.record.filledIn).toEqual([]);
+  });
+
+  it('is still blocked when the typed water is too little', () => {
+    expect(visit(read({ uses: [{ ...use, water_text: null }] }), { water: '2 L' })).toEqual({ speakable: null, missing: ['a printed area that fits the row'] });
+  });
+});
+
+describe('names on a row with a field that the AI could not read', () => {
+  const visit = (change: object, names: Partial<RowConfirmation>) => {
+    const from = read({ uses: [{ ...use, ...change }] });
+    return Speakable.forVisit(from, confirm(from, [], { rows: [confirmRow(from, 0, names)] }));
+  };
+
+  it.each([{ water_text: null }, { waiting_period_text: '' }])('have to be typed, and the re-entry period does not: %j', (blank) => {
+    expect(visit(blank, {}).missing).toEqual(['crop', 'pest']);
+    expect(visit(blank, { crop: fixed('Brinjal'), pest: fixed('Fly') })).toMatchObject({ missing: [], speakable: { rows: [{ pest: 'Fly', reentry: { min: 24 } }] } });
+  });
+
+  it('can match when nothing is blank', () => {
+    expect(visit({}, {}).missing).toEqual([]);
+  });
+});
+
+describe('words in place of a waiting period', () => {
+  const words = (printed: string | null, waiting: string) => {
+    const from = read({ uses: [{ ...use, waiting_period_text: printed }] });
+    const rows = [confirmRow(from, 0, { crop: fixed('Brinjal'), pest: fixed('Borer'), blind: typed(from, 0, { waiting }) })];
+    const { speakable } = Speakable.forVisit(from, confirm(from, [], { rows }));
+    return { waiting: speakable?.rows[0]?.waiting, waitingWords: speakable?.record.waitingWords };
+  };
+
+  it.each([
+    [null, 'Wet  seed treatment', 'Wet  seed treatment'],
+    ['Wet slurry treatment', 'wet treatment', 'wet treatment'],
+    ['Wet slurry treatment', 'nothing printed', 'Wet slurry treatment'],
+    ['गीला उपचार', '-', 'गीला उपचार'],
+    ['-', 'Nil', 'Nil'],
+  ])('are kept as typed, or as read when the person typed that nothing is printed: %j, %j', (printed, typing, kept) => {
+    expect(words(printed, typing)).toEqual({ waiting: null, waitingWords: [kept] });
+  });
+
+  it.each([[null, 'nothing printed'], ['-', '-'], ['-', ' Nothing Printed '], ['14', '14 days']])('are not found in %j and %j', (printed, typing) => {
+    expect(words(printed, typing)).toMatchObject({ waitingWords: [null] });
+  });
+});
+
+it('keeps the words of each published row beside that row, whatever order they were confirmed in', () => {
+  const from = read({ uses: [use, { ...use, crop: 'Okra', pest: 'Jassid', waiting_period_text: 'Wet treatment' }] });
+  const rows = [confirmRow(from, 1, { blind: typed(from, 1, { waiting: 'wet treatment' }) }), confirmRow(from, 0)];
+  const { speakable } = inReview(from).publish(confirm(from, [], { rows }), REVIEWER, TODAY).label;
+  expect(speakable?.rows.map(({ crop }) => crop)).toEqual(['Okra', 'Brinjal']);
+  expect(speakable?.record.waitingWords).toEqual(['wet treatment', null]);
 });

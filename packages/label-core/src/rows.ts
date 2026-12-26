@@ -31,8 +31,15 @@ export type CheckName =
   | 'strength'
   | 'languages';
 
+/** Water and waiting period can be blank without rejecting the row: a person types only that field twice (SPEC 10.2). */
+export type NotRead = 'water' | 'waiting';
+export const notRead = (row: Row): NotRead[] => [
+  ...(row.water_text?.trim() ? [] : ['water' as const]),
+  ...(row.waiting_period_text?.trim() ? [] : ['waiting' as const]),
+];
+
 /**
- * Rejected means a check failed. Not rejected never means proven right.
+ * Rejected means a check failed, apart from a blank water or waiting period (see notRead). Not rejected never means proven right.
  * Blocked is the reason why nobody may confirm the row, even by typing it: the print itself cannot be right.
  */
 export type RowResult = { rejected: boolean; blocked: string | null; checks: Record<CheckName, Check> };
@@ -296,7 +303,9 @@ export function checkTable(table: Table, others: Table[], words: Words): { rows:
       ),
     };
     const blocked = whyBlocked(row, table.headings, null);
-    return { rejected: blocked !== null || Object.values(checks).some(({ status }) => status === 'failed'), blocked, checks };
+    const blank = notRead(row).map((field) => (field === 'water' ? 'water' : 'waiting period'));
+    const isRejected = Object.entries(checks).some(([name, { status }]) => status === 'failed' && !blank.some((field) => field === name));
+    return { rejected: blocked !== null || isRejected, blocked, checks };
   });
   return { rows, rowCount: countRows(table, others) };
 }

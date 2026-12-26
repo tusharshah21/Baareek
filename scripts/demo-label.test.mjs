@@ -144,3 +144,29 @@ test('water typed for a tree blocks the row too', () => {
   const { out } = demo(['1', '200-300 g', 'per hectare', '10 L per tree', '14 days']);
   assert.match(out, CAUTION);
 });
+
+test('a blank water costs one field: the rest is typed once', () => {
+  const blank = withLabel({ uses: [{ ...USE, water_text: null }] });
+  const { out } = demo(['1', ...RIGHT, '500 L', 'y', 'y', 'y', 'y', 'y', 'Brinjal', 'Borer', 'y'], blank);
+  const again = out.slice(out.indexOf('The AI could not read this field: water.'), out.indexOf('5. The typed values stand'));
+  assert.match(again, /^The AI could not read this field: water\. Look at the photo and type it again\.\n/);
+  assert.doesNotMatch(again, /nothing/i);
+  assert.doesNotMatch(out, /Not settled/);
+  assert.match(out, /Crop: a field on this row could not be read, so type it from the photo/);
+  assert.match(out, /water +not read/);
+  assert.match(out, /Record: the AI could not read the water, and the person typed it\./);
+  assert.match(out, /7\. Confirmed for this visit only/);
+});
+
+test('names the unread field apart from the ones that differ', () => {
+  const { out } = demo(['1', '20 g', 'per hectare', '500 L', '14 days'], withLabel({ uses: [{ ...USE, waiting_period_text: null }] }));
+  assert.match(out, /The AI could not read this field: waiting\./);
+  assert.match(out, /Not settled\. Look at the photo again for: dose\./);
+});
+
+test('words in the waiting column are recorded, and never spoken as "not on this label"', () => {
+  const { out } = demo(['1', ...RIGHT.slice(0, 3), 'wet treatment', ...ALL_MATCH], withLabel({ uses: [{ ...USE, waiting_period_text: 'Wet slurry treatment' }] }));
+  assert.match(out, /Record: the waiting column has words, not days: wet treatment\./);
+  assert.match(out, CAUTION);
+  assert.doesNotMatch(out, /That is not on this label/);
+});

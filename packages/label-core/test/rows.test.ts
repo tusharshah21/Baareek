@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Row } from '../src/label.ts';
-import { checkTable, readAmounts, type CheckName, type Table, whyBlocked } from '../src/rows.ts';
+import { checkTable, notRead, readAmounts, type CheckName, type Table, whyBlocked } from '../src/rows.ts';
 
 // "Testkill 5%" is made up. So are its crops, pests and doses.
 const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };
@@ -571,5 +571,45 @@ describe('printed forms that are refused', () => {
     const ingredients = [{ name: 'Testanil', strength_text: '8%' }, { name: 'Testozeb', strength_text: '64% WP' }];
     const one = row({ ai_dose_text: '1080', formulation_dose_text: '1500' });
     expect(get([one], 'strength', 0, [], { ingredients, headings: { ...HEADINGS, formulation: 'g' } })).toEqual({ status: 'not checked', reason: 'It is unclear which ingredient the A.I. dose is for.' });
+  });
+});
+
+describe('a blank water or waiting period costs one field, not the row', () => {
+  const result = (change: Partial<Row>, others: Table[] = [], more: Partial<Table> = {}) => check([row(change)], others, more).rows[0];
+
+  it.each([null, '', ' '])('is marked as not read, and the check still says that it is blank: %j', (blank) => {
+    expect(result({ water_text: blank })).toMatchObject({ rejected: false, blocked: null, checks: { water: { status: 'failed', reason: 'It is blank.' } } });
+    expect(result({ waiting_period_text: blank })).toMatchObject({ rejected: false, checks: { 'waiting period': { status: 'failed', reason: 'It is blank.' } } });
+    expect(result({ water_text: blank, waiting_period_text: blank })?.rejected).toBe(false);
+    expect(notRead(row({ water_text: blank }))).toEqual(['water']);
+    expect(notRead(row({ water_text: blank, waiting_period_text: blank }))).toEqual(['water', 'waiting']);
+  });
+
+  it('is not the same as a dash or words', () => {
+    expect(notRead(row())).toEqual([]);
+    expect(notRead(row({ water_text: '-', waiting_period_text: 'Nil' }))).toEqual([]);
+  });
+
+  const BLANK = { water_text: null, waiting_period_text: null };
+  it.each([
+    ['blank dose', { formulation_dose_text: null }],
+    ['dose cut off', { formulation_dose_text: '200-' }],
+    ['strength', { formulation_dose_text: '2000' }],
+    ['crop', { crop: null }],
+    ['pest', { pest: null }],
+    ['water that is damaged', { water_text: '500-' }],
+    ['waiting period in hours', { waiting_period_text: '24 hours' }],
+    ['blocked', { ai_dose_text: '10-15 g/tree' }],
+  ])('the row is still rejected when something else is wrong: %s', (_, change) => {
+    expect(result({ ...BLANK, ...change })?.rejected).toBe(true);
+  });
+
+  it('the row is still rejected for a missing dose unit, a cut row, a duplicate, another line or another language', () => {
+    expect(result(BLANK, [], { headings: { ...HEADINGS, formulation: null } })?.rejected).toBe(true);
+    expect(check([row({ formulation_dose_text: '200-' }), row({ ...OKRA, ...BLANK, crop: 'Brinjal' })]).rows[1]?.rejected).toBe(true);
+    expect(check([row(BLANK), row(BLANK)]).rows.map(({ rejected }) => rejected)).toEqual([true, true]);
+    const boxes = [{ ai_dose_text: { top: 0, bottom: 10 }, formulation_dose_text: { top: 20, bottom: 30 } }];
+    expect(result(BLANK, [], { boxes })?.rejected).toBe(true);
+    expect(result(BLANK, [table([row()])])?.rejected).toBe(true);
   });
 });

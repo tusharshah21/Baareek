@@ -350,3 +350,18 @@ describe('crop and pest names', () => {
     expect(wordsFrom().crop('Brinjal')).toBeNull();
   });
 });
+
+describe('words in the waiting column that are not a number of days', () => {
+  it.each([
+    ['Wet slurry treatment', 'wet treatment'],
+    ['14', 'wet seed treatment'],
+    ['Wet slurry treatment', 'nothing printed'],
+    ['-', 'safe to harvest at any time'],
+  ])('never give "not on this label", and no word of them is spoken: read %j, typed %j', (waiting_period_text, waiting) => {
+    expect(say('waiting', confirmed({ waiting_period_text }, {}, { waiting }))).toBe(FIXED_TEXT.caution.en);
+  });
+
+  it('do not change the other answers', () => {
+    expect(say('dose', confirmed({}, {}, { waiting: 'wet treatment' }))).toBe(say('dose'));
+  });
+});

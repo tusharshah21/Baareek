@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { BLOCKED, BlindRow, Speakable, Speech, checkTable, checkTyped, forBlindEntry, isTechnical, isTechnicalAmount, namesOtherBasis, offeredLanguages, recheckStrength, shownName, wordsFrom } from '../packages/label-core/src/index.ts';
+import { BLOCKED, BlindRow, Speakable, Speech, checkTable, checkTyped, forBlindEntry, isTechnical, isTechnicalAmount, namesOtherBasis, notRead, offeredLanguages, recheckStrength, shownName, wordsFrom } from '../packages/label-core/src/index.ts';
 import { SarvamError, checkPhoto, photoFrom, readLabel, speak } from '../packages/sarvam/src/index.ts';
 import { asker, connect, rupees, showCalls } from './live.mjs';
 
@@ -22,6 +22,8 @@ const QUESTIONS = {
   water: 'Water, such as "500 L", or "nothing printed":',
   waiting: 'Days from the last spray to harvest, such as "14 days", or "nothing printed":',
 };
+/** For a field the AI could not read. They do not suggest that nothing is printed. */
+const NOT_READ = { water: 'Water, as the photo shows it:', waiting: 'Days from the last spray to harvest, as the photo shows it:' };
 
 async function answer(ask, question) {
   const text = await ask(question);
@@ -43,16 +45,21 @@ async function chooseRow(ask, rows) {
 
 /** Asks for the fields, then again for any that are not settled. Every typing is kept in `typings`. */
 async function typeRow(ask, typings, reading, fields = Object.keys(QUESTIONS)) {
+  const unread = notRead(reading.row);
+  let questions = QUESTIONS;
   for (;;) {
     if (fields.length > 0) {
       const typing = { ...typings.at(-1) };
-      for (const field of fields) typing[field] = await answer(ask, QUESTIONS[field]);
+      for (const field of fields) typing[field] = await answer(ask, questions[field]);
       typings.push(typing);
     }
     if (namesOtherBasis(typings.at(-1).water)) throw new Blocked('The water is not for an area, so the dose may not be either.');
     const { row, again } = BlindRow.compare(typings, reading);
     if (row) return row;
-    console.log(`   Not settled. Look at the photo again for: ${again.join(', ')}.`);
+    const differs = again.filter((field) => !unread.includes(field));
+    if (differs.length > 0) console.log(`   Not settled. Look at the photo again for: ${differs.join(', ')}.`);
+    for (const field of again.filter((one) => unread.includes(one))) console.log(`   The AI could not read this field: ${field}. Look at the photo and type it again.`);
+    questions = { ...QUESTIONS, ...Object.fromEntries(unread.map((field) => [field, NOT_READ[field]])) };
     fields = again;
   }
 }
@@ -101,12 +108,13 @@ async function confirm(ask, from, index, { strengths, blind }) {
   console.log('   For the rest: type y if it matches, x if you cannot read it, or type what is printed.');
   const { reading } = from;
   const isRejected = recheckStrength(from, strengths).checks[index].rejected;
+  const row = reading.uses[index];
+  const why = isRejected ? 'this row failed a check' : notRead(row).length > 0 ? 'a field on this row could not be read' : null;
   const settle = async (name, read, hide = false) => {
-    const text = await answer(ask, hide ? `${name}: this row failed a check, so type it from the photo, or x:` : `${name}: ${read ?? '(nothing read)'}`);
+    const text = await answer(ask, hide ? `${name}: ${why}, so type it from the photo, or x:` : `${name}: ${read ?? '(nothing read)'}`);
     if (text.toLowerCase() === 'y') return { choice: 'matches' };
     return text.toLowerCase() === 'x' ? { choice: 'cannot read' } : { choice: 'fixed', text };
   };
-  const row = reading.uses[index];
   return {
     strengths,
     formulation: await settle('Formulation', reading.formulation),
@@ -116,8 +124,8 @@ async function confirm(ask, from, index, { strengths, blind }) {
     rows: [
       {
         index,
-        crop: await settle('Crop', row.crop, isRejected),
-        pest: await settle('Pest', row.pest, isRejected),
+        crop: await settle('Crop', row.crop, why !== null),
+        pest: await settle('Pest', row.pest, why !== null),
         reentry: await settle('Re-entry period', row.reentry_period_text, isRejected),
         blind,
       },
@@ -159,7 +167,8 @@ async function journey(sarvam, photo, name, ask) {
   const typings = [];
   const firstBlind = await typeRow(ask, typings, { row: reading.uses[index], headings, rejected: checks[index].rejected });
   console.log('\n5. The typed values stand. The checks on this row:');
-  for (const [check, { status, reason }] of Object.entries(checks[index].checks)) console.log(`   ${check.padEnd(16)} ${status.padEnd(12)} ${reason}`);
+  const unread = notRead(reading.uses[index]).map((field) => (field === 'water' ? 'water' : 'waiting period'));
+  for (const [check, { status, reason }] of Object.entries(checks[index].checks)) console.log(`   ${check.padEnd(16)} ${(unread.includes(check) ? 'not read' : status).padEnd(12)} ${reason}`);
 
   const from = { reading, headings, checks };
   const settled = await settleStrength(ask, from, index, typings, firstBlind);
@@ -171,9 +180,12 @@ async function journey(sarvam, photo, name, ask) {
   // A leaflet has no diamond. "That is not on this label" would be wrong, because the front of the pack has one.
   const hasDanger = speakable.colour !== null || speakable.signalWord !== null;
   if (!hasDanger) console.log('   Danger level: not in this photo. Look at the front of the pack.');
-  const { correctedDose, notActive } = speakable.record;
+  const { correctedDose, notActive, filledIn } = speakable.record;
   if (correctedDose.length > 0) console.log('   Record: the person corrected the dose that the AI read.');
   for (const ingredient of notActive) console.log(`   Record: the person said this is not an active ingredient: ${ingredient ?? '(no name read)'}.`);
+  for (const { field } of filledIn) console.log(`   Record: the AI could not read the ${field === 'water' ? 'water' : 'waiting period'}, and the person typed it.`);
+  const [waitingWords] = speakable.record.waitingWords;
+  if (waitingWords) console.log(`   Record: the waiting column has words, not days: ${waitingWords}.`);
   const language = reviewedEnglish();
   const parts = [
     ...['product', ...(hasDanger ? ['danger'] : []), 'gear', 'waiting'].map((topic) => Speech.answer({ label: speakable, row: 0, topic, language })),
