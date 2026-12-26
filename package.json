@@ -23,7 +23,7 @@
     "mutation:dose": "pnpm --filter label-core exec stryker run stryker.dose.config.json --incremental && node scripts/mutation-per-file.mjs packages/label-core/reports/dose.json 90",
     "mutation:rest": "pnpm --filter label-core exec stryker run stryker.config.json --incremental && node scripts/mutation-per-file.mjs packages/label-core/reports/rest.json 80",
     "mutation": "pnpm mutation:dose && pnpm mutation:rest",
-    "check": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm coverage && pnpm --filter sarvam test && pnpm test:safety && pnpm test:scripts",
+    "check": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm coverage && pnpm --filter sarvam test && pnpm --filter web test && pnpm test:safety && pnpm test:scripts",
     "demo:core": "node scripts/demo-core.mjs",
     "demo:label": "node --env-file-if-exists=.env.local scripts/demo-label.mjs",
     "prepare": "git config core.hooksPath .githooks"

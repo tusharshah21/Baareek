@@ -132,7 +132,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
   - Done when: the button opens the back camera or the gallery; the photo is turned upright, made small enough to send, and carries no location, proved by a test on the bytes; the person sees it before it is sent.
   - Done when: each problem has one plain sentence and one large "Take the photo again" button: blurred, dark, wrong side, only partly read, no crop row found, no answer. A new photo clears the old reading and everything typed. "No credits", "daily limit" and "busy" do not blame the photo.
   - Check: `pnpm test:e2e`, one test for each problem.
-- [ ] **6.4 Read the label on the server** | needed to submit | SPEC 5 (R11), 8, 10.1 | after: 6.3
+- [x] **6.4 Read the label on the server** | needed to submit | SPEC 5 (R11), 8, 10.1 | after: 6.3
   - Done when: the key stays on the server; only JPEG or PNG under the size limit is accepted; calls are limited for each phone and each day; the reading is signed, so a changed reading is refused later; mock is the default, and a live call needs a setting that you turn on.
   - Check: `pnpm test:e2e` with mocks, with a photo that carries an instruction, a file that is too large and a changed reading.
 - [ ] **6.5 Type the row from the photo** | needed to submit | SPEC 7.2, 10.2 | after: 6.4

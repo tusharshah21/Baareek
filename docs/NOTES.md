@@ -322,3 +322,12 @@ Phase 5 (`652cdaf`) passed on main. The second merge (`9412a7d`) failed there at
 - One in `speech.safety.test.ts`: the list of fixed texts, which now has the approved sentences too.
 
 Lesson: when two branches are merged one after the other, run the guard with the first as its base before merging the second.
+
+## Phase 6: the app
+
+- The phone carries the reading between requests, sealed (AES-256-GCM, key `READING_SIGNING_KEY`). It is encrypted, not only signed, so nobody can see the dose the AI read before typing their own. It works for 12 hours. Nothing is saved on the server.
+- Practice mode is the default: made-up Sarvam replies, no cost, and the photo that was taken is not read. The screens show the made-up label instead and say so. Real calls need `SARVAM_LIVE=yes`, `SARVAM_API_KEY` and `READING_SIGNING_KEY`.
+- Limits: 20 photos an hour for each phone (`PHOTOS_PER_HOUR`) and ₹50 a day for the whole app (`RUPEES_PER_DAY`). They are kept in memory until 6.7.
+- A photo is drawn again on the phone, at most 3000 pixels long, so its location and phone model are gone before it is sent.
+- The photo of the table gives the crop rows. The photo of the front is preferred for name, strength, formulation and danger level. A photo that the first check calls the front of the pack is still read when the table was asked for, because some packs print the table there.
+- Extract gives a hint of the position, and some hints were on the wrong word in Phase 1. So the app treats no position as exact yet: it always shows the whole photo, never calls it a crop, and draws no mark.

@@ -705,3 +705,14 @@ describe('what was not asked, or has no name', () => {
     expect(inReview(from).publish(unmarked, REVIEWER, TODAY).missing).toEqual(['every crop row']);
   });
 });
+
+describe('a gear list that is not full', () => {
+  it('is left out for one visit when the person says so, and only the minimum is spoken', () => {
+    const from = read();
+    expect(Speakable.forVisit(from, confirm(from, [0], { isGearListComplete: 'left out' })).speakable?.gear).toEqual([]);
+  });
+
+  it('still stops publishing', () => {
+    expect(publish(read(), { isGearListComplete: 'left out' }).missing).toEqual(['the protective gear list']);
+  });
+});
