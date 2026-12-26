@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkStrength, parseStrength } from '../src/index.ts';
+import { checkStrength, parseStrength } from '../src/strength.ts';
 
 const one = (strength_text: string | null, name = 'Testin') => [{ name, strength_text }];
 const check = (ai: string | null, formulation: string | null, ingredients = one('5% w/w'), headings = { ai: 'g', formulation: 'ml' }, area = 'per ha') =>

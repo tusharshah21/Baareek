@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReading } from '../src/index.ts';
+import { parseReading } from '../src/label.ts';
 
 const row = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: '10', formulation_dose_text: '200', water_text: '500', area_basis: 'HA', waiting_period_text: '3', reentry_period_text: null };
 

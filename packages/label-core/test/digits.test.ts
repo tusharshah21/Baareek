@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asciiDigits } from '../src/index.ts';
+import { asciiDigits } from '../src/digits.ts';
 
 describe('asciiDigits', () => {
   it.each([

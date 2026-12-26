@@ -9,7 +9,8 @@
     "src/values.ts",
     "src/strength.ts",
     "src/rows.ts",
-    "src/calculator.ts"
+    "src/calculator.ts",
+    "src/blind.ts"
   ],
   "thresholds": {
     "high": 95,
@@ -27,5 +28,7 @@
   "clearTextReporter": {
     "logTests": false,
     "reportTests": false
-  }
+  },
+  "concurrency": 4,
+  "timeoutMS": 20000
 }

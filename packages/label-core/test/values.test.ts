@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBasis, parseDose, parseTime, parseUnit, parseWater } from '../src/index.ts';
+import { parseBasis, parseDose, parseTime, parseUnit, parseWater } from '../src/values.ts';
 
 const HA = { per: 'hectare' } as const;
 const dose = (text: string | null, unit: string | null = 'ml', basis: string | null = 'per ha') =>

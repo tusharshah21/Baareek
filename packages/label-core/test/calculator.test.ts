@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ACRES_PER_HECTARE, calculateTank, parseDose, parseWater, type Dose, type Tank } from '../src/index.ts';
+import { calculateTank, type Tank } from '../src/calculator.ts';
+import { ACRES_PER_HECTARE } from '../src/strength.ts';
+import { parseDose, parseWater, type Dose } from '../src/values.ts';
 
 const dose = (text: string, unit = 'ml', basis = 'per hectare') => parseDose(text, { unit, basis }).value;
 const water = (text: string, basis = 'per hectare') => parseWater(text, { unit: 'L', basis }).value;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkTable, type CheckName, type Row, type Table } from '../src/index.ts';
+import type { Row } from '../src/label.ts';
+import { checkTable, type CheckName, type Table } from '../src/rows.ts';
 
 // "Testkill 5%" is made up. So are its crops, pests and doses.
 const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reentry: 'hours' };

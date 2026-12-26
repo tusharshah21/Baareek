@@ -28,8 +28,8 @@ It blocks. No commit, no hand-back and no merge until it is fixed. A tool that c
 | Lint | Zero errors and warnings | CLAUDE.md, `pnpm check` | `pnpm exec eslint . --max-warnings 0` | task end, CI |
 | Unit and contract tests | All pass, no network | CLAUDE.md | `pnpm test` | task end, CI |
 | label-core coverage | 100% of branches | An untested branch can speak a wrong dose | `pnpm --filter label-core exec vitest run --coverage --coverage.thresholds.branches=100` | task end, CI |
-| Mutation, dose files | Score of 90 or more for every file that parses or calculates doses | A wrong dose is the worst thing this app can say | `pnpm --filter label-core exec stryker run stryker.dose.config.json` with `thresholds.break: 90` | CI, and with `--incremental` at task end |
-| Mutation, rest of label-core | Score of 80 or more | Coverage shows a line ran, not that a test would notice it is wrong | `pnpm --filter label-core exec stryker run stryker.config.json` with `thresholds.break: 80` | CI, and with `--incremental` at task end |
+| Mutation, dose files | Score of 90 or more for every file that parses or calculates doses | A wrong dose is the worst thing this app can say | `pnpm --filter label-core exec stryker run stryker.dose.config.json` with `thresholds.break: 90`, then each file on its own (`pnpm mutation:dose`) | CI, the end of a phase, and on the changed file at task end |
+| Mutation, rest of label-core | Score of 80 or more | Coverage shows a line ran, not that a test would notice it is wrong | `pnpm --filter label-core exec stryker run stryker.config.json` with `thresholds.break: 80`, then each file on its own (`pnpm mutation:rest`) | CI, the end of a phase, and on the changed file at task end |
 | Safety suite | Zero misses, at least 60 phrases in Hindi, Telugu and English | One missed emergency is one too many | `pnpm test:safety` | task end, CI |
 | Import boundaries | Zero violations of the rules below | Numbers must come from code, never a model | `pnpm exec depcruise . --config .dependency-cruiser.cjs` | task end, CI |
 | Accessibility | Zero axe violations, WCAG 2.2 AA | Users may not read well and work in sunlight | `pnpm test:a11y` | CI |
@@ -47,6 +47,8 @@ The project owner set 90 for dose files and approved 80 for the rest. Dose files
 ## Time limit
 
 All task-end checks together finish within **90 seconds**. If they do not, move the slowest to CI, but never the safety suite, label-core coverage or the secret scan. CI has no limit.
+
+The two mutation runs moved to CI in Phase 4: each mutant takes about 2 seconds, so all of them take minutes. They use 4 workers and a 20 second limit, because Stryker counts a timeout as a caught mutant, and a slow machine then gives a false high score.
 
 ## Tools to install in Phase 4
 
