@@ -42,6 +42,15 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/sarvam:
+    dependencies:
+      label-core:
+        specifier: workspace:*
+        version: link:../label-core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
 packages:
 
   '@axe-core/playwright@4.14.1':
