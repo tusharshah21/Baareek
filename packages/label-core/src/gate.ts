@@ -17,7 +17,14 @@ export type Confirmation = {
   signalWord: Answer;
   colour: Answer;
   isGearListComplete: boolean;
+  /** Not asked means not confirmed, so it is never spoken. */
+  brand?: Answer;
+  storage?: Answer;
   rows: RowConfirmation[];
+  /** For publishing: every other printed crop. `index` is its row in the reading, or it is left out for a crop that was not read. */
+  notConfirmed?: { index?: number; crop?: string }[];
+  /** For publishing: a person says that every printed crop is on the list. */
+  isCropListComplete?: boolean;
 };
 /** A reading with the result of checkTable for it. */
 export type CheckedReading = { reading: Reading; headings: Table['headings']; checks: RowResult[] };
@@ -35,6 +42,8 @@ type Facts = {
   gear: string[];
   storage: string | null;
   rows: ConfirmedRow[];
+  /** Every crop on the label that is known. `row` is its place in `rows`, or null when nobody confirmed it. */
+  crops: { crop: string; pest: string | null; row: number | null }[];
   /**
    * What the person decided against the AI reading, or typed where it was blank. Never spoken.
    * `words` has one entry for each confirmed row, in the same order: words printed instead of a number.
@@ -46,6 +55,8 @@ type Facts = {
     words: Record<'water' | 'waiting' | 'reentry', string | null>[];
   };
 };
+
+const plain = (name: string): string => name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 const COLOURS = ['red', 'yellow', 'blue', 'green'];
 /** What nobody can settle by typing it again. A row with one of these gets the caution. */
@@ -126,6 +137,8 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
   const colour = settle('diamond colour', confirmation.colour, reading.triangle_colour);
   if (colour && !COLOURS.includes(colour)) missing.push('diamond colour');
   if (!confirmation.isGearListComplete) missing.push('the protective gear list');
+  const brand = statement(settle('brand', confirmation.brand ?? { choice: 'cannot read' }, reading.brand_name));
+  const storage = statement(settle('storage', confirmation.storage ?? { choice: 'cannot read' }, reading.storage_disposal));
 
   const rows = confirmation.rows.flatMap(({ index, blind, ...answers }) => {
     const row = reading.uses[index];
@@ -161,17 +174,26 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
     return { crop, pest, dose: blind.dose, water: blind.water, waiting: blind.waiting, reentry: reentry.value };
   });
 
+  // A row that nobody confirmed is always on the list, so an answer never says that its crop is not there.
+  const marked = confirmation.notConfirmed ?? [];
+  const unconfirmed = reading.uses.flatMap((row, index) => (confirmation.rows.some((one) => one.index === index) ? [] : { crop: marked.find((one) => one.index === index)?.crop ?? row.crop, pest: row.pest }));
+  const added = marked.flatMap(({ index, crop }) => (index === undefined ? { crop: crop ?? null, pest: null } : []));
+  const others = [...unconfirmed, ...added].map(({ crop, pest }) => ({ crop: crop?.trim() ?? '', pest, row: null }));
+  if (marked.length > 0 && others.some(({ crop }) => crop === '')) missing.push('the name of a missing crop');
+  const crops = [...rows.map(({ crop, pest }, row) => ({ crop, pest, row })), ...others.filter(({ crop }) => crop !== '')];
+
   return {
     missing,
     facts: {
-      brand: statement(reading.brand_name),
+      brand,
       ingredients,
       formulation,
       signalWord,
       colour,
       gear: reading.protective_gear.flatMap((item) => statement(item) ?? []),
-      storage: statement(reading.storage_disposal),
+      storage,
       rows,
+      crops,
       record,
     },
   };
@@ -193,6 +215,7 @@ export class Speakable implements Readonly<Facts> {
   readonly gear: string[];
   readonly storage: string | null;
   readonly rows: ConfirmedRow[];
+  readonly crops: Facts['crops'];
   readonly record: Facts['record'];
 
   private constructor(facts: Facts, checkedOn: string | null) {
@@ -207,8 +230,17 @@ export class Speakable implements Readonly<Facts> {
     this.gear = own.gear;
     this.storage = own.storage;
     this.rows = own.rows;
+    this.crops = own.crops;
     this.record = own.record;
     freeze(this);
+  }
+
+  /** The place of a crop in `rows`. "not confirmed" when it is on the label but nobody confirmed it, or the pest does not settle one row. Null when it is not on the list. */
+  find(crop: string, pest?: string): number | 'not confirmed' | null {
+    const sameCrop = this.crops.filter((one) => plain(one.crop) === plain(crop));
+    const [found, ...more] = pest === undefined ? sameCrop : sameCrop.filter((one) => plain(one.pest ?? '') === plain(pest));
+    if (sameCrop.length === 0) return null;
+    return more.length === 0 ? (found?.row ?? 'not confirmed') : 'not confirmed';
   }
 
   /** One crop row, for this session on this phone. Nothing here saves it. */
@@ -218,7 +250,7 @@ export class Speakable implements Readonly<Facts> {
     return { speakable: missing.length === 0 ? new Speakable(facts, null) : null, missing };
   }
 
-  /** Every crop row, for other people. Use Label.publish, which also checks the state. */
+  /** For other people: every crop row is confirmed, or marked as not confirmed. Use Label.publish, which also checks the state. */
   static forLibrary(
     from: CheckedReading,
     confirmation: Confirmation,
@@ -226,7 +258,10 @@ export class Speakable implements Readonly<Facts> {
     today: string,
   ): { speakable: Speakable | null; missing: string[] } {
     const { facts, missing } = collect(from, confirmation);
-    const isEveryRow = from.reading.uses.every((_, index) => confirmation.rows.filter((row) => row.index === index).length === 1);
+    const named = [...confirmation.rows, ...(confirmation.notConfirmed ?? [])].flatMap(({ index }) => index ?? []);
+    const isEveryRow = named.length === from.reading.uses.length && from.reading.uses.every((_, index) => named.includes(index));
+    if (!confirmation.isCropListComplete) missing.unshift('the crop list');
+    if (confirmation.rows.length === 0 && from.reading.uses.length > 0 && isEveryRow) missing.unshift('a confirmed crop row');
     if (!isEveryRow) missing.unshift('every crop row');
     if (!reviewer?.id.trim()) missing.unshift('a signed-in reviewer');
     return { speakable: missing.length === 0 ? new Speakable(facts, today) : null, missing };

@@ -34,11 +34,11 @@ const NO_NUMBER = {
 } as const;
 
 /** The fixed template for a topic, or the fixed text for what was not found. */
-function template(label: Speakable, index: number | null, topic: Topic, language: Language): string {
+function template(label: Speakable, index: number | 'not confirmed' | null, topic: Topic, language: Language): string {
   const wording = WORDING[language];
   switch (topic) {
     case 'product':
-      // Nobody confirms the brand, so a number in it is not spoken (SPEC R4).
+      // A number in a brand name can be heard as a dose, so it is not spoken (SPEC R4).
       return wording.product(label.brand && !/\p{Nd}/u.test(label.brand) ? label.brand : null);
     case 'danger': {
       const colour = COLOURS.find((one) => one === label.colour);
@@ -53,7 +53,7 @@ function template(label: Speakable, index: number | null, topic: Topic, language
       return label.storage ? wording.labelSays(endSentence(label.storage)) : FIXED_TEXT.noStorage[language];
     default: {
       if (index === null) return FIXED_TEXT.cropNotFound[language];
-      const [row, words] = [label.rows[index], label.record.words[index]];
+      const [row, words] = index === 'not confirmed' ? [] : [label.rows[index], label.record.words[index]];
       return row && words ? rowTemplate(row, words, topic, language) : FIXED_TEXT.cropNotConfirmed[language];
     }
   }
@@ -93,8 +93,8 @@ export class Speech {
     return new Speech(FIXED_TEXT[name][language], language);
   }
 
-  /** `row` is null when the crop a person asked about was not read. The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */
-  static answer(ask: { label: Speakable | null; row: number | null; topic: Topic; language: ReviewedLanguage; draft?: Draft }): Speech {
+  /** `row` comes from `Speakable.find`. The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */
+  static answer(ask: { label: Speakable | null; row: number | 'not confirmed' | null; topic: Topic; language: ReviewedLanguage; draft?: Draft }): Speech {
     const { label, topic, draft } = ask;
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);

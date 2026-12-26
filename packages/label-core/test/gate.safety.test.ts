@@ -59,6 +59,10 @@ const confirm = (from: CheckedReading, indexes: number[], change: Partial<Confir
   signalWord: matches,
   colour: matches,
   isGearListComplete: true,
+  brand: matches,
+  storage: matches,
+  isCropListComplete: true,
+  notConfirmed: [],
   rows: indexes.map((index) => confirmRow(from, index)),
   ...change,
 });
@@ -589,5 +593,115 @@ describe('found in the review before the Phase 5 merge', () => {
     const from = one({ water_text: text, waiting_period_text: text, reentry_period_text: text });
     const { speakable } = visit(from, {}, { blind: typed(from, 0, { water: 'nothing printed', waiting: 'nothing printed' }) });
     expect(speakable?.record.words).toEqual([{ water: null, waiting: null, reentry: null }]);
+  });
+});
+
+describe('rows that nobody confirmed', () => {
+  const three = () => read({ uses: [use, { ...use, crop: 'Okra', pest: 'Jassid', waiting_period_text: '5' }, { ...use, crop: 'Brinjal', pest: 'Fly' }] });
+  const some = (change: Partial<Confirmation> = {}, indexes = [0]) => {
+    const from = three();
+    return inReview(from).publish(confirm(from, indexes, { notConfirmed: [{ index: 1 }, { index: 2 }], ...change }), REVIEWER, TODAY);
+  };
+
+  it('can be left out of a published label when they are marked', () => {
+    const { label, missing } = some();
+    expect(missing).toEqual([]);
+    expect(label.speakable?.rows.map(({ crop }) => crop)).toEqual(['Brinjal']);
+    expect(label.speakable?.crops).toEqual([{ crop: 'Brinjal', pest: 'Borer', row: 0 }, { crop: 'Okra', pest: 'Jassid', row: null }, { crop: 'Brinjal', pest: 'Fly', row: null }]);
+  });
+
+  it.each([
+    ['one row is not marked', [{ index: 1 }]],
+    ['a row is marked twice', [{ index: 1 }, { index: 1 }, { index: 2 }]],
+    ['a confirmed row is marked too', [{ index: 0 }, { index: 1 }, { index: 2 }]],
+    ['a row that does not exist is marked', [{ index: 1 }, { index: 2 }, { index: 3 }]],
+  ])('stop publishing when %s', (_, notConfirmed) => {
+    expect(some({ notConfirmed }).missing).toEqual(['every crop row']);
+  });
+
+  it('need at least one confirmed row beside them', () => {
+    expect(some({ notConfirmed: [{ index: 0 }, { index: 1 }, { index: 2 }] }, []).missing).toEqual(['a confirmed crop row']);
+  });
+
+  it('nothing is published until a person says that every printed crop is on the list', () => {
+    expect(some({ isCropListComplete: false }).missing).toEqual(['the crop list']);
+  });
+
+  it('a missing crop can be added by name, only as not confirmed', () => {
+    const { label } = some({ notConfirmed: [{ index: 1 }, { index: 2 }, { crop: ' Grapes ' }] });
+    expect(label.speakable?.crops.at(-1)).toEqual({ crop: 'Grapes', pest: null, row: null });
+    expect(some({ notConfirmed: [{ index: 1 }, { index: 2 }, { crop: '  ' }] }).missing).toEqual(['the name of a missing crop']);
+  });
+
+  it('are found by name, so the answer is never that the crop is not there', () => {
+    const { speakable } = some({ notConfirmed: [{ index: 1 }, { index: 2 }, { crop: 'Grapes' }] }).label;
+    expect(speakable?.find('Brinjal', 'Borer')).toBe(0);
+    expect(speakable?.find(' brinjal ', ' BORER')).toBe(0);
+    expect(speakable?.find('Okra')).toBe('not confirmed');
+    expect(speakable?.find('Grapes')).toBe('not confirmed');
+    expect(speakable?.find('Brinjal', 'Aphid')).toBe('not confirmed');
+    expect(speakable?.find('Tea')).toBeNull();
+  });
+
+  it('a crop with more than one row needs the pest too', () => {
+    expect(some().label.speakable?.find('Brinjal')).toBe('not confirmed');
+    expect(some().label.speakable?.find('Brinjal', 'Fly')).toBe('not confirmed');
+  });
+
+  it('for one visit, every other row that was read is marked without asking', () => {
+    const from = three();
+    const { speakable } = Speakable.forVisit(from, confirm(from, [1], { isCropListComplete: false }));
+    expect(speakable?.crops).toEqual([{ crop: 'Okra', pest: 'Jassid', row: 0 }, { crop: 'Brinjal', pest: 'Borer', row: null }, { crop: 'Brinjal', pest: 'Fly', row: null }]);
+  });
+
+  it('a row whose crop could not be read needs its name before it is published', () => {
+    const from = read({ uses: [use, { ...use, crop: null }] });
+    const ask = (notConfirmed: Confirmation['notConfirmed'] = []) => inReview(from).publish(confirm(from, [0], { notConfirmed }), REVIEWER, TODAY);
+    expect(ask([{ index: 1 }]).missing).toEqual(['the name of a missing crop']);
+    expect(ask([{ index: 1, crop: 'Okra' }]).label.speakable?.find('Okra')).toBe('not confirmed');
+    expect(Speakable.forVisit(from, confirm(from, [0])).speakable?.crops).toHaveLength(1);
+  });
+
+  it('are found by the name the person confirmed, not the one the AI read', () => {
+    const from = three();
+    const { speakable } = Speakable.forVisit(from, confirm(from, [], { rows: [confirmRow(from, 1, { crop: fixed('Bhindi') })] }));
+    expect(speakable?.find('Bhindi')).toBe(0);
+    expect(speakable?.find('Okra')).toBeNull();
+  });
+});
+
+describe('brand and storage', () => {
+  it('are used only as a person confirmed them', () => {
+    const { speakable } = publish(read(), { brand: fixed('Realkill'), storage: fixed('Lock it up.') }).label;
+    expect(speakable).toMatchObject({ brand: 'Realkill', storage: 'Lock it up.' });
+    expect(publish(read(), { brand: cannotRead, storage: cannotRead }).label.speakable).toMatchObject({ brand: null, storage: null });
+    expect(publish(read(), { brand: fixed(''), storage: fixed(' ') }).missing).toEqual(['brand', 'storage']);
+  });
+});
+
+describe('what was not asked, or has no name', () => {
+  const from = read({ uses: [use, { ...use, crop: 'Okra', pest: null }] });
+
+  it('a brand and storage that nobody asked about are never used', () => {
+    const { brand, storage, ...asked } = confirm(from, [0]);
+    expect([brand, storage]).toEqual([matches, matches]);
+    expect(Speakable.forVisit(from, asked).speakable).toMatchObject({ brand: null, storage: null });
+  });
+
+  it('a row without a pest is found by its crop, and never by a pest', () => {
+    const { speakable } = Speakable.forVisit(from, confirm(from, [0]));
+    expect(speakable?.find('Okra')).toBe('not confirmed');
+    expect(speakable?.find('Okra', 'Borer')).toBe('not confirmed');
+    expect(speakable?.find('  BRINJAL  ')).toBe(0);
+  });
+
+  it('a crop added without a name stops publishing', () => {
+    expect(inReview(from).publish(confirm(from, [0], { notConfirmed: [{ index: 1 }, {}] }), REVIEWER, TODAY).missing).toEqual(['the name of a missing crop']);
+  });
+
+  it('rows that nobody marked stop publishing', () => {
+    const { notConfirmed, ...unmarked } = confirm(from, [0]);
+    expect(notConfirmed).toEqual([]);
+    expect(inReview(from).publish(unmarked, REVIEWER, TODAY).missing).toEqual(['every crop row']);
   });
 });

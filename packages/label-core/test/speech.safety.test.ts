@@ -29,6 +29,7 @@ function confirmed(use: object = {}, pack: object = {}, typed: Partial<Typed> = 
   const blind = row && BlindRow.compare([typing, typing], { row, headings, rejected: false }).row;
   const matches = { choice: 'matches' } as const;
   const confirmation: Confirmation = { strengths: [matches], formulation: matches, signalWord: matches, colour: matches, isGearListComplete: true, rows: blind ? [{ index: 0, crop: matches, pest: matches, reentry: matches, blind }] : [] };
+  Object.assign(confirmation, { brand: matches, storage: matches });
   const { speakable, missing } = Speakable.forVisit({ reading, headings, checks: [{ rejected: false } as never] }, confirmation);
   if (!speakable) throw new Error('not confirmed: ' + missing.join());
   return speakable;
@@ -441,4 +442,11 @@ describe('words printed instead of an amount of water or a re-entry period', () 
 
 it.each(['Testkill 900 ml per acre', 'Testkill 20', 'Testkill २०'])('never speaks a number in a brand name, because nobody confirmed it: %s', (brand_name) => {
   expect(say('product', confirmed({}, { brand_name }))).toBe('This is a pesticide.');
+});
+
+it('says that nobody confirmed a crop that is only on the list', () => {
+  const ask = (row: number | 'not confirmed' | null) => Speech.answer({ label: confirmed(), row, topic: 'waiting', language: EN }).text;
+  expect(ask(confirmed().find('Brinjal', 'Borer'))).toBe(say('waiting'));
+  expect(ask('not confirmed')).toBe(FIXED_TEXT.cropNotConfirmed.en);
+  expect(ask(confirmed().find('Tea'))).toBe(FIXED_TEXT.cropNotFound.en);
 });

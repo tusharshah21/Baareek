@@ -121,7 +121,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 
 ### Part A: now, with mocks. No account, no paid calls
 
-- [ ] **6.1 Rows marked "not confirmed" and a complete crop list** | needed to submit | SPEC 5 (R3), 10.2 | after: 5.4 | `gate.ts`, `speech.ts`, their tests
+- [x] **6.1 Rows marked "not confirmed" and a complete crop list** | needed to submit | SPEC 5 (R3), 10.2 | after: 5.4 | `gate.ts`, `speech.ts`, their tests
   - Done when: publishing needs every row to be confirmed or marked "not confirmed", and a yes that every printed crop is on the list; a missing crop can be added by name, but only as "not confirmed"; asking about a marked crop gives the "no confirmed answer" sentence, and about a crop that is not on the list the "could not find" sentence.
   - Done when: a row rejected late by a corrected strength needs water and waiting period typed again; brand and storage need an answer before they are spoken.
   - Check: `pnpm test:safety`; `pnpm mutation`.

@@ -311,7 +311,8 @@ An independent reviewer read the full difference from main. Nothing critical. Fi
 
 Not fixed, for Phase 6 or later:
 - Nobody confirms the brand and storage text yet (6.1).
-- When a corrected strength rejects a row late, water and waiting period are not typed a second time (6.1). They had already matched the reading once.
+- When a corrected strength rejects a row late, the terminal demo asks again only for dose and basis. The app asks for the whole row again (6.5).
+- Rows marked "not confirmed" (6.1): publishing needs every row confirmed or marked, one confirmed row at least, and a yes that the crop list is complete. A row that nobody confirmed is always on the list, so asking about it gives "I do not have a confirmed answer", never "I could not find that crop". The brand and storage are spoken only after a person answers for them; not asked means not spoken, as in the terminal demo.
 - The strength check does not look at the formulation field, so grams for a liquid are not caught there (13.1).
 - The floor guard cannot tell who approved an exception. Only looking at the change can.
 
