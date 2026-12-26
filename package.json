@@ -7,9 +7,14 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "start": "pnpm --filter web start",
     "test": "pnpm -r run test",
     "test:safety": "pnpm --filter label-core exec vitest run .safety.test",
     "test:scripts": "node --test scripts/floor-guard.test.mjs scripts/demo-label.test.mjs",
+    "test:e2e": "pnpm --filter web exec playwright test --grep-invert a11y.spec",
+    "test:a11y": "pnpm --filter web exec playwright test a11y",
     "test:live": "node --env-file-if-exists=.env.local scripts/test-live.mjs",
     "typecheck": "pnpm -r exec tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
@@ -18,13 +23,12 @@
     "mutation:dose": "pnpm --filter label-core exec stryker run stryker.dose.config.json --incremental && node scripts/mutation-per-file.mjs packages/label-core/reports/dose.json 90",
     "mutation:rest": "pnpm --filter label-core exec stryker run stryker.config.json --incremental && node scripts/mutation-per-file.mjs packages/label-core/reports/rest.json 80",
     "mutation": "pnpm mutation:dose && pnpm mutation:rest",
-    "check": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm coverage && pnpm --filter sarvam test && pnpm test:safety && pnpm test:scripts",
+    "check": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm coverage && pnpm --filter sarvam test && pnpm --filter web test && pnpm test:safety && pnpm test:scripts",
     "demo:core": "node scripts/demo-core.mjs",
     "demo:label": "node --env-file-if-exists=.env.local scripts/demo-label.mjs",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@vitest/coverage-v8": "^5.1.2",

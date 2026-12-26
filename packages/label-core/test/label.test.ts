@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLabel, parseReading } from '../src/label.ts';
+import { parseLabel, parseReading, withFront } from '../src/label.ts';
 
 const row = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: '10', formulation_dose_text: '200', water_text: '500', area_basis: 'HA', waiting_period_text: '3', reentry_period_text: null };
 
@@ -56,5 +56,34 @@ describe('parseLabel', () => {
 
   it.each([null, { uses: 'none' }, { uses: [], heading_water: 5 }])('refuses the wrong shape %j', (input) => {
     expect(parseLabel(input)).toBeNull();
+  });
+});
+
+describe('withFront', () => {
+  const read = (change: object) => parseLabel(change) ?? expect.fail('not read');
+  const table = read({ uses: [row], heading_water: 'Litre', brand_name: 'TESTKILL', active_ingredients: [{ name: 'Testin technical', strength_text: '5.43%' }], formulation: 'SG granules', protective_gear: ['Gloves', 'Mask'], storage_disposal: 'Keep locked.' });
+  const front = read({ uses: [{ ...row, crop: 'Wrong' }], heading_water: 'ml', brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'SG', signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: ['gloves ', 'Boots'], storage_disposal: 'Cool place.' });
+
+  it('takes the crop rows and their headings only from the photo of the table', () => {
+    const both = withFront(table, front);
+    expect(both.reading.uses).toEqual([row]);
+    expect(both.headings).toEqual(table.headings);
+  });
+
+  it('takes the name, strength and danger level from the front when it has them', () => {
+    expect(withFront(table, front).reading).toMatchObject({ brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'SG', signal_word: 'DANGER', triangle_colour: 'blue' });
+  });
+
+  it('keeps what the table photo had when the front has nothing', () => {
+    expect(withFront(table, read({}))).toEqual(table);
+  });
+
+  it('lists each piece of protective gear once, from both photos', () => {
+    expect(withFront(table, front).reading.protective_gear).toEqual(['Gloves', 'Mask', 'Boots']);
+  });
+
+  it('takes storage from the paper first, and from the front when the paper has none', () => {
+    expect(withFront(table, front).reading.storage_disposal).toBe('Keep locked.');
+    expect(withFront(read({}), front).reading.storage_disposal).toBe('Cool place.');
   });
 });

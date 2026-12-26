@@ -311,7 +311,8 @@ An independent reviewer read the full difference from main. Nothing critical. Fi
 
 Not fixed, for Phase 6 or later:
 - Nobody confirms the brand and storage text yet (6.1).
-- When a corrected strength rejects a row late, water and waiting period are not typed a second time (6.1). They had already matched the reading once.
+- When a corrected strength rejects a row late, the terminal demo asks again only for dose and basis. The app asks for the whole row again (6.5).
+- Rows marked "not confirmed" (6.1): publishing needs every row confirmed or marked, one confirmed row at least, and a yes that the crop list is complete. A row that nobody confirmed is always on the list, so asking about it gives "I do not have a confirmed answer", never "I could not find that crop". The brand and storage are spoken only after a person answers for them; not asked means not spoken, as in the terminal demo.
 - The strength check does not look at the formulation field, so grams for a liquid are not caught there (13.1).
 - The floor guard cannot tell who approved an exception. Only looking at the change can.
 
@@ -321,3 +322,20 @@ Phase 5 (`652cdaf`) passed on main. The second merge (`9412a7d`) failed there at
 - One in `speech.safety.test.ts`: the list of fixed texts, which now has the approved sentences too.
 
 Lesson: when two branches are merged one after the other, run the guard with the first as its base before merging the second.
+
+## Phase 6: the app
+
+- The phone carries the reading between requests, sealed (AES-256-GCM, key `READING_SIGNING_KEY`). It is encrypted, not only signed, so nobody can see the dose the AI read before typing their own. It works for 12 hours. Nothing is saved on the server.
+- Practice mode is the default: made-up Sarvam replies, no cost, and the photo that was taken is not read. The screens show the made-up label instead and say so. Real calls need `SARVAM_LIVE=yes`, `SARVAM_API_KEY` and `READING_SIGNING_KEY`.
+- Limits: 20 photos an hour for each phone (`PHOTOS_PER_HOUR`) and ₹50 a day for the whole app (`RUPEES_PER_DAY`). They are kept in memory until 6.7.
+- A photo is drawn again on the phone, at most 3000 pixels long, so its location and phone model are gone before it is sent.
+- The photo of the table gives the crop rows. The photo of the front is preferred for name, strength, formulation and danger level. A photo that the first check calls the front of the pack is still read when the table was asked for, because some packs print the table there.
+- Extract gives a hint of the position, and some hints were on the wrong word in Phase 1. So the app treats no position as exact yet: it always shows the whole photo, never calls it a crop, and draws no mark.
+- "No, something is missing" on the gear screen does not stop the visit. The printed list is left out, and the person hears the fixed minimum and "I could not find the full list of protective gear". Publishing still needs the full list.
+- Brand, storage and gear get no question when the AI read nothing for them. The approved "could not find" sentence is shown, and gear keeps the fixed minimum.
+- The Back button of the phone goes to the last question. Reloading or closing loses the visit, on purpose.
+- Flight mode: `public/sw.js` keeps the page, its scripts, styles and fonts, and nothing else. A browser allows this only on https or on the same computer, so on a phone it can be tried only after the app is on an https address.
+- The emergency card shows the photos that the person took, for a doctor, and says nothing about them. It never shows the made-up label. The message for someone in distress shows no photo and no product.
+- The tank screen shows the amount by area and by water as the calculator gives them, such as 5.99 g and 6 g, and says that the smaller is rounded. Every number and sentence comes from label-core on the server, after the whole visit is checked again.
+- Review of the app before the first submission. Fixed: a double tap confirmed the next field unseen (a new screen now ignores taps for 400 ms); a page from before a change between practice and live mode could show the made-up picture beside a real reading; the front of the pack had the words for the table and no way to leave it out; the app did not say when the AI could not read a cell; Back during a request; a value that never agrees is asked four times, then gives the caution.
+- Known and left for the deployment task (7.5): `READING_SIGNING_KEY` must be set on the host in practice mode too, and the limit for each phone trusts `x-forwarded-for`, which only a proxy makes safe.

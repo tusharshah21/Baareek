@@ -9,4 +9,5 @@ export * from './rows.ts';
 export * from './strength.ts';
 export * from './text.ts';
 export * from './values.ts';
+export * from './visit.ts';
 export * from './words.ts';

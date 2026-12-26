@@ -75,8 +75,10 @@ Similar projects exist, including [SpraySathi](https://github.com/EgoisticCoder/
 **R3. Critical fields need a human.** Critical fields are: ingredient strength, formulation, crop, pest, dose, unit, area basis, water volume, waiting period, re-entry period, triangle colour and signal word. The reviewer must also confirm that the printed protective gear list is complete. Until then, speak only the fixed minimum in R9.
 
 There are two levels of confirmation:
-- **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo, and types the dose values for the one crop row they need (blind entry, 10.2). This unlocks speech for that session on that phone and saves nothing to the library.
+- **This visit only.** Someone present who can read the label confirms each critical field against its cropped photo, or against the whole photo when there is no exact position, and types the dose values for the one crop row they need (blind entry, 10.2). This unlocks speech for that session on that phone and saves nothing to the library.
 - **Published.** Only a signed-in reviewer can publish a label for other people, after blind entry of every row they confirm. Rows left out are marked "not confirmed" (10.2).
+
+When there is no exact position for a field, show the whole photo, which the person can enlarge. Never draw a box or underline on a guessed position, and never say that the whole photo is a crop of the value.
 
 Until one of these happens, speak no fact from the label. Play the fixed caution instead: "I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper." The emergency button always works.
 
@@ -189,7 +191,7 @@ Offline pack (signed JSON + audio)  --->  phone cache, Arduino counter
 `label-core` must never import a network, database or AI library.
 
 ### Stack
-TypeScript in strict mode, Next.js App Router, Tailwind, Supabase, Dexie for IndexedDB, Zod, Vitest, Playwright, pnpm workspaces, Vercel. Use current stable versions, checked at install time.
+TypeScript in strict mode, Next.js App Router, plain CSS, Supabase, Zod, Vitest, Playwright, pnpm workspaces, Vercel. Use current stable versions, checked at install time. Tailwind and Dexie are left out for now: a few screens do not need them. Decide about Dexie again in Phase 10.
 
 ## 9. How Sarvam is used
 

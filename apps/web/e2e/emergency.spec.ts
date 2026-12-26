@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { expectGoodScreen } from './look.ts';
+import { press, title, toRow } from './steps.ts';
+
+const card = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Emergency' });
+const TALK = 'I am sorry you are going through this. You are not alone. Please talk to someone now. Call Tele MANAS on 14416, at any time. If you are in danger right now, call 112. Stay with someone you trust.';
+
+test('someone to talk to: the approved words, two calls, and nothing about any product', async ({ page }) => {
+  await toRow(page);
+  await press(page, 'Emergency');
+  await press(page, 'I need to talk to someone');
+  const talk = page.getByRole('dialog', { name: 'You are not alone' });
+  await expect(talk).toContainText(TALK);
+  await expect(talk.getByRole('link')).toHaveCount(2);
+  await expect(talk.getByRole('link', { name: 'Call Tele MANAS 14416' })).toHaveAttribute('href', 'tel:14416');
+  await expect(talk.getByRole('link', { name: 'Call 112' })).toHaveAttribute('href', 'tel:112');
+  await expect(talk.getByRole('img')).toHaveCount(0);
+  await expect(talk).not.toContainText(/Testkill|dose|label|poison|pesticide/i);
+  await expectGoodScreen(page);
+});
+
+test('shows the photo that the person took, for the doctor, and does not reword it', async ({ page }) => {
+  await toRow(page);
+  await press(page, 'Emergency');
+  const photo = card(page).getByRole('img', { name: 'Your photo of the label' });
+  await expect(photo).toBeVisible();
+  expect(await photo.getAttribute('src')).toMatch(/^blob:/);
+  await expect(card(page)).toContainText('Show this photo to the doctor.');
+  await expectGoodScreen(page);
+});
+
+test('shows no photo when none was taken', async ({ page }) => {
+  await page.goto('/');
+  await press(page, 'Emergency');
+  await expect(card(page).getByRole('img')).toHaveCount(0);
+});
+
+test('opens and works in flight mode after the first visit', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(title(page)).toHaveText('Read a pesticide label');
+  await press(page, 'Emergency');
+  await expect(card(page)).toContainText('Call 112 now.');
+  await expect(card(page).getByRole('link', { name: 'Call poisons centre 1800 116 117' })).toHaveAttribute('href', 'tel:1800116117');
+  await press(page, 'I need to talk to someone');
+  await expect(page.getByText(TALK)).toBeVisible();
+  await expectGoodScreen(page);
+});
+
+test('keeps only the page itself for flight mode, never a photo or a reading', async ({ page }) => {
+  await toRow(page);
+  const kept = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const lists = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+    return lists.flat().map(({ url }) => new URL(url).pathname);
+  });
+  expect(kept).toContain('/');
+  expect(kept.filter((path) => path !== '/' && !path.startsWith('/_next/static/'))).toEqual([]);
+});

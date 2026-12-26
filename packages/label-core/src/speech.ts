@@ -1,4 +1,4 @@
-import { calculateTank, isBackpack, type NoAmount, type Tank } from './calculator.ts';
+import { calculateTank, isBackpack, type NoAmount, type Tank, type TankResult } from './calculator.ts';
 import { Speakable, type ConfirmedRow } from './gate.ts';
 import { numbersMatch } from './numbers.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
@@ -34,11 +34,11 @@ const NO_NUMBER = {
 } as const;
 
 /** The fixed template for a topic, or the fixed text for what was not found. */
-function template(label: Speakable, index: number | null, topic: Topic, language: Language): string {
+function template(label: Speakable, index: number | 'not confirmed' | null, topic: Topic, language: Language): string {
   const wording = WORDING[language];
   switch (topic) {
     case 'product':
-      // Nobody confirms the brand, so a number in it is not spoken (SPEC R4).
+      // A number in a brand name can be heard as a dose, so it is not spoken (SPEC R4).
       return wording.product(label.brand && !/\p{Nd}/u.test(label.brand) ? label.brand : null);
     case 'danger': {
       const colour = COLOURS.find((one) => one === label.colour);
@@ -53,7 +53,7 @@ function template(label: Speakable, index: number | null, topic: Topic, language
       return label.storage ? wording.labelSays(endSentence(label.storage)) : FIXED_TEXT.noStorage[language];
     default: {
       if (index === null) return FIXED_TEXT.cropNotFound[language];
-      const [row, words] = [label.rows[index], label.record.words[index]];
+      const [row, words] = index === 'not confirmed' ? [] : [label.rows[index], label.record.words[index]];
       return row && words ? rowTemplate(row, words, topic, language) : FIXED_TEXT.cropNotConfirmed[language];
     }
   }
@@ -71,6 +71,12 @@ function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Word
     reentry: reentry && wording.reentry(wording.time(reentry)),
   }[topic];
   return sentence ? forUse + sentence : FIXED_TEXT[NO_NUMBER[topic][words[topic] ? 'words' : 'nothing']][language];
+}
+
+/** The one calculation behind both the sentence and the working on the screen. */
+export function tankOf(label: Speakable, index: number, tank: Tank): TankResult {
+  const row = label.rows[index];
+  return calculateTank(row?.dose ?? null, row?.water ?? null, tank);
 }
 
 /**
@@ -93,8 +99,8 @@ export class Speech {
     return new Speech(FIXED_TEXT[name][language], language);
   }
 
-  /** `row` is null when the crop a person asked about was not read. The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */
-  static answer(ask: { label: Speakable | null; row: number | null; topic: Topic; language: ReviewedLanguage; draft?: Draft }): Speech {
+  /** `row` comes from `Speakable.find`. The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */
+  static answer(ask: { label: Speakable | null; row: number | 'not confirmed' | null; topic: Topic; language: ReviewedLanguage; draft?: Draft }): Speech {
     const { label, topic, draft } = ask;
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
@@ -109,8 +115,7 @@ export class Speech {
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
     if (!isBackpack(tank.litres)) return Speech.fixed('backpackOnly', ask.language);
-    const row = label.rows[ask.row];
-    const result = calculateTank(row?.dose ?? null, row?.water ?? null, tank);
+    const result = tankOf(label, ask.row, tank);
     const wording = WORDING[language];
     if ('ask' in result) return new Speech(wording.askTanks(tank.litres, result.ask), language);
     if (result.amount === null) return Speech.fixed(REASONS[result.why] ?? 'noAmount', ask.language);

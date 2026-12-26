@@ -2,7 +2,7 @@
 
 Last reviewed: 26 December 2026.
 
-**Status: enforced since Phase 4, except three rows.** Every other row was seen to fail on a deliberate violation and pass on a clean control. Not enforced yet: accessibility and contrast (no screens until Phase 6), and the 60 phrases in the safety suite (task 8.1; the suite itself runs and blocks).
+**Status: enforced since Phase 4, except one row. Accessibility and contrast are enforced since Phase 6.** Every enforced row was seen to fail on a deliberate violation and pass on a clean control. Not enforced yet: the 60 phrases in the safety suite (task 8.1; the suite itself runs and blocks).
 
 If this file and SPEC.md section 5 disagree, section 5 wins.
 
@@ -41,6 +41,7 @@ The project owner set 90 for dose files and approved 80 for the rest. Dose files
 
 - `packages/label-core` cannot import any network, AI or database package, any Node network module, or anything from `packages/sarvam`, `apps` or `eval`.
 - Only `packages/sarvam` may import the Sarvam SDK (`sarvamai` on npm).
+- In `apps/web`, only `app/api` and `server` may import `packages/sarvam`, because the key stays on the server.
 - An import check cannot see the built-in `fetch`. So ESLint also bans `fetch`, `XMLHttpRequest` and `WebSocket` in `label-core`, and bans the text `api.sarvam.ai` outside `packages/sarvam`.
 - `counter` is Python and is not covered. Add a check when it is built.
 

@@ -1,0 +1,426 @@
+/* Like a printed label: ink on paper, strong rules, large type. Colour belongs only to the toxicity diamond. */
+:root {
+  --ink: #1b1a17;
+  --paper: #f8f6f0;
+  --white: #fffefa;
+  --accent: #4a463e;
+  --rule: 3px solid var(--ink);
+  --space: 1rem;
+  --bar: 4.75rem;
+  --photo: 28vh;
+}
+
+html {
+  /* A field that gets the focus is never hidden behind the photo. */
+  scroll-padding-top: calc(var(--bar) + var(--photo) + 1rem);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-size: 1.875rem;
+  line-height: 1.15;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+main {
+  display: grid;
+  gap: var(--space);
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.25rem var(--space) 2rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--bar);
+  padding: 0.5rem var(--space);
+  border-bottom: var(--rule);
+  background: var(--white);
+}
+
+.name {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.practice {
+  padding: 0.5rem var(--space);
+  background: var(--accent);
+  color: var(--white);
+  font-size: 1.125rem;
+}
+
+.large {
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+
+.icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.button,
+.emergency {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  border: var(--rule);
+  border-radius: 0.25rem;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button {
+  width: 100%;
+  padding: 0.75rem var(--space);
+}
+
+.main-button {
+  min-height: 4.5rem;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 1.5rem;
+}
+
+.emergency {
+  padding: 0.25rem 0.75rem;
+}
+
+:focus-visible {
+  outline: 4px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 100dvh;
+  padding: 1.25rem var(--space);
+  border: var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sheet[open] {
+  display: grid;
+  gap: var(--space);
+}
+
+.sheet::backdrop {
+  background: rgb(27 26 23 / 70%);
+}
+
+h1:focus {
+  outline: none;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 55vh;
+  border: var(--rule);
+  background: var(--white);
+  object-fit: contain;
+}
+
+form,
+.choices {
+  display: grid;
+  gap: var(--space);
+}
+
+.choices {
+  padding: 0;
+  list-style: none;
+}
+
+.choices .button {
+  justify-content: space-between;
+}
+
+.pictures {
+  position: sticky;
+  top: var(--bar);
+  z-index: 1;
+  border-bottom: var(--rule);
+  background: var(--white);
+}
+
+.picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--photo);
+  padding: 0;
+  border: 0;
+  background: var(--white);
+  color: inherit;
+  font: inherit;
+  cursor: zoom-in;
+}
+
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.enlarge {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  font-weight: 600;
+}
+
+.swap {
+  position: absolute;
+  bottom: 0;
+  left: 0.5rem;
+  min-height: 3.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.swap span {
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  font-weight: 600;
+}
+
+.viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0.5rem;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.viewer[open] {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.5rem;
+}
+
+.viewer-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.viewer-top .button {
+  width: auto;
+}
+
+.number {
+  white-space: nowrap;
+}
+
+/* The photo stays while a person types. A result is read, so there it moves away. */
+.pictures.moves {
+  position: relative;
+  top: 0;
+}
+
+.viewer-photo {
+  overflow: auto;
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.fit {
+  width: 100%;
+}
+
+.large-photo {
+  width: 250%;
+}
+
+.largest {
+  width: 450%;
+}
+
+.read {
+  padding: var(--space);
+  border: var(--rule);
+  background: var(--white);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  padding: 0.75rem var(--space);
+  border-left: 0.5rem solid var(--ink);
+  background: var(--white);
+  font-weight: 600;
+}
+
+.wrong:not(:empty) {
+  padding: 0.75rem var(--space);
+  background: var(--accent);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.5rem var(--space);
+  border: 2px solid var(--ink);
+  background: var(--white);
+}
+
+.option input {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.option:has(:checked) {
+  box-shadow: inset 0 0 0 3px var(--ink);
+  font-weight: 700;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.box label {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.box input {
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.5rem 0.75rem;
+  border: var(--rule);
+  border-radius: 0;
+  background: var(--white);
+  color: inherit;
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.read {
+  margin: 0;
+  list-style: none;
+}
+
+.diamond {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+}
+
+.read .diamond {
+  margin-right: 0.75rem;
+  vertical-align: middle;
+}
+
+.fact {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: var(--rule);
+}
+
+.fact h2 {
+  font-size: 1.25rem;
+}
+
+.for-doctor {
+  width: 100%;
+  border: 2px solid var(--ink);
+}
+
+/* A second tap must not answer a question that nobody has seen yet. */
+.step {
+  animation: arrive 400ms;
+}
+
+@keyframes arrive {
+  from,
+  to {
+    pointer-events: none;
+  }
+}

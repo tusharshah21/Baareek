@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" font-family="Arial, sans-serif" fill="#111">
+<title>Made-up label: front of the pack</title>
+<rect width="800" height="900" fill="#fff"/>
+<rect width="800" height="64" fill="#111"/>
+<text x="400" y="43" font-size="32" fill="#fff" text-anchor="middle" font-weight="bold">MADE-UP LABEL, FOR PRACTICE ONLY</text>
+<text x="400" y="190" font-size="84" text-anchor="middle" font-weight="bold">TESTKILL</text>
+<text x="400" y="260" font-size="40" text-anchor="middle">Testin 5% w/w SG</text>
+<path d="M400 340 590 530H210Z" fill="#fff" stroke="#111" stroke-width="4"/>
+<path d="M210 530H590L400 720Z" fill="#1f5fbf" stroke="#111" stroke-width="4"/>
+<text x="400" y="500" font-size="44" text-anchor="middle" font-weight="bold">DANGER</text>
+<text x="400" y="820" font-size="28" text-anchor="middle">This product does not exist.</text>
+</svg>
