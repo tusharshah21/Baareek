@@ -166,7 +166,32 @@ Endpoints checked in the Sarvam docs on this date: Extract (submit, status, resu
 - **Retries:** only `429` and `503`, up to 4 tries, waiting as long as Sarvam asks but at most a minute. A lost connection is not repeated. Extract also gets an `Idempotency-Key`, so a repeated try is the same job.
 - **`partially_completed` is refused.** One photo is one page, so a part of it means something is missing.
 - **Readable photo:** Clef must say "no problem" and score 0.5 or more on "can every line be read". On the 41 Phase 1 photos this passes all 10 sharp ones and also catches the dark front label that was missed. The number was chosen on those same photos, so check it on real ones.
-- **Column headings:** six new Extract fields, one of them for re-entry, which was not in the request but fits the same table. Not yet tried on a live call.
+- **Column headings:** six new Extract fields, one of them for re-entry, which was not in the request but fits the same table.
+- **Only a person confirms a label.** The live demo refuses answers that are piped in. AI typing is not a human check, not even in a demo.
 - **Places of cells** feed the same-line check. Replaying the saved Phase 1 replies (no calls), it raised no false alarm on the English and Hindi pages.
 - **Danger level on a leaflet photo:** `label-core` would say "That is not on this label", which is wrong when only the front of the pack has it. The demo shows "not in this photo" instead. Task 7.1 needs a proper text for this.
 - **Voices** were chosen by name only. A person has to listen to each.
+
+### Live batch on 10 clean crops
+Real photos: 0, not tested. These are clean crops from three manufacturer PDFs, so this is **not** real-world accuracy. One run each. The right answers are the Phase 1 list, read by eye by the coding agent.
+
+| Crop | Rows right | Rows read | Rejected | Rows with a value "not checked", Phase 1 | Now |
+|---|---|---|---|---|---|
+| Agfan English | 5 of 5 | 5 | 0 | 5 of 5 | 0 of 5 |
+| Agfan Hindi | 5 of 5 | 5 | 0 | 5 of 5 | 0 of 5 |
+| Agfan Telugu | 0 of 5 | 9 | 9 | 6 of 6 | 4 of 9 |
+| Gamely English | 3 of 3 | 3 | 1 | 3 of 3 | 3 of 3 |
+| Gamely Hindi | 2 of 3 | 3 | 1 | 3 of 3 | 3 of 3 |
+| Gamely Telugu | 2 of 3 | 3 | 1 | 3 of 3 | 3 of 3 |
+| Maizoate English | 9 of 9 | 9 | 0 | 9 of 9 | 0 of 9 |
+| Maizoate Hindi | 6 of 9 | 12 | 6 | 12 of 12 | 12 of 12 |
+| Maizoate Telugu | 9 of 9 | 9 | 0 | 9 of 9 | 0 of 9 |
+| Total | 41 of 51 | 58 | 18 | 55 of 55 | 25 of 58 |
+
+- "A value" means A.I. dose, dose, water, waiting period or strength. Phase 1 is its saved replies put through today's checks.
+- "Not checked" by field, Phase 1 then now: A.I. dose 45 and 3, water 51 and 6, waiting period 52 and 3, strength 55 and 25. Rejected rows fell from 49 to 18, because most were rejected only for a missing dose unit.
+- All 10 wrong rows were rejected. One right row was rejected too: Gamely English grapes, because the heading prints "ml/%", which names two units.
+- Fewer rows were right than in Phase 1 (44 of 51). The loss is Agfan Telugu, 4 of 5 then and 0 of 5 now, where ranges over two lines were split. One run cannot say whether the new fields caused it.
+- The strength is still not checked on Maizoate Hindi, because Extract listed five ingredients, four of them fillers.
+- Clef cost ₹0.08 for a full-size column and ₹0.24 for the front label. The images were not shrunk. All 10 were called clear, and the side was right each time.
+- Cost of the batch and one test call: ₹12.86 with GST, worked out from published prices.
