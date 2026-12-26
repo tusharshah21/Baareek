@@ -54,7 +54,7 @@ export const FIXED_TEXT = {
     te: 'ఈ స్వరం AI తో తయారైంది.',
   },
   expiry: {
-    en: 'Check the expiry date on your bottle.',
+    en: 'Check the expiry date on your pack.',
     hi: 'अपने पैक पर एक्सपायरी की तारीख देखें।',
     te: 'మీ ప్యాక్‌పై గడువు తేదీని చూడండి.',
   },

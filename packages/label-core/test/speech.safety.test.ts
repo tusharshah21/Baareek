@@ -64,7 +64,7 @@ describe('fixed text', () => {
     expect(FIXED_TEXT.caution.en).toBe('I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.');
     expect(FIXED_TEXT.mixing.en).toBe("I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.");
     expect(FIXED_TEXT.notice.en).toBe('This reads the label. It does not replace the label or an expert.');
-    expect(FIXED_TEXT.expiry.en).toBe('Check the expiry date on your bottle.');
+    expect(FIXED_TEXT.expiry.en).toBe('Check the expiry date on your pack.');
     expect(FIXED_TEXT.gearMinimum.en).toBe('Cover your skin, eyes, nose and mouth.');
   });
 
