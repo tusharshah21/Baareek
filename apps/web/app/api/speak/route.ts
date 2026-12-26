@@ -1,0 +1,28 @@
+import { SarvamError, soundPrice, speak } from 'sarvam';
+import { isOtherSite, phoneOf, readJson } from '../../../server/request.ts';
+import { connectSound, isLive, limits } from '../../../server/sarvam.ts';
+import { speechFor } from '../../../server/speak.ts';
+
+const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
+
+/** The sound of words that label-core made from a checked label, or of a fixed safety text. */
+export async function POST(request: Request): Promise<Response> {
+  if (isOtherSite(request)) return no('no answer', 403);
+  const speech = speechFor(await readJson(request));
+  if (!Array.isArray(speech)) return no(speech ?? 'nothing to say', 400);
+
+  const sarvam = connectSound(speech);
+  const price = soundPrice(speech);
+  const refused = limits.start(phoneOf(request), price, Date.now(), 'sound');
+  if (refused) return no(refused, 429);
+  try {
+    // no-store: the sound stays in the page that asked for it (SPEC section 9).
+    return new Response(await speak(sarvam, speech), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    if (!(error instanceof SarvamError)) throw error;
+    console.error(`Sarvam: ${error.code}, ${String(error.status)}`);
+    return no(error.code, 502);
+  } finally {
+    limits.finish(price, isLive() ? sarvam.spent : 0);
+  }
+}

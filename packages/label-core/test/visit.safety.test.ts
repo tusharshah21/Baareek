@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { CheckedReading } from '../src/gate.ts';
 import { parseLabel } from '../src/label.ts';
 import { checkTable } from '../src/rows.ts';
+import { Speech } from '../src/speech.ts';
 import { FIXED_TEXT, offeredLanguages } from '../src/text.ts';
-import { checkRow, finishVisit, parseVisit, sentencesFor, tankFor, type Visit } from '../src/visit.ts';
+import { checkRow, finishVisit, parseVisit, sentencesFor, spokenFor, tankFor, type Visit } from '../src/visit.ts';
 import { wordsFrom } from '../src/words.ts';
 
 // "Testkill 5%" is made up.
@@ -202,5 +203,30 @@ describe('the amount for one tank', () => {
   it('is accepted from the phone only as numbers', () => {
     expect(parseVisit({ ...visit(), tank: { litres: 15, perAcre: null } })?.tank).toEqual({ litres: 15, perAcre: null });
     for (const wrong of [{ litres: '15', perAcre: null }, { litres: 15 }, { litres: Infinity, perAcre: null }, { litres: 15, perAcre: 'two' }]) expect(parseVisit({ ...visit(), tank: wrong })).toBeNull();
+  });
+});
+
+describe('what is spoken', () => {
+  const [english] = offeredLanguages();
+  const spoken = (what: Parameters<typeof spokenFor>[1], use: object = {}, pack: object = {}) => {
+    const step = finishVisit(read(use, pack), { ...visit(), answers: ANSWERS });
+    if (step.next !== 'done' || !english) throw new Error(JSON.stringify(step));
+    return spokenFor(step.label, what, english);
+  };
+  const words = (parts: Speech[]) => parts.map(({ text }) => text).join(' ');
+
+  it('sums up the danger, the gear and the waiting period, and says that the voice is AI', () => {
+    expect(words(spoken('summary'))).toBe(
+      'The diamond on the label is blue: moderately toxic. The label says: DANGER. Cover your skin, eyes, nose and mouth. The label also says: Rubber gloves. For Brinjal, against Borer: wait 14 days between the last spray and the harvest. This voice is made by AI.',
+    );
+  });
+
+  it('keeps a complete summary short enough for 20 seconds', () => {
+    expect(words(spoken('summary', {}, { protective_gear: ['Rubber gloves', 'Face mask'] })).length).toBeLessThanOrEqual(300);
+  });
+
+  it('says one section when asked for one, and only ever a real Speech', () => {
+    expect(words(spoken('dose'))).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
+    expect([...spoken('summary'), ...spoken('storage')].every((part) => Speech.isReal(part))).toBe(true);
   });
 });

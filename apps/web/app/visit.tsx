@@ -8,6 +8,7 @@ import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.t
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
+import { Heard } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
 import { ResultScreen } from './result.tsx';
@@ -16,11 +17,18 @@ import { NOTHING, type Answers, type Data, type Result, type Side, type Step } f
 import { Strength } from './strength.tsx';
 import { TankAnswer, TankSize } from './tank.tsx';
 import { TakePhoto } from './take.tsx';
-import { Button, Screen, TakenPhotos, TopBar } from './ui.tsx';
+import { TakenPhotos, TopBar } from './emergency.tsx';
+import { Button, Screen } from './ui.tsx';
 
 const ALL_FIELDS = ['dose', 'basis', 'water', 'waiting'] as const;
 /** Fields to look for on the front of the pack first. */
 const ON_FRONT = new Set<keyof Answers>(['formulation', 'brand', 'signalWord', 'colour']);
+
+/** What the server works everything out from again. */
+const sent = ({ label, row, strengths, typings, isSecondTry, answers }: Data, tank?: Tank) => ({
+  sealed: label?.sealed,
+  visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank }) },
+});
 
 /** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
 export function Visit({ isPractice }: { isPractice: boolean }) {
@@ -86,10 +94,10 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
 
   /** Sends the visit so far, and goes where the server says. */
   const send = async (change: Partial<Data>, tank?: { tank: Tank; result: Result }) => {
-    const { label, row, strengths, typings, isSecondTry, answers } = { ...data, ...change };
+    const { typings, isSecondTry } = { ...data, ...change };
     setBusy('checking');
     setOfflineAt(null);
-    const body = JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank: tank.tank }) } });
+    const body = JSON.stringify(sent({ ...data, ...change }, tank?.tank));
     const reply = await ask<VisitReply>('/api/visit', body, 30);
     if (reply === 'back') return;
     if (!reply) {
@@ -143,7 +151,8 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
           {busy !== 'checking' && <img className="photo" src={busy.url} alt="Your photo" />}
         </Screen>
       ) : (
-        <div key={at} className="step">
+        <Heard key={at} value={sent(data, step.name === 'tank' ? step.tank : undefined)}>
+        <div className="step">
           {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
             <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
           )}
@@ -193,7 +202,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
           {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
           {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
           {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
-          {step.name === 'result' && <ResultScreen result={step.result} go={go} />}
+          {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} />}
           {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
           {step.name === 'tank' && (
             <TankAnswer
@@ -205,6 +214,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
             />
           )}
         </div>
+        </Heard>
       )}
     </TakenPhotos>
   );

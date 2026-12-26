@@ -2,7 +2,8 @@
 
 import { useRef, useState } from 'react';
 import type { Side } from './state.ts';
-import { Button, Emergency, Icon } from './ui.tsx';
+import { Emergency } from './emergency.tsx';
+import { Button, Icon } from './ui.tsx';
 
 const NAMES: Record<Side, string> = { table: 'Photo of the table', front: 'Photo of the front' };
 const SIZES = ['fit', 'large-photo', 'largest'] as const;

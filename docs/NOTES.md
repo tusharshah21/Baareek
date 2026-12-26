@@ -339,3 +339,10 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - The tank screen shows the amount by area and by water as the calculator gives them, such as 5.99 g and 6 g, and says that the smaller is rounded. Every number and sentence comes from label-core on the server, after the whole visit is checked again.
 - Review of the app before the first submission. Fixed: a double tap confirmed the next field unseen (a new screen now ignores taps for 400 ms); a page from before a change between practice and live mode could show the made-up picture beside a real reading; the front of the pack had the words for the table and no way to leave it out; the app did not say when the AI could not read a cell; Back during a request; a value that never agrees is asked four times, then gives the caution.
 - Known and left for the deployment task (7.5): `READING_SIGNING_KEY` must be set on the host in practice mode too, and the limit for each phone trusts `x-forwarded-for`, which only a proxy makes safe.
+
+## Phase 7: hearing the label
+
+- The phone sends the name of what it wants to hear ("summary", "dose", "emergency"), never words. The server makes the `Speech` again from the sealed reading, so sound and text cannot differ.
+- Practice mode plays a quiet tone, about as long as the words would take. Emergency stops the sound of the label.
+- Sound counts towards the same daily limit as photos, and one phone may ask for 60 sounds in an hour.
+- Sound is WAV, about 44 KB for each second. A smaller format can be tried later on a slow connection.

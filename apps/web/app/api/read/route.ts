@@ -1,3 +1,4 @@
+import { isOtherSite, phoneOf } from '../../../server/request.ts';
 import { readPhoto } from '../../../server/read.ts';
 import { connect, isLive, limits, MOST_FOR_ONE_PHOTO } from '../../../server/sarvam.ts';
 
@@ -7,8 +8,7 @@ const MOST_BYTES = 4_400_000;
 const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
 
 export async function POST(request: Request): Promise<Response> {
-  // Another site must not be able to spend the credits.
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return no('no answer', 403);
+  if (isOtherSite(request)) return no('no answer', 403);
   if (!(Number(request.headers.get('content-length')) <= MOST_BYTES)) return no('not a photo', 413);
   const form = await request.formData().catch(() => null);
   const [photo, side, before] = [form?.get('photo'), form?.get('side'), form?.get('sealed')];
@@ -19,8 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   if (mode !== null && mode !== (isLive() ? 'live' : 'practice')) return no('reload', 409);
 
   const sarvam = connect(side);
-  const phone = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-  const refused = limits.start(phone, MOST_FOR_ONE_PHOTO);
+  const refused = limits.start(phoneOf(request), MOST_FOR_ONE_PHOTO);
   if (refused) return no(refused, 429);
   let spent = MOST_FOR_ONE_PHOTO;
   try {

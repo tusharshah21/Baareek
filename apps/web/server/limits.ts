@@ -2,30 +2,32 @@ const HOUR = 60 * 60 * 1000;
 const dayInIndia = (now: number): string => new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 /**
- * How many photos one phone may send in an hour, and how many rupees the whole app may spend in a day.
+ * How many photos and sounds one phone may ask for in an hour, and how many rupees the whole app may spend in a day.
  * ponytail: kept in memory, so it starts again with the server. Task 6.7 moves the day limit to the database.
  */
+type Most = { photosPerHour: number; rupeesPerDay: number; soundsPerHour?: number };
 export class Limits {
-  readonly #most: { photosPerHour: number; rupeesPerDay: number };
+  readonly #most: Most;
   #day = '';
   #spent = 0;
-  #photos = new Map<string, number[]>();
+  #asked = new Map<string, number[]>();
 
-  constructor(most: { photosPerHour: number; rupeesPerDay: number }) {
+  constructor(most: Most) {
     this.#most = most;
   }
 
-  /** Null when the photo may be read. Its highest price counts until `finish` gives the real one. */
-  start(phone: string, highest: number, now = Date.now()): 'busy' | 'daily limit' | null {
+  /** Null when it may be paid for. Its highest price counts until `finish` gives the real one. */
+  start(phone: string, highest: number, now = Date.now(), what: 'photo' | 'sound' = 'photo'): 'busy' | 'daily limit' | null {
     if (dayInIndia(now) !== this.#day) {
       this.#day = dayInIndia(now);
       this.#spent = 0;
-      this.#photos.clear();
+      this.#asked.clear();
     }
-    const recent = (this.#photos.get(phone) ?? []).filter((at) => now - at < HOUR);
-    if (recent.length >= this.#most.photosPerHour) return 'busy';
+    const most = what === 'photo' ? this.#most.photosPerHour : (this.#most.soundsPerHour ?? 0);
+    const recent = (this.#asked.get(`${what} ${phone}`) ?? []).filter((at) => now - at < HOUR);
+    if (recent.length >= most) return 'busy';
     if (this.#spent + highest > this.#most.rupeesPerDay) return 'daily limit';
-    this.#photos.set(phone, [...recent, now]);
+    this.#asked.set(`${what} ${phone}`, [...recent, now]);
     this.#spent += highest;
     return null;
   }

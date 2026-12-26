@@ -163,7 +163,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 
 You can see: a stranger opens the public link, tries a real checked label, hears it, gets a tank amount and can open the emergency screen offline.
 
-- [ ] **7.1 Hear the label** | needed to submit | SPEC 4 (F4), 5 (R1, R5, R9, R10), 7.1, 14 | after: 4.7, 5.2, 6.6
+- [x] **7.1 Hear the label** | needed to submit | SPEC 4 (F4), 5 (R1, R5, R9, R10), 7.1, 14 | after: 4.7, 5.2, 6.6
   - Done when: language, then a summary of 20 seconds or less with danger level, gear and waiting period; the photo is underlined only on a confirmed box, otherwise the wider area is shown; the gear minimum is always spoken; the "reads the label" and AI voice notices show.
   - Check: `pnpm test:e2e`; `pnpm test:safety`; you listen to it.
 - [x] **7.2 Tank calculator screen** | needed to submit | SPEC 4 (F7), 11 | after: 4.5, 7.1
@@ -291,3 +291,7 @@ You can see: the release checklist is fully ticked.
 - Read waiting periods in weeks, after the owner decides how to say them.
 - Let a second person settle a row that one person corrected and no check could settle.
 - Tell a printed dash from a blank cell, because a lost dash rejects most right rows on some leaflets.
+
+## Questions for the morning
+
+- The summary is about 17 seconds when the label has everything. When the waiting period or the danger level was not found, the approved "could not find" sentences make it longer than 20 seconds. I did not cut safety text. Do you want shorter approved sentences for the summary?

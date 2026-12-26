@@ -1,6 +1,6 @@
 import { Speech, type Language } from 'label-core';
 import { z } from 'zod';
-import { SarvamError, type Sarvam } from './client.ts';
+import { GST, SarvamError, type Sarvam } from './client.ts';
 import { check, LOCALE } from './reply.ts';
 
 /** Rupees for one character, before GST: https://docs.sarvam.ai/api/getting-started/pricing */
@@ -8,6 +8,10 @@ const CHARACTER_PRICE = 2 / 1000;
 const LONGEST_TEXT = 2500;
 /** Calm reading voices. A person has to listen to each one before release. */
 const VOICES: Record<Language, string> = { en: 'simran_en_narration', hi: 'simran_hi_narration', te: 'kavitha_te_narration' };
+
+const textOf = (parts: Speech[]): string => parts.map((part) => part.text).join(' ');
+/** Rupees with GST for these words. Known before they are sent. */
+export const soundPrice = (parts: Speech[]): number => textOf(parts).length * CHARACTER_PRICE * GST;
 
 const ReplySchema = z.object({ audios: z.tuple([z.base64()]) });
 
@@ -19,7 +23,7 @@ export async function speak(sarvam: Sarvam, parts: Speech[]): Promise<Uint8Array
   const [first] = parts;
   if (!first || !parts.every((part) => Speech.isReal(part))) throw new Error('Only a Speech from label-core can be spoken.');
   if (parts.some(({ language }) => language !== first.language)) throw new Error('One clip has one language.');
-  const text = parts.map((part) => part.text).join(' ');
+  const text = textOf(parts);
   if (text.length > LONGEST_TEXT) throw new Error(`One clip can have at most ${LONGEST_TEXT} characters.`);
 
   const price = text.length * CHARACTER_PRICE;

@@ -1,9 +1,11 @@
-import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam } from 'sarvam';
+import { FIXED_TEXT } from 'label-core';
+import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam, soundPrice, speak } from 'sarvam';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Limits } from '../server/limits.ts';
 import { readPhoto } from '../server/read.ts';
-import { connect } from '../server/sarvam.ts';
+import { connect, connectSound } from '../server/sarvam.ts';
 import { open, seal } from '../server/seal.ts';
+import { speechFor } from '../server/speak.ts';
 import { answerVisit } from '../server/visit.ts';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0]);
@@ -161,5 +163,63 @@ describe('a visit', () => {
     expect(answerVisit({ sealed: 'changed', visit })).toEqual({ next: 'start again' });
     const text = await sealed();
     for (const body of [null, 'text', {}, { sealed: text }, { sealed: text, visit: { ...visit, row: 'one' } }, { sealed: 5, visit }]) expect(answerVisit(body)).toBeNull();
+  });
+});
+
+describe('sound', () => {
+  const matches = { choice: 'matches' };
+  const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+  const answers = { formulation: matches, signalWord: matches, colour: matches, brand: matches, storage: matches, crop: matches, pest: matches, reentry: matches, isGearListComplete: true };
+  const visit = { row: 0, strengths: [matches], typings: [typing], isSecondTry: false, answers };
+  const words = (body: object | null) => {
+    const speech = speechFor(body);
+    return Array.isArray(speech) ? speech.map(({ text }) => text).join(' ') : speech;
+  };
+
+  it('is made again from the sealed reading, for the summary, one section or one tank', async () => {
+    const text = await sealed();
+    expect(words({ sealed: text, visit, say: 'summary' })).toContain('wait 14 days between the last spray and the harvest.');
+    expect(words({ sealed: text, visit, say: 'dose' })).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
+    expect(words({ sealed: text, visit: { ...visit, tank: { litres: 15, perAcre: 13.5 } }, say: 'tank' })).toContain('Put 6 g of the product');
+  });
+
+  it('never says words that the phone sends', async () => {
+    const text = await sealed();
+    expect(words({ sealed: text, visit, say: 'Use 900 g.' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'toString' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'dose', text: 'Use 900 g.' })).not.toContain('900');
+    expect(words({ sealed: text, visit, say: 'tank' })).toBeNull();
+    expect(words({ text: 'Use 900 g.' })).toBeNull();
+    expect(words(null)).toBeNull();
+  });
+
+  it('says nothing from a label that nobody finished checking', async () => {
+    const text = await sealed();
+    expect(words({ sealed: text, visit: { ...visit, answers: undefined }, say: 'dose' })).toBeNull();
+    expect(words({ sealed: text, visit: { ...visit, typings: [{ ...typing, dose: '900 g' }] }, say: 'dose' })).toBeNull();
+    expect(words({ sealed: `${text}A`, visit, say: 'dose' })).toBe('start again');
+  });
+
+  it('can say the fixed safety texts without a label', () => {
+    expect(words({ say: 'emergency' })).toBe(FIXED_TEXT.emergency.en);
+    expect(words({ say: 'distress' })).toBe(FIXED_TEXT.distress.en);
+  });
+
+  it('costs nothing in practice mode, and is a WAV file about as long as the words', async () => {
+    const speech = speechFor({ say: 'emergency' });
+    if (!Array.isArray(speech)) throw new Error('no speech');
+    const sound = await speak(connectSound(speech), speech);
+    expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');
+    expect(sound.length / 8000).toBeGreaterThan(8);
+    expect(soundPrice(speech)).toBeCloseTo((FIXED_TEXT.emergency.en.length * 2 * 1.18) / 1000);
+  });
+
+  it('counts towards the same daily limit as photos, with its own number for each hour', () => {
+    const limits = new Limits({ photosPerHour: 1, rupeesPerDay: 3, soundsPerHour: 2 });
+    expect(limits.start('a', 1, 1)).toBeNull();
+    expect(limits.start('a', 0, 1, 'sound')).toBeNull();
+    expect(limits.start('a', 1, 1, 'sound')).toBeNull();
+    expect(limits.start('a', 0, 1, 'sound')).toBe('busy');
+    expect(limits.start('b', 2, 1, 'sound')).toBe('daily limit');
   });
 });

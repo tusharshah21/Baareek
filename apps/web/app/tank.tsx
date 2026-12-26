@@ -4,7 +4,8 @@ import { FIXED_TEXT, TANK_CHOICES, type Tank } from 'label-core';
 import { useState } from 'react';
 import { Ask, Box, Choices, isNumber, toNumber } from './amount.tsx';
 import type { VisitReply } from '../server/visit.ts';
-import { Button, Call, Screen } from './ui.tsx';
+import { Listen } from './listen.tsx';
+import { Button, Call, keep, Screen } from './ui.tsx';
 
 export type TankReply = Extract<VisitReply, { next: 'tank' }>;
 const OTHER = 'other';
@@ -60,7 +61,8 @@ export function TankAnswer({ tank, reply, dose, onTank, onChange }: Props) {
   if (reply.kind === 'ask') {
     return (
       <Screen title="How many tanks for one acre?">
-        <p className="large">{reply.text}</p>
+        <p className="large">{keep(reply.text)}</p>
+        <Listen say="tank" />
         <Button icon="yes" isMain onClick={() => { onTank({ ...tank, perAcre: reply.tanks }); }}>
           Yes, about that many
         </Button>
@@ -72,13 +74,14 @@ export function TankAnswer({ tank, reply, dose, onTank, onChange }: Props) {
   }
   return (
     <Screen title={reply.kind === 'amount' ? 'For one tank' : 'I cannot give an amount'}>
-      <p className="large">{reply.text}</p>
+      <p className="large">{keep(reply.text)}</p>
+      <Listen say="tank" isMain={reply.kind === 'amount'} />
       {reply.working && (
         <section className="fact">
           <h2>How it was worked out</h2>
           <Working {...reply.working} />
           <h2>The label</h2>
-          <p>{dose}</p>
+          <p>{keep(dose)}</p>
         </section>
       )}
       {reply.kind === 'no amount' && <Call who="farming" />}

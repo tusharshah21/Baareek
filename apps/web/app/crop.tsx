@@ -1,8 +1,9 @@
 'use client';
 
 import { FIXED_TEXT } from 'label-core';
+import { Listen } from './listen.tsx';
 import type { Data, Go } from './state.ts';
-import { Button, Call, Icon, Screen } from './ui.tsx';
+import { Button, Call, Icon, keep, Screen } from './ui.tsx';
 import { TakePhoto } from './take.tsx';
 
 export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
@@ -38,7 +39,8 @@ export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
 export function CannotSay({ title, text, onFile }: { title: string; text: 'cropNotFound' | 'caution'; onFile: (file: File) => void }) {
   return (
     <Screen title={title}>
-      <p className="large">{FIXED_TEXT[text].en}</p>
+      <p className="large">{keep(FIXED_TEXT[text].en)}</p>
+      <Listen say={text} />
       <Call who="farming" />
       <TakePhoto label="Take the photo again" onFile={onFile} />
     </Screen>

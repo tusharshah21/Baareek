@@ -119,6 +119,14 @@ export function sentencesFor(label: Speakable, language: ReviewedLanguage): Sent
   });
 }
 
+/** The parts of the summary that is played first: 20 seconds or less when the label has all of them (SPEC 7.1). */
+const SUMMARY: Topic[] = ['danger', 'gear', 'waiting'];
+/** What may be turned into sound for the one confirmed row: the summary, or one topic. */
+export function spokenFor(label: Speakable, what: Topic | 'summary', language: ReviewedLanguage): Speech[] {
+  const say = (topic: Topic) => Speech.answer({ label, row: 0, topic, language });
+  return what === 'summary' ? [...SUMMARY.map(say), Speech.fixed('aiVoice', language)] : [say(what)];
+}
+
 export type TankStep = {
   /** `ask`: a yes or no question about `tanks`. `count`: the person gives the number of tanks. */
   kind: 'ask' | 'count' | 'amount' | 'no amount';

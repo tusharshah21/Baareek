@@ -1,5 +1,5 @@
 const ORIGIN = 'https://api.sarvam.ai';
-const GST = 1.18;
+export const GST = 1.18;
 /** The project owner's hard stop for one run, in rupees with GST. */
 const HIGHEST_LIMIT = 20;
 const ATTEMPTS = 4;
