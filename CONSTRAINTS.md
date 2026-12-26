@@ -72,7 +72,11 @@ CLAUDE.md asks for a yes before adding a dependency. This list is the request fo
 
 ## Exceptions
 
-None. Each one needs a reason, an owner and an expiry date within 90 days.
+Each one needs a reason, an owner and an expiry date within 90 days, and a yes from the project owner. A row allows one exact line to be removed from one exact test file, once. The floor guard keeps a fingerprint of each approved row, so a new or edited row allows nothing.
 
-| Rule | Path | Reason | Owner | Expires |
-|---|---|---|---|---|
+| Rule | Path | Exact line removed | Reason | Owner | Expires |
+|---|---|---|---|---|---|
+| E1 | packages/label-core/test/calculator.test.ts | `    expect(tank('500', '500', 15, null)).toEqual({ amount: 15, unit: 'ml', isLowerOfRange: false, byArea: null, byWater: 15 });` | The owner decided: no amount when tanks per acre is unknown | project owner | 2026-12-29 |
+| E2 | packages/label-core/test/calculator.test.ts | `    expect(tank('101-102', '100', 15, null)).toMatchObject({ byWater: 15.15, amount: 15 });` | The same decision, for a dose range | project owner | 2026-12-29 |
+| E3 | packages/label-core/test/speech.safety.test.ts | `    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount']);` | Four approved texts were added to the list | project owner | 2026-12-29 |
+| E4 | packages/label-core/test/speech.safety.test.ts | `    expect(tank(confirmed(), 15, 99)).toBe(FIXED_TEXT.noAmount.en);` | Wrong water now has its own approved text | project owner | 2026-12-29 |

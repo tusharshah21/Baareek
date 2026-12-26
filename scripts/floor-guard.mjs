@@ -2,6 +2,17 @@
 // floor-guard.mjs : diff-scoped enforcement of the CONSTRAINTS.md floor.
 // Usage: node floor-guard.mjs [--base <ref>]   (default base: origin/main)
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+
+// SHA-256 of each row in the Exceptions table of CONSTRAINTS.md that the project owner approved.
+// A row allows the removal of one exact line, in one exact file, once, until its date. Any other row, or an edited one, allows nothing.
+const APPROVED = [
+  'e6bb89b298a1030a02d13778a9e3dca8e29c735755156b4d334a1f25179eab36',
+  'a389c9e6f8bb40d581e30b605dfa70a9112e3fa35db872998ab276abfc394c6a',
+  'bf6e70f97230fdb5107735523feac1e88b8bab1cfc738aa811c8d2b1a082c2cb',
+  '504726e1f4b3ddc880d25cede6125706665a6e8c2baeeb1f301770e40045bedc',
+];
 
 const base = (() => {
   const i = process.argv.indexOf('--base');
@@ -74,6 +85,7 @@ const flag = (rule, where) => findings.push({ rule, where });
 const at = (l) => `${l.file}:${l.line}`; // added line, numbered in the new file
 const atBase = (l) => `${l.oldPath}:${l.line} (removed)`; // removed line, named and numbered as in the base
 const isTest = (f) => /\.(test|spec)\.|_test\.|test_/.test(f);
+const isApproved = (row) => APPROVED.includes(createHash('sha256').update(row.trim()).digest('hex'));
 const isConstraints = (f) => /CONSTRAINTS\.md$/.test(f);
 
 // 1. Silenced checker : extend this list for your ecosystem.
@@ -86,9 +98,20 @@ const SKIPS = /\.(skip|todo)\b|\bxit\(|\bxdescribe\(|@pytest\.mark\.skip|t\.Skip
 // Prose may name these words, and this file has to.
 const isCode = (f) => /\.(ts|tsx|js|jsx|mjs|cjs|py)$/.test(f) && f !== 'scripts/floor-guard.mjs';
 
+const today = new Date().toISOString().slice(0, 10);
+const allowed = (existsSync('CONSTRAINTS.md') ? readFileSync('CONSTRAINTS.md', 'utf8') : '').split(/\r?\n/).filter(isApproved).flatMap((row) => {
+  const [, path, line, expires] = /^\| *E\d+ *\| *(\S+) *\| *`([^`]*)` *\|.*\| *(\d{4}-\d\d-\d\d) *\|$/.exec(row.trim()) ?? [];
+  return path && today <= expires ? [{ path, line }] : [];
+});
+/** Uses up the exception, so a second removal of the same line is still reported. */
+const useException = (l) => {
+  const i = allowed.findIndex(({ path, line }) => path === l.file && line === l.text.replace(/\r$/, ''));
+  return i > -1 && allowed.splice(i, 1).length > 0;
+};
+
 for (const l of added) {
   const { file, text } = l;
-  if (isConstraints(file) && /^\| *(W|E)\d+ *\|/.test(text)) flag('new-exception', at(l));
+  if (isConstraints(file) && /^\| *(W|E)\d+ *\|/.test(text) && !isApproved(text)) flag('new-exception', at(l));
   if (!isCode(file)) continue;
   if (SUPPRESSIONS.test(text)) flag('silenced-checker', at(l));
   if (STUBS.test(text)) flag('unfinished-work', at(l));
@@ -98,7 +121,7 @@ for (const l of added) {
 // 2b. A test file deleted, or an assertion removed from a test file that still exists.
 for (const f of deleted) if (isTest(f)) flag('test-deleted', `${f} (file deleted)`);
 for (const l of removed) {
-  if (isTest(l.file) && !deleted.includes(l.file) && /\b(expect|assert|should)\b/.test(l.text)) {
+  if (isTest(l.file) && !deleted.includes(l.file) && /\b(expect|assert|should)\b/.test(l.text) && !useException(l)) {
     flag('assertion-removed', atBase(l));
   }
 }
