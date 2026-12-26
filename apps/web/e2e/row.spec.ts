@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectGoodScreen } from './look.ts';
 import { press, title, toCrops, toRow, typeAmount, typeRow } from './steps.ts';
 
-const AFTER_TYPING = 'Now check the rest';
+const AFTER_TYPING = /^(?:Is this|Type) the crop\??$/;
 
 test('a match goes on, with no dose from the AI on any screen', async ({ page }) => {
   await toRow(page);

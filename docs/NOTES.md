@@ -331,3 +331,6 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - A photo is drawn again on the phone, at most 3000 pixels long, so its location and phone model are gone before it is sent.
 - The photo of the table gives the crop rows. The photo of the front is preferred for name, strength, formulation and danger level. A photo that the first check calls the front of the pack is still read when the table was asked for, because some packs print the table there.
 - Extract gives a hint of the position, and some hints were on the wrong word in Phase 1. So the app treats no position as exact yet: it always shows the whole photo, never calls it a crop, and draws no mark.
+- "No, something is missing" on the gear screen does not stop the visit. The printed list is left out, and the person hears the fixed minimum and "I could not find the full list of protective gear". Publishing still needs the full list.
+- Brand, storage and gear get no question when the AI read nothing for them. They are not critical fields (SPEC R3), and the approved "could not find" sentence is shown.
+- The Back button of the phone goes to the last question. Reloading or closing loses the visit, on purpose.

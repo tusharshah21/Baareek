@@ -6,6 +6,13 @@
   --accent: #4a463e;
   --rule: 3px solid var(--ink);
   --space: 1rem;
+  --bar: 4.75rem;
+  --photo: 28vh;
+}
+
+html {
+  /* A field that gets the focus is never hidden behind the photo. */
+  scroll-padding-top: calc(var(--bar) + var(--photo) + 1rem);
 }
 
 * {
@@ -48,6 +55,10 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: var(--space);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--bar);
   padding: 0.5rem var(--space);
   border-bottom: var(--rule);
   background: var(--white);
@@ -169,7 +180,7 @@ form,
 
 .pictures {
   position: sticky;
-  top: 0;
+  top: var(--bar);
   z-index: 1;
   border-bottom: var(--rule);
   background: var(--white);
@@ -179,8 +190,7 @@ form,
   position: relative;
   display: block;
   width: 100%;
-  height: 32vh;
-  min-height: 10rem;
+  height: var(--photo);
   padding: 0;
   border: 0;
   background: var(--white);
@@ -209,15 +219,21 @@ form,
 }
 
 .swap {
-  width: 100%;
+  position: absolute;
+  bottom: 0;
+  left: 0.5rem;
   min-height: 3.5rem;
   border: 0;
-  border-top: 2px solid var(--ink);
-  background: var(--paper);
+  background: none;
   color: inherit;
   font: inherit;
+}
+
+.swap span {
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--white);
   font-weight: 600;
-  text-decoration: underline;
 }
 
 .viewer {
@@ -239,7 +255,21 @@ form,
 
 .viewer-top {
   display: flex;
+  justify-content: space-between;
   gap: 0.5rem;
+}
+
+.viewer-top .button {
+  width: auto;
+}
+
+.number {
+  white-space: nowrap;
+}
+
+/* The photo stays while a person types. A result is read, so there it moves away. */
+.pictures.moves {
+  position: relative;
 }
 
 .viewer-photo {
@@ -348,4 +378,31 @@ form,
   font: inherit;
   font-size: 1.75rem;
   font-weight: 700;
+}
+
+.read {
+  margin: 0;
+  list-style: none;
+}
+
+.diamond {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+}
+
+.read .diamond {
+  margin-right: 0.75rem;
+  vertical-align: middle;
+}
+
+.fact {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: var(--rule);
+}
+
+.fact h2 {
+  font-size: 1.25rem;
 }

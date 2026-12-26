@@ -13,6 +13,22 @@ export async function expectGoodScreen(page: Page): Promise<void> {
     .analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' ')}`)).toEqual([]);
 
+  // Emergency is one tap away, also at the end of a long screen, and everything is large enough for a thumb.
+  const emergency = page.getByRole('button', { name: 'Emergency' }).last();
+  if ((await page.getByRole('dialog', { name: 'Emergency' }).count()) === 0) {
+    await page.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); });
+    await expect(emergency).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => { window.scrollTo(0, 0); });
+  }
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('button, a, input:not([type=radio]), label:has(input)')].flatMap((element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return element.checkVisibility() && Math.min(width, height) < 56 ? [`${element.textContent} ${String(width)}x${String(height)}`] : [];
+    }),
+  );
+  expect(small).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
   // axe asks only 4.5:1 of large text.
   const weak = await page.evaluate(() => {
     const parts = (colour: string) => (colour.match(/[\d.]+/g) ?? []).map(Number);

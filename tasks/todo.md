@@ -138,7 +138,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 - [x] **6.5 Type the row from the photo** | needed to submit | SPEC 7.2, 10.2 | after: 6.4
   - Done when: the person picks a crop, or taps "My crop is not here" and gets the approved sentence; types dose, basis, water and waiting period beside the photo, which they can enlarge; nothing the AI read about them is shown first; fields that differ are asked again; a blocked row gives the caution.
   - Check: `pnpm test:e2e` for a match, a mismatch, a blank cell, words in a cell and a blocked row.
-- [ ] **6.6 Confirm the rest and show the result** | needed to submit | SPEC 5 (R3, R9, R10), 7.2 | after: 6.1, 6.5
+- [x] **6.6 Confirm the rest and show the result** | needed to submit | SPEC 5 (R3, R9, R10), 7.2 | after: 6.1, 6.5
   - Done when: each critical field has Matches, Fix and Can't read; the re-entry period shows its unit; the server rebuilds the result through the real gate; the screen shows only sentences made by `label-core`, with the notice; closing or reloading loses it, and nothing is saved.
   - Check: `pnpm test:e2e` for the whole visit; `pnpm test:safety`; `pnpm test:a11y`.
 

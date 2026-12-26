@@ -8,7 +8,7 @@ const NAMES: Record<Side, string> = { table: 'Photo of the table', front: 'Photo
 const SIZES = ['fit', 'large-photo', 'largest'] as const;
 
 /** The whole photo, always in view while a person checks a value. It is never called a crop, and nothing is marked on it (SPEC R3). */
-export function Pictures({ pictures, first }: { pictures: Partial<Record<Side, string>>; first: Side }) {
+export function Pictures({ pictures, first, isFixed }: { pictures: Partial<Record<Side, string>>; first: Side; isFixed: boolean }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<Side | null>(null);
   const [size, setSize] = useState(1);
@@ -16,7 +16,7 @@ export function Pictures({ pictures, first }: { pictures: Partial<Record<Side, s
   const side = chosen ?? start;
   const other: Side = side === 'table' ? 'front' : 'table';
   return (
-    <div className="pictures">
+    <div className={isFixed ? 'pictures' : 'pictures moves'}>
       <button type="button" className="picture" onClick={() => sheet.current?.showModal()}>
         <img src={pictures[side]} alt={NAMES[side]} />
         <span className="enlarge">
@@ -26,7 +26,7 @@ export function Pictures({ pictures, first }: { pictures: Partial<Record<Side, s
       </button>
       {pictures[other] && (
         <button type="button" className="swap" onClick={() => { setChosen(other); }}>
-          Show the {other === 'table' ? 'table' : 'front'}
+          <span>Show the {other === 'table' ? 'table' : 'front'}</span>
         </button>
       )}
       <dialog ref={sheet} className="viewer" aria-label={NAMES[side]}>

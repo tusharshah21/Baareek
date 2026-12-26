@@ -14,6 +14,8 @@ type Props = {
   isNeeded?: boolean;
   hint?: string;
   example?: string;
+  /** Beside what was read. */
+  picture?: ReactNode;
   editor?: (done: (text: string) => void) => ReactNode;
   children?: ReactNode;
   onDone: (answer: Answer) => void;
@@ -34,13 +36,18 @@ function Typed({ example, onDone }: { example: string | undefined; onDone: (text
 }
 
 /** One field against the photo: it matches, fix it, or I can't read it (SPEC 7.2). */
-export function Check({ title, read, mustType = false, isNeeded = false, hint, example, editor, children, onDone }: Props) {
+export function Check({ title, read, mustType = false, isNeeded = false, hint, example, picture, editor, children, onDone }: Props) {
   const [isFixing, setIsFixing] = useState(mustType || (read === null && isNeeded));
   const fixed = (text: string) => { onDone({ choice: 'fixed', text }); };
   return (
     <Screen title={title}>
       {hint && <p>{hint}</p>}
-      {!isFixing && read !== null && <p className="read">{read}</p>}
+      {!isFixing && read !== null && (
+        <p className="read">
+          {picture}
+          {read}
+        </p>
+      )}
       {!isFixing && read === null && <p>I did not find it. Look at the photo.</p>}
       {isFixing ? (
         (editor?.(fixed) ?? <Typed example={example} onDone={fixed} />)

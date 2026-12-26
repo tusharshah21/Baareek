@@ -36,12 +36,14 @@ export function Button({ icon, children, onClick, isMain = false, type = 'button
   );
 }
 
-const SERVICES = { emergency: 'Call 112', poisons: `Call poisons centre ${HELPLINES.poisons}`, distress: `Call Tele MANAS ${HELPLINES.distress}`, farming: `Call Kisan Call Centre ${HELPLINES.farming}` };
+const SERVICES = { emergency: 'Call', poisons: 'Call poisons centre', distress: 'Call Tele MANAS', farming: 'Call Kisan Call Centre' };
 export function Call({ who, isMain = false }: { who: keyof typeof HELPLINES; isMain?: boolean }) {
   return (
     <a className={isMain ? 'button main-button' : 'button'} href={`tel:${HELPLINES[who].replaceAll(/[ -]/g, '')}`}>
       <Icon name="phone" />
-      <span>{SERVICES[who]}</span>
+      <span>
+        {SERVICES[who]} <span className="number">{HELPLINES[who]}</span>
+      </span>
     </a>
   );
 }

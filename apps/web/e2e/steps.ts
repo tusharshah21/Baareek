@@ -39,3 +39,25 @@ export async function typeRow(page: Page, row = { dose: ['200', '300'], water: '
   await typeAmount(page, 'How much water?', row.water);
   await typeAmount(page, 'How many days before harvest?', row.waiting);
 }
+
+/** From the typed row to the result, with the front of the pack read. */
+export async function confirmAll(page: Page, hasFront = true): Promise<void> {
+  await expect(title(page)).toHaveText('Is this the crop?');
+  await press(page, 'It matches');
+  await expect(title(page)).toHaveText('Is this the pest?');
+  await press(page, 'It matches');
+  await expect(title(page)).toHaveText('When can people go back into the field?');
+  await press(page, 'It is not there, or I can\'t read it');
+  await expect(title(page)).toHaveText('What kind of product is it?');
+  await press(page, 'It matches');
+  await expect(title(page)).toHaveText('Is this the product name?');
+  await press(page, 'It matches');
+  await expect(title(page)).toHaveText('Which warning word is printed?');
+  await press(page, hasFront ? 'It matches' : 'It is not there, or I can\'t read it');
+  await expect(title(page)).toHaveText('What colour is the lower half of the diamond?');
+  await press(page, hasFront ? 'It matches' : 'It is not there, or I can\'t read it');
+  await expect(title(page)).toHaveText('Is this all the protective gear?');
+  await press(page, 'Yes, this is all of it');
+  await expect(title(page)).toHaveText('How should it be stored?');
+  await press(page, 'It matches');
+}

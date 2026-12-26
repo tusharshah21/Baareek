@@ -4,18 +4,22 @@ import type { StrengthAnswer, Typing } from 'label-core';
 import { useState } from 'react';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
+import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
 import { Pictures } from './pictures.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
+import { ResultScreen } from './result.tsx';
 import { TypeField } from './row.tsx';
-import { NOTHING, type Data, type Side } from './state.ts';
+import { NOTHING, type Answers, type Data, type Side } from './state.ts';
 import { Strength } from './strength.tsx';
 import { TakePhoto } from './take.tsx';
 import { Button, Screen, TopBar } from './ui.tsx';
 
 const ALL_FIELDS = ['dose', 'basis', 'water', 'waiting'] as const;
+/** Fields to look for on the front of the pack first. */
+const ON_FRONT = new Set<keyof Answers>(['formulation', 'brand', 'signalWord', 'colour']);
 
 /** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
 export function Visit({ isPractice }: { isPractice: boolean }) {
@@ -51,10 +55,10 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
 
   /** Sends the visit so far, and goes where the server says. */
   const send = async (change: Partial<Data>) => {
-    const { label, row, strengths, typings, isSecondTry } = { ...data, ...change };
+    const { label, row, strengths, typings, isSecondTry, answers } = { ...data, ...change };
     setBusy('checking');
     setIsOffline(false);
-    const reply = await fetch('/api/visit', { method: 'POST', body: JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry } }) })
+    const reply = await fetch('/api/visit', { method: 'POST', body: JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }) } }) })
       .then((response) => response.json() as Promise<VisitReply>)
       .catch(() => null);
     setBusy(null);
@@ -62,9 +66,10 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
       setIsOffline(true);
       return;
     }
-    if (reply.next === 'type again') go({ name: 'type', fields: reply.fields, isAgain: typings.length > 0 }, { ...change, typed: {} });
+    if (reply.next === 'type again') go({ name: 'type', fields: reply.fields, isAgain: typings.length > 0 }, { ...change, typed: {}, answers: {} });
     else if (reply.next === 'strength again') go({ name: 'strength', at: 0, note: reply.why }, { ...change, strengths: [], typed: {}, isSecondTry: isSecondTry || reply.why === 'does not fit' });
-    else if (reply.next === 'confirm') go({ name: 'confirm', at: 0 }, { ...change, confirm: reply, answers: {} });
+    else if (reply.next === 'confirm') go({ name: 'confirm' }, { ...change, confirm: reply, answers: answeredAlready(data) });
+    else if (reply.next === 'result') go({ name: 'result', result: reply }, change);
     else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
     else go({ name: 'caution' }, change);
   };
@@ -84,8 +89,15 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     void send({ typings: [...data.typings, { ...last, ...typed }], typed: {} });
   };
 
+  const answerQuestion = (answer: Partial<Answers>) => {
+    const answers = { ...data.answers, ...answer };
+    if (areComplete(answers)) void send({ answers });
+    else go({ name: 'confirm' }, { answers });
+  };
+
   const again = (file: File) => void look('table', file);
   const row = data.label?.rows[data.row] ?? { crop: null, pest: null };
+  const question = step.name === 'confirm' ? nextQuestion(data.answers) : null;
   const [field] = step.name === 'type' ? step.fields : [];
 
   return (
@@ -101,7 +113,9 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
         </Screen>
       ) : (
         <div key={at}>
-          {(step.name === 'strength' || step.name === 'type') && <Pictures pictures={data.pictures} first={step.name === 'strength' ? 'front' : 'table'} />}
+          {(step.name === 'strength' || step.name === 'type' || step.name === 'result' || question) && (
+            <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={step.name !== 'result'} />
+          )}
           {isOffline && (
             <p role="alert" className="note">
               There is no connection. Go where the signal is better, then press Next again.
@@ -147,7 +161,8 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
           )}
           {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
           {step.name === 'type' && field && <TypeField field={field} row={row} isAgain={step.isAgain} onDone={(typed) => { answerField(typed, step.fields, step.isAgain); }} />}
-          {step.name === 'confirm' && <Screen title="Now check the rest">{null}</Screen>}
+          {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
+          {step.name === 'result' && <ResultScreen result={step.result} go={go} />}
         </div>
       )}
     </>

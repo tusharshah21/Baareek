@@ -1,0 +1,99 @@
+import { expect, test } from '@playwright/test';
+import { expectGoodScreen } from './look.ts';
+import { confirmAll, press, title, toRow, typeRow } from './steps.ts';
+
+const NOTICE = 'This reads the label. It does not replace the label or an expert.';
+
+test('the whole visit: photo, typing, checking, and only sentences made by label-core', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await confirmAll(page);
+  await expect(title(page)).toHaveText('What the label says');
+  for (const sentence of [
+    'This is Testkill.',
+    'The diamond on the label is blue: moderately toxic. The label says: DANGER.',
+    'Cover your skin, eyes, nose and mouth. The label also says: Rubber gloves, Face mask.',
+    'For Brinjal, against Borer: 200 to 300 g of the product per hectare.',
+    'For Brinjal, against Borer: mix it in 500 litres of water per hectare.',
+    'For Brinjal, against Borer: wait 14 days between the last spray and the harvest.',
+    'The label says: Keep away from food.',
+    NOTICE,
+    'Check the expiry date on your pack.',
+  ])
+    await expect(page.getByText(sentence, { exact: true })).toBeVisible();
+  await expect(page.locator('[data-diamond=blue]')).toBeVisible();
+  await expectGoodScreen(page);
+});
+
+test('every sentence about something not found has its own call button', async ({ page }) => {
+  await toRow(page);
+  await typeRow(page);
+  await confirmAll(page, false);
+  for (const words of ['I could not find the danger level.', 'I could not find how long to stay out of the field']) {
+    const block = page.locator('section', { hasText: words });
+    await expect(block.getByRole('link', { name: 'Call Kisan Call Centre 1800-180-1551' })).toBeVisible();
+  }
+  await expect(page.getByRole('link', { name: /1800-180-1551/ })).toHaveCount(2);
+  await expect(page.locator('[data-diamond]')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('not on this label');
+});
+
+test('fix it: what the person types is what is said', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await press(page, 'It matches');
+  await press(page, 'Fix it');
+  await page.getByLabel('Type what is printed').fill('Fruit borer');
+  await press(page, 'Next');
+  await press(page, 'I can see it. Type it');
+  await expectGoodScreen(page);
+  await page.getByLabel('Number', { exact: true }).fill('24');
+  await press(page, 'Next');
+  await expect(page.getByText('Choose what is printed after the number.')).toBeVisible();
+  await page.getByLabel('hours').check();
+  await press(page, 'Next');
+  for (const name of ['It matches', 'It matches', 'It matches', 'Fix it']) await press(page, name);
+  await expectGoodScreen(page);
+  await page.getByLabel('Green').check();
+  await press(page, 'Next');
+  await press(page, 'No, something is missing');
+  await press(page, 'I can\'t read it');
+  await expect(page.getByText('For Brinjal, against Fruit borer: wait 24 hours before going back into the field.')).toBeVisible();
+  await expect(page.getByText('The diamond on the label is green: slightly toxic.')).toBeVisible();
+  await expect(page.getByText('I could not find the full list of protective gear.')).toBeVisible();
+  await expect(page.getByText('I could not find how to store this product.')).toBeVisible();
+});
+
+test('every check screen is easy to read, and shows the photo', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  for (const next of ['It matches', 'It matches', 'It is not there, or I can\'t read it', 'It matches', 'It matches', 'It matches', 'It matches', 'Yes, this is all of it']) {
+    await expect(page.getByRole('img', { name: /Photo of the/ }).first()).toBeInViewport();
+    await expectGoodScreen(page);
+    await press(page, next);
+  }
+  await expect(title(page)).toHaveText('How should it be stored?');
+});
+
+test('closing or reloading loses the visit, and nothing is kept on the phone', async ({ page, context }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await confirmAll(page);
+  await expect(title(page)).toHaveText('What the label says');
+  await page.reload();
+  await expect(title(page)).toHaveText('Read a pesticide label');
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+  expect(await context.cookies()).toEqual([]);
+});
+
+test('another crop on the same label starts with a clean row', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await confirmAll(page);
+  await press(page, 'Another crop on this label');
+  await expect(title(page)).toHaveText('Which crop will you spray?');
+  await page.getByRole('button', { name: 'Chilli' }).click();
+  await press(page, 'It matches');
+  await expect(title(page)).toHaveText('How much of the product?');
+  await expect(page.getByLabel('Number', { exact: true })).toHaveValue('');
+});

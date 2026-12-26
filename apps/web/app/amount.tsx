@@ -6,7 +6,7 @@ import { Button } from './ui.tsx';
 /** Digits in any Indian script, with one decimal point. The server reads the number. */
 const isNumber = (text: string): boolean => /^\p{Nd}+(?:[.,]\p{Nd}+)?$/u.test(text.trim());
 
-export function Choices<T extends string>({ legend, options, value, onChange }: { legend: string; options: Record<T, string>; value: T | null; onChange: (value: T) => void }) {
+export function Choices<T extends string>({ legend, options, value, onChange, picture }: { legend: string; options: Record<T, string>; value: T | null; onChange: (value: T) => void; picture?: (value: T) => ReactNode }) {
   const name = useId();
   return (
     <fieldset className="options">
@@ -14,6 +14,7 @@ export function Choices<T extends string>({ legend, options, value, onChange }: 
       {(Object.keys(options) as T[]).map((option) => (
         <label key={option} className="option">
           <input type="radio" name={name} checked={value === option} onChange={() => { onChange(option); }} />
+          {picture?.(option)}
           <span>{options[option]}</span>
         </label>
       ))}

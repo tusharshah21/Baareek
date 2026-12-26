@@ -29,7 +29,7 @@ export type Step =
   | { name: 'problem'; side: Side; problem: Problem; picture: Picture | null }
   | { name: 'strength'; at: number; note: 'wrong place' | 'does not fit' | null }
   | { name: 'type'; fields: BlindField[]; isAgain: boolean }
-  | { name: 'confirm'; at: number }
+  | { name: 'confirm' }
   | { name: 'result'; result: Result };
 
 /** What to do with one answer: the next screen, and what it changes. */
