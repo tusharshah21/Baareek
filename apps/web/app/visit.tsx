@@ -1,7 +1,7 @@
 'use client';
 
 import type { StrengthAnswer, Typing } from 'label-core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
 import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
@@ -15,7 +15,7 @@ import { TypeField } from './row.tsx';
 import { NOTHING, type Answers, type Data, type Side } from './state.ts';
 import { Strength } from './strength.tsx';
 import { TakePhoto } from './take.tsx';
-import { Button, Screen, TopBar } from './ui.tsx';
+import { Button, Screen, TakenPhotos, TopBar } from './ui.tsx';
 
 const ALL_FIELDS = ['dose', 'basis', 'water', 'waiting'] as const;
 /** Fields to look for on the front of the pack first. */
@@ -26,6 +26,11 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
   const { step, data, at, go } = useScreens();
   const [busy, setBusy] = useState<Picture | 'checking' | null>(null);
   const [isOffline, setIsOffline] = useState(false);
+
+  useEffect(() => {
+    // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
+  }, []);
 
   const look = async (side: Side, file: File) => {
     const picture = await prepare(file);
@@ -50,7 +55,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
       return;
     }
     const url = isPractice ? `/made-up-${side}.svg` : picture.url;
-    go(side === 'table' ? { name: 'front' } : { name: 'crop' }, { label: reply, pictures: { ...data.pictures, [side]: url } });
+    go(side === 'table' ? { name: 'front' } : { name: 'crop' }, { label: reply, pictures: { ...data.pictures, [side]: url }, taken: { ...data.taken, [side]: picture.url } });
   };
 
   /** Sends the visit so far, and goes where the server says. */
@@ -101,7 +106,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
   const [field] = step.name === 'type' ? step.fields : [];
 
   return (
-    <>
+    <TakenPhotos value={Object.values(data.taken)}>
       <TopBar />
       {isPractice && <p className="practice">{data.label ? 'Practice. This is a made-up label, not your photo.' : 'Practice. Your photo is not read. You will use a made-up label.'}</p>}
       {busy ? (
@@ -165,6 +170,6 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
           {step.name === 'result' && <ResultScreen result={step.result} go={go} />}
         </div>
       )}
-    </>
+    </TakenPhotos>
   );
 }

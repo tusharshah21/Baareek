@@ -11,7 +11,10 @@ export type Result = Extract<VisitReply, { next: 'result' }>;
 
 /** Everything about this visit. Each screen keeps its own copy, so going back also takes back what was typed after it. */
 export type Data = {
+  /** What is shown beside each question. In practice mode it is the made-up label. */
   pictures: Partial<Record<Side, string>>;
+  /** The photos that the person took. */
+  taken: Partial<Record<Side, string>>;
   label: Read | null;
   row: number;
   strengths: StrengthAnswer[];
@@ -21,7 +24,7 @@ export type Data = {
   confirm: Confirm | null;
   answers: Partial<Answers>;
 };
-export const NOTHING: Data = { pictures: {}, label: null, row: 0, strengths: [], typings: [], isSecondTry: false, typed: {}, confirm: null, answers: {} };
+export const NOTHING: Data = { pictures: {}, taken: {}, label: null, row: 0, strengths: [], typings: [], isSecondTry: false, typed: {}, confirm: null, answers: {} };
 
 export type Step =
   | { name: 'start' | 'front' | 'crop' | 'no crop' | 'caution' | 'too old' }

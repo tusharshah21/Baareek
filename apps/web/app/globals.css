@@ -270,6 +270,7 @@ form,
 /* The photo stays while a person types. A result is read, so there it moves away. */
 .pictures.moves {
   position: relative;
+  top: 0;
 }
 
 .viewer-photo {
@@ -405,4 +406,9 @@ form,
 
 .fact h2 {
   font-size: 1.25rem;
+}
+
+.for-doctor {
+  width: 100%;
+  border: 2px solid var(--ink);
 }

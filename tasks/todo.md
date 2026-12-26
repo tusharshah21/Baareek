@@ -169,7 +169,7 @@ You can see: a stranger opens the public link, tries a real checked label, hears
 - [ ] **7.2 Tank calculator screen** | needed to submit | SPEC 4 (F7), 11 | after: 4.5, 7.1
   - Done when: a crop is picked from the label; the working and printed line show; when no number is allowed, it says why.
   - Check: `pnpm test:e2e` for each worked check and each refusal.
-- [ ] **7.3 Emergency screen** | needed to submit | SPEC 4 (F8), 5 (R6, R7), 14 | after: 4.7, 5.2
+- [ ] **7.3 Emergency screen (built, without offline sound)** | needed to submit | SPEC 4 (F8), 5 (R6, R7), 14 | after: 4.7, 5.2
   - Done when: one tap from every screen; works in flight mode after the first visit; helplines dial; "I need to talk to someone" plays the distress message with no product facts; offline sound uses Sarvam audio only if Sarvam has agreed (SPEC 10.7), otherwise a person's recording; label first aid is shown only as a photo.
   - Check: `pnpm test:e2e` with the network off; you try it in flight mode.
 - [ ] **7.4 Judge mode** | needed to submit | SPEC 4 (F11), 7.3 | after: 7.1, 7.2, 7.3

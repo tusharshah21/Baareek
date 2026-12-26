@@ -22,6 +22,8 @@ test('the whole visit: photo, typing, checking, and only sentences made by label
   ])
     await expect(page.getByText(sentence, { exact: true })).toBeVisible();
   await expect(page.locator('[data-diamond=blue]')).toBeVisible();
+  const [photo, heading] = [await page.locator('.pictures').boundingBox(), await title(page).boundingBox()];
+  expect(heading?.y).toBeGreaterThanOrEqual((photo?.y ?? 0) + (photo?.height ?? 0));
   await expectGoodScreen(page);
 });
 

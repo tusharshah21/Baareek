@@ -334,3 +334,5 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - "No, something is missing" on the gear screen does not stop the visit. The printed list is left out, and the person hears the fixed minimum and "I could not find the full list of protective gear". Publishing still needs the full list.
 - Brand, storage and gear get no question when the AI read nothing for them. They are not critical fields (SPEC R3), and the approved "could not find" sentence is shown.
 - The Back button of the phone goes to the last question. Reloading or closing loses the visit, on purpose.
+- Flight mode: `public/sw.js` keeps the page, its scripts, styles and fonts, and nothing else. A browser allows this only on https or on the same computer, so on a phone it can be tried only after the app is on an https address.
+- The emergency card shows the photos that the person took, for a doctor, and says nothing about them. It never shows the made-up label. The message for someone in distress shows no photo and no product.
