@@ -10,11 +10,11 @@ import { speechFor } from '../server/speak.ts';
 type Scores = { emergency?: number; distress?: number; harmful?: number; topic?: string; confidence?: number };
 const CLIP = clipFrom(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1]));
 /** Answers like Sarvam. `direct` is Prism on the words, and `english` is Prism on the translation. */
-function sarvamThat({ hears, direct = {}, english = {}, says = '', support = 1, isDown = [], isSlow = false }: { hears: string; direct?: Scores; english?: Scores; says?: string; support?: number; isDown?: string[]; isSlow?: boolean }) {
+function sarvamThat({ hears, direct = {}, english = {}, says = '', support = 1, isDown = [], isSlow = false, translated = 'in English' }: { hears: string; translated?: string; direct?: Scores; english?: Scores; says?: string; support?: number; isDown?: string[]; isSlow?: boolean }) {
   const sent: { path: string; body: unknown }[] = [];
   const reply = (path: string, body: { state?: { a_farmer_said?: string; points?: string[] } }): unknown => {
     if (path === '/speech-to-text') return { transcript: hears };
-    if (path === '/translate') return { translated_text: 'in English' };
+    if (path === '/translate') return { translated_text: translated };
     if (path === '/v2/chat/completions') return { choices: [{ message: { content: says }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } };
     if (!body.state?.a_farmer_said || body.state.points) return { answers: Object.fromEntries(['s0', 's1', 's2', 's3', 's4', 's5'].map((name) => [name, { noul: support }])), usage: { input_tokens: 1 } };
     const { emergency = 0, distress = 0, harmful = 0, topic = 'dose', confidence = 0.9 } = body.state.a_farmer_said === 'in English' ? english : direct;
@@ -92,6 +92,10 @@ describe('an emergency or distress in a question', () => {
 
   it.each([['Prism', 'How much?', '/v2/systemone'], ['Translate', 'कितनी दवा?', '/translate']])('stops the answer when %s could not check the question', async (_, hears, path) => {
     expect(await ask({ hears, isDown: [path] })).toEqual({ next: 'not checked' });
+  });
+
+  it('stops the answer when the translation is empty, so the second check had nothing to read', async () => {
+    expect(await ask({ hears: 'कितनी दवा?', translated: ' ' })).toEqual({ next: 'not checked' });
   });
 
   it('writes nothing down', async () => {

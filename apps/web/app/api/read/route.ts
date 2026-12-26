@@ -1,4 +1,4 @@
-import { isOtherSite, timing } from '../../../server/request.ts';
+import { isOtherSite, isTooLarge, timing } from '../../../server/request.ts';
 import { readPhoto } from '../../../server/read.ts';
 import { connect, isLive, MOST_FOR_ONE_PHOTO } from '../../../server/sarvam.ts';
 import { reserve } from '../../../server/spend.ts';
@@ -10,7 +10,7 @@ const no = (problem: string, status: number): Response => Response.json({ proble
 
 export async function POST(request: Request): Promise<Response> {
   if (isOtherSite(request)) return no('no answer', 403);
-  if (!(Number(request.headers.get('content-length')) <= MOST_BYTES)) return no('not a photo', 413);
+  if (isTooLarge(request, MOST_BYTES)) return no('not a photo', 413);
   const form = await request.formData().catch(() => null);
   const [photo, side, before] = [form?.get('photo'), form?.get('side'), form?.get('sealed')];
   if (!(photo instanceof Blob) || photo.size > MOST_BYTES || (side !== 'table' && side !== 'front')) return no('not a photo', 400);

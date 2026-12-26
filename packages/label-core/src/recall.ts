@@ -1,8 +1,8 @@
 import type { Tank } from './calculator.ts';
 import type { Speakable } from './gate.ts';
 import { mayHideNumber, plainWord } from './numbers.ts';
-import { keywordRisk, type Risk } from './question.ts';
-import { tankOf } from './speech.ts';
+import { keywordRisk, simple, type Risk } from './question.ts';
+import { gearToSay, tankOf } from './speech.ts';
 import { normalise, TIME_WORDS, toNumber, UNITS } from './values.ts';
 
 /** Say it back (SPEC section 13): code decides about numbers, and anything unsure counts as not understood. */
@@ -39,11 +39,14 @@ const SPOKEN_UNITS = new Map<string, { unit: 'g' | 'ml' | 'day'; times: number }
   ...'week weeks हफ्ता हफ्ते हफ्तों सप्ताह వారం వారాలు వారాల'.split(' ').map((word) => [plainWord(word), { unit: 'day', times: 7 }] as const),
 ]);
 
+/** "Fourteen point five". */
+const POINT = new Set(['point', 'पॉइंट', 'पाइंट', 'दशमलव', 'పాయింట్', 'దశాంశం'].map(plainWord));
+
 /** Longer than anybody speaks in 30 seconds. */
 const LONGEST_ANSWER = 1000;
 
-/** Every amount in the words, as digits or as number words. Null when any of it is unclear, such as "a few" or "a quarter". */
-export function amountsIn(text: string): Amount[] | null {
+/** Every amount in the words, as digits or as number words. Null when any of it is unclear, such as "a few" or "a quarter". `isStrict`: also for "in every litre", and for two numbers side by side, such as "one fifty". */
+export function amountsIn(text: string, isStrict = false): Amount[] | null {
   const plain = normalise(text);
   if (plain === null || text.length > LONGEST_ANSWER || /[\p{Nl}\p{No}]/u.test(plain)) return null;
   const amounts: Amount[] = [];
@@ -52,9 +55,10 @@ export function amountsIn(text: string): Amount[] | null {
   let isFigure = false;
   let isAnd = false;
   let isHalfNext = false;
+  let decimals: string | null = null;
   const close = (unit?: { unit: 'g' | 'ml' | 'day'; times: number }) => {
-    if (rest !== null || thousands > 0) amounts.push({ value: (thousands + (rest ?? 0)) * (unit?.times ?? 1), unit: unit?.unit ?? null });
-    [thousands, rest, isFigure, isAnd] = [0, null, false, false];
+    if (rest !== null || thousands > 0) amounts.push({ value: (thousands + (rest ?? 0) + Number(`0.${decimals ?? ''}`)) * (unit?.times ?? 1), unit: unit?.unit ?? null });
+    [thousands, rest, isFigure, isAnd, decimals] = [0, null, false, false, null];
   };
   const canAdd = (value: number): boolean => {
     if (isFigure || value <= 0) return false;
@@ -67,13 +71,22 @@ export function amountsIn(text: string): Amount[] | null {
     const scale = SCALES.get(word);
     const unit = SPOKEN_UNITS.get(word);
     if (isHalfNext && number === undefined) return null;
-    if (/^\d/.test(word)) {
+    if (decimals !== null && (scale !== undefined || HALF.has(word) || POINT.has(word))) return null;
+    if (decimals !== null && (number !== undefined || /^\d+$/.test(word))) {
+      // "Point two five" is clear. "Point twenty five" is not.
+      const digit = String(number ?? word);
+      if (digit.length > 1) return null;
+      decimals += digit;
+    } else if (/^\d/.test(word)) {
       const value = toNumber(word);
-      if (value === null) return null;
+      if (value === null || (isStrict && rest !== null)) return null;
       close();
       [rest, isFigure] = [value, true];
     } else if (number !== undefined) {
-      if (!canAdd(number)) close();
+      if (!canAdd(number)) {
+        if (isStrict && rest !== null) return null;
+        close();
+      }
       rest = (rest ?? 0) + number + (isHalfNext ? 0.5 : 0);
       [isHalfNext, isAnd] = [false, false];
     } else if (scale !== undefined) {
@@ -87,7 +100,11 @@ export function amountsIn(text: string): Amount[] | null {
     } else if (word === AND_A_HALF) {
       close();
       isHalfNext = true;
-    } else if (unit) close(unit);
+    } else if (POINT.has(word)) [rest, decimals] = [rest ?? 0, ''];
+    else if (unit) {
+      if (isStrict && rest === null && thousands === 0) return null;
+      close(unit);
+    }
     else if (word === 'and') isAnd = true;
     else if (mayHideNumber(word)) return null;
     // "Half a litre" is one amount.
@@ -102,7 +119,7 @@ const isSame = (one: Amount, other: Amount): boolean => one.unit === other.unit 
 
 /** What a right answer is, from confirmed fields only. Null when the label does not support the question. */
 export function recallOf(label: Speakable, topic: RecallTopic, tank: Tank | undefined): Recall | null {
-  if (topic === 'gear') return { points: ['Cover the skin.', 'Cover the eyes.', 'Cover the nose and mouth.', ...label.gear.map((item) => `Wear or use: ${item}`)], amount: null, alsoFine: [] };
+  if (topic === 'gear') return { points: ['Cover the skin.', 'Cover the eyes.', 'Cover the nose and mouth.', ...gearToSay(label).map((item) => `Wear or use: ${item}`)], amount: null, alsoFine: [] };
   if (topic === 'tank') {
     const result = tank ? tankOf(label, 0, tank) : null;
     if (!tank || !result || result.amount === null) return null;
@@ -119,14 +136,27 @@ export const recallTopics = (label: Speakable, tank: Tank | undefined): RecallTo
 
 /** What a model pulled out of the words. The unit is a word, such as "kg". */
 export type Claim = { number: number | null; unit: string | null };
-/** Starting value. Tune it on real answers. */
+/** Starting values. Tune them on real answers. A number with the wrong meaning is worse than gear in loose words. */
 const LOWEST_SHOWN = 0.7;
+const LOWEST_SHOWN_NUMBER = 0.9;
+
+/** "Within 14 days" has the right number and the opposite meaning. Drafts in Hindi and Telugu, not checked by a native speaker. */
+const NO_WAIT = new RegExp(
+  plainWord('\\b(?:within|inside|under|less than|no need|too long|or just)\\b|\\b(?:not|dont|wont) (?:need|have to|wait)\\b|के अंदर|के भीतर|जरूरत नहीं|नहीं रुक|లోపు|లోపల|లోగా|ముందే|ముందు|క్కర|అవసరం లేదు|ఆగను'),
+  'u',
+);
+const BEFORE = new RegExp(plainWord('\\bbefore\\b|से पहले'), 'u');
+const NOT = new RegExp(plainWord('\\b(?:not|dont|never|cannot|cant|wont)\\b|नहीं|मत'), 'u');
+const isOpposite = (heard: string): boolean => {
+  const words = simple(heard);
+  return NO_WAIT.test(words) || (BEFORE.test(words) && !NOT.test(words));
+};
 
 /** The model's number must be in the words, and must be the right one. Every other amount in the words must be harmless. */
 function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }: { amount: Amount; alsoFine: Amount[] }): boolean {
-  const said = amountsIn(heard);
+  const said = amountsIn(heard, amount.unit !== 'day');
   const known = unit === null ? null : SPOKEN_UNITS.get(plainWord(unit.toLowerCase()));
-  if (!said || number === null || known === undefined) return false;
+  if (!said || number === null || known === undefined || (amount.unit === 'day' && isOpposite(heard))) return false;
   // The question asks for days, so a bare number is in days. An amount in a tank needs its unit: "six" can be six spoons.
   const isRight = (one: Amount) => isSame(one, amount) || (amount.unit === 'day' && one.unit === null && isSame({ ...one, unit: 'day' }, amount));
   return isRight({ value: number * (known?.times ?? 1), unit: known?.unit ?? null }) && said.some(isRight) && said.every((one) => isRight(one) || alsoFine.some((fine) => isSame(one, fine)));
@@ -135,10 +165,13 @@ function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }
 /** `shown`: how surely the answer shows each point, from 0 to 1. Numbers need code and the model to agree. */
 export function hasUnderstood({ heard, claim, shown, recall }: { heard: string; claim: Claim | null; shown: number[]; recall: Recall }): boolean {
   const { points, amount, alsoFine } = recall;
-  if (shown.length !== points.length || !shown.every((score) => score >= LOWEST_SHOWN)) return false;
+  const lowest = amount ? LOWEST_SHOWN_NUMBER : LOWEST_SHOWN;
+  if (shown.length !== points.length || !shown.every((score) => score >= lowest)) return false;
   return amount === null || (claim !== null && saysAmount(heard, claim, { amount, alsoFine }));
 }
 
 const WORN = /\b(?:cloth|mask|scarf|towel|handkerchief|goggles|glasses|gloves|shield|respirator|cover)\s+(?:(?:tied|wrapped)\s+)?(?:on|over|around)\s+(?:my|his|her|their|the)\s+(?:eyes?|nose|mouth|face|skin|hands?)\b/giu;
+/** Something reached the gear, or came through it. */
+const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain)/iu;
 /** "A cloth on my face" is a good answer about gear, and no emergency. Everything else in the words still counts. */
-export const recallRisk = (heard: string): Risk => keywordRisk(heard.replaceAll(WORN, ' '));
+export const recallRisk = (heard: string): Risk => keywordRisk(REACHED.test(heard) ? heard : heard.replaceAll(WORN, ' '));

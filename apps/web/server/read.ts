@@ -30,7 +30,11 @@ const PROBLEMS: Record<SarvamFailure, string> = {
   'job failed': 'partly read',
 };
 
-export const openReading = (sealed: string): Stored | null => open(sealed) as Stored | null;
+/** Null for anything else that was sealed here, such as a storage draft. */
+export function openReading(sealed: string): Stored | null {
+  const value = open(sealed) as Partial<Stored> | null;
+  return value?.reading && value.checks ? (value as Stored) : null;
+}
 
 type Ask = { sarvam: Sarvam; bytes: Uint8Array<ArrayBuffer>; side: Side; before?: string };
 /** Checks that the photo is clear, reads it, and seals the reading. Nobody has confirmed any of it yet. */

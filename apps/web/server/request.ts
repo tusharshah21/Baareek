@@ -9,10 +9,13 @@ const PRODUCTS: Record<string, string> = { 'check the photo': 'clef', 'read the 
 export const timing = ({ calls }: Sarvam, isReal: boolean): string =>
   calls.map(({ what, seconds }) => `${PRODUCTS[what] ?? 'other'};dur=${Math.round(seconds * 1000)}${isReal ? '' : ';desc="practice"'}`).join(', ');
 
+/** Also when the size is not known before the body arrives. */
+export const isTooLarge = (request: Request, most: number): boolean => request.headers.has('transfer-encoding') || !(Number(request.headers.get('content-length')) <= most);
+
 const MOST_CHARACTERS = 1_000_000;
 /** Null for anything that is too large or is not JSON. */
 export async function readJson(request: Request): Promise<unknown> {
-  return Number(request.headers.get('content-length')) <= MOST_CHARACTERS ? parseJson(await request.text()) : null;
+  return isTooLarge(request, MOST_CHARACTERS) ? null : parseJson(await request.text());
 }
 export function parseJson(text: string): unknown {
   try {

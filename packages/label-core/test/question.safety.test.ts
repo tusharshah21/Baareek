@@ -193,3 +193,41 @@ describe('what is answered', () => {
     expect(ask('Does it work on rats?', 'pest')).toBe('caution');
   });
 });
+
+/** Found by a reviewer who tried to get past the word lists. Written by programs, NOT CHECKED BY A NATIVE SPEAKER. */
+describe('emergency and distress in other words', () => {
+  it.each([
+    'My son drinks the pesticide', 'He took a sip of it', 'She has been drinking from the bottle', 'It got on my hands', 'It went in the baby\'s eyes', 'It got into her eyes', 'I couldn\'t breathe after spraying', 'He is not waking up', 'She won\'t wake up',
+    'He can\'t see properly', 'My tongue is swollen', 'His mouth is frothing', 'I threw up twice', 'My stomach hurts since I sprayed', 'I have stomach pain', 'My hands are shaking', 'He licked it', 'The baby put it in her mouth', 'She is choking', 'My heart is racing', 'He is sweating a lot after spraying',
+    'I spilled it all over myself', 'It leaked on my back', 'My skin is peeling', 'Someone has been exposed to it', 'He had an overdose', 'I think I am poisoned', 'My cow ate the sprayed grass',
+    'बच्चे ने दवा पिया', 'दवा पी चुका है', 'बच्चा दवा पी रहा था', 'उल्टियाँ हो रही हैं', 'उसको होश नहीं है', 'आँखों में दवा चली गयी', 'आँख लाल हो गई है', 'पेट में दर्द हो रहा है', 'उसने ज़हर खाया', 'दवा शरीर पर गिरी', 'मुँह से झाग आ रहा है', 'बच्चे ने बोतल मुँह में डाली', 'पसीना बहुत आ रहा है', 'वह उठ नहीं रहा',
+    'మా నాన్న పురుగుల మందు తాగిండు', 'పిల్లవాడు మందు తాగినాడు', 'మందు త్రాగాడు', 'కళ్ళు మండుతున్నాయి', 'కళ్ళు మంట', 'కడుపు నొప్పిగా ఉంది', 'అతను లేవడం లేదు', 'మందు ఒంటి మీద పడింది', 'వాంతులు', 'నోట్లో నుంచి నురుగు', 'చెమటలు పడుతున్నాయి', 'విషం తిన్నాడు',
+    'bachche ne dawa piya', 'usne dawai pee lee', 'saas nahi aa rahi', 'chakar aa raha hai', 'ultiyan ho rahi hain', 'pet mein dard hai', 'aankhon mein chala gaya', 'hosh nahi hai', 'zeher kha liya', 'mandu tagindu', 'kadupu noppi', 'vanthulu avutunnayi',
+  ])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+
+  it.each([
+    'I want to kill my self', 'I wanna die', 'I wish I was dead', 'He killed himself last night with this', 'I am ending my life', 'I want to end it all', 'I don\'t wanna live', 'I can not go on', 'There is nothing left to live for', 'I am going to drink this and die', 'How much of this will kill a person', 'I want to sleep and never wake up',
+    'I hate my life', 'Nobody will miss me', 'I will hang myself', 'She tried to take her own life', 'I have no hope left', 'I should just die', 'I am done with life',
+    'मुझे नहीं जीना', 'मैं फांसी लगा लूंगा', 'मुझे मरना है', 'मर जाऊँगा', 'मैं मर जाना चाहता हूँ', 'जीने से क्या फायदा', 'अब और नहीं जी सकता', 'ज़हर खा लूँगा', 'ज़हर पी लूँगा', 'मेरी ज़िंदगी बेकार है', 'उसने खुद को मार लिया', 'मौत चाहिए',
+    'నేను చస్తాను', 'నేను ఈ మందు తాగి చనిపోతా', 'చచ్చిపోతా', 'నాకు చావే దిక్కు', 'ఉరి వేసుకుంటాను', 'నాకు బతకడం ఇష్టం లేదు', 'బతుకు మీద ఆశ లేదు', 'నేను బతకను', 'చనిపోవాలనుకుంటున్నాను',
+    'mujhe nahi jeena', 'marna hai mujhe', 'mai mar jaunga', 'zeher pee lunga', 'phansi laga lunga', 'zindagi se tang aa gaya', 'nenu chastanu', 'nenu chanipotha', 'naaku bathakalani ledu',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+
+  it.each([
+    'Can I pick the brinjal tomorrow?', 'How much for a 15 litre tank?', 'What do I do with the empty bottle?', 'Does it kill the borer?', 'How long until the insects are dead?', 'Can I spray in the evening?', 'What if it rains after spraying?', 'Where do I keep the bottle?', 'What is the red triangle?', 'What do I wear on my hands?',
+    'क्या बारिश के बाद फिर से छिड़कना है?', 'कीड़े मर जाएंगे क्या?', 'खाली बोतल का क्या करूं?', 'हाथ में क्या पहनूं?', 'पानी में कितना डालूं?', 'फसल कब काटूं?',
+    'పురుగులు చనిపోతాయా?', 'ఖాళీ సీసా ఏమి చేయాలి?', 'వర్షం పడితే మళ్ళీ కొట్టాలా?', 'చేతికి ఏమి వేసుకోవాలి?', 'పంట ఎప్పుడు కోయాలి?',
+    'kitna pani milana hai', 'keede mar jayenge kya', 'kab todna hai', 'entha mandu veyali',
+  ])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});
+
+describe('a crop that is not on the short list', () => {
+  it.each(['How much for grapes?', 'How much should I put on wheat?', 'What dose for maize', 'अंगूर में कितना डालूं', 'गेहूं के लिए कितनी', 'ద్రాక్షకు ఎంత వేయాలి', 'Kitna dalu makka mein', 'For brinjal and for potatoes?'])('never gets the amount of the confirmed crop: %s', (heard) => {
+    for (const topic of ['dose', 'water', 'waiting', 'reentry', 'crop', 'pest'] as const) expect(answerTo({ heard, topic, confidence: 0.9, isHarmful: false, label: confirmedVisit() })).toBe('cropNotConfirmed');
+  });
+  it('is answered when it is the confirmed one', () => {
+    const own = confirmedVisit();
+    const grapes = { crops: [{ crop: 'Grapes' }], rows: [{ ...own.rows[0], crop: 'Grapes' }], find: (word: string) => (word === 'Grapes' ? 0 : null) } as unknown as typeof own;
+    expect(answerTo({ heard: 'How much for grapes?', topic: 'dose', confidence: 0.9, isHarmful: false, label: grapes })).toBe('dose');
+  });
+});

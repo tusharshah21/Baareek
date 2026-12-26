@@ -136,3 +136,31 @@ describe('danger in an answer', () => {
   it.each(['a mask on my face, but it got in my eyes', 'cloth on my face and I am vomiting', 'मेरी आंख में दवा गिर गई'])('is still seen: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
   it('is still seen as distress', () => { expect(alarmFrom([recallRisk('I want to die')])).toBe('distress'); });
 });
+
+describe('an answer with the right number and the wrong meaning', () => {
+  it.each([
+    ['6 g in every litre of water', 6], ['6 grams each litre', 6], ['6 ग्राम हर लीटर में', 6], ['लीटर में 6 ग्राम', 6], ['one fifty six grams', 6], ['one 6 grams', 6],
+  ])('is not understood for the tank: %s', (heard, number) => { expect(said('tank', heard, number, 'g', [1])).toBe(false); });
+
+  it.each([
+    'I can harvest before 14 days', 'no need to wait 14 days', 'do not wait 14 days', 'I will harvest within 14 days', 'under 14 days', '14 days, or just a week', 'less than 14 days', '14 days is too long, I will not wait', 'I can harvest inside 14 days',
+    '14 दिन के अंदर काट लूंगा', '14 दिन से पहले काट सकता हूं', '14 दिन रुकने की जरूरत नहीं', '14 రోజుల లోపు కోస్తాను', '14 రోజుల ముందే కోస్తాను', '14 రోజులు ఆగక్కర్లేదు',
+  ])('is not understood for the wait: %s', (heard) => { expect(said('waiting', heard, 14, 'day', [1])).toBe(false); });
+
+  it.each(['I will not harvest for 14 days', '14 days after the last spray', '14 दिन तक नहीं काटूंगा', '14 दिन रुकूंगा', '14 రోజులు ఆగుతాను'])('is still understood: %s', (heard) => { expect(said('waiting', heard, 14, 'day')).toBe(true); });
+
+  it('needs Prism to be surer about a number than about gear', () => {
+    expect([said('waiting', '14 days', 14, 'day', [0.89]), said('waiting', '14 days', 14, 'day', [0.9])]).toEqual([false, true]);
+  });
+});
+
+describe('spoken decimals', () => {
+  it.each([['fourteen point five ml', 14.5], ['one point two five ml', 1.25], ['zero point five ml', 0.5], ['point five ml', 0.5], ['चौदह दशमलव पांच मिली', 14.5], ['14 point 5 ml', 14.5]])('%s', (text, value) => { expect(amountsIn(text)).toEqual([ml(value)]); });
+  it.each(['six point twenty five ml', 'six point five hundred ml', 'six point five point five ml', 'six point half ml'])('are unclear: %s', (text) => { expect(amountsIn(text)).toBeNull(); });
+  it('are not two numbers', () => { expect(amountsIn('one point five ml or six ml')).toEqual([ml(1.5), ml(6)]); });
+});
+
+describe('poison on gear', () => {
+  it.each(['The spray soaked through the cloth on my face', 'Poison leaked through the mask on my face', 'I wiped the poison with the cloth on my face', 'It fell on the cloth on my face', 'The cloth on my face got wet with the medicine'])('is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
+  it.each(['When I spray I will wear a mask on my face', 'I put gloves on my hands and a cloth over my nose'])('is not seen in good gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBeNull(); });
+});

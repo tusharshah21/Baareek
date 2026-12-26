@@ -2,9 +2,9 @@ import { FIXED_TEXT } from 'label-core';
 import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam, soundPrice, speak } from 'sarvam';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Limits } from '../server/limits.ts';
-import { readPhoto } from '../server/read.ts';
+import { openReading, readPhoto } from '../server/read.ts';
 import { connect, connectSound } from '../server/sarvam.ts';
-import { timing } from '../server/request.ts';
+import { isTooLarge, readJson, timing } from '../server/request.ts';
 import { openSample } from '../server/sample.ts';
 import { open, seal } from '../server/seal.ts';
 import { speechFor } from '../server/speak.ts';
@@ -101,6 +101,10 @@ describe('the sealed reading', () => {
     expect(open('')).toBeNull();
     expect(open(text, Date.now() + 13 * 60 * 60 * 1000)).toBeNull();
   });
+
+  it('is refused when it holds something else that was sealed here', () => {
+    for (const value of [{ from: 'The label says: x', draft: { text: 'x', support: 1 } }, []]) expect(openReading(seal(value))).toBeNull();
+  });
 });
 
 describe('live mode', () => {
@@ -129,6 +133,15 @@ describe('limits', () => {
     expect(limits.start('b', 3, 1)).toBe('daily limit');
     limits.finish(3, 1);
     expect(limits.start('b', 3, 1)).toBeNull();
+  });
+
+  it('does not take yesterday off today', () => {
+    const limits = new Limits({ photosPerHour: 99, rupeesPerDay: 5 });
+    const evening = Date.parse('2026-12-27T23:59:00+05:30');
+    limits.start('a', 5, evening);
+    expect(limits.start('a', 5, evening + HOUR)).toBeNull();
+    limits.finish(5, 0, evening);
+    expect(limits.start('a', 1, evening + HOUR)).toBe('daily limit');
   });
 
   it('starts again the next day in India', () => {
@@ -262,5 +275,15 @@ describe('the sample label', () => {
     const { sarvam } = await openSample({});
     expect(timing(sarvam, false)).toMatch(/^clef;dur=\d+;desc="practice", extract;dur=\d+;desc="practice"/);
     expect(timing(sarvam, true)).not.toContain('practice');
+  });
+});
+
+describe('the size of a request', () => {
+  const sized = (headers: Record<string, string>) => new Request('http://x/', { method: 'POST', body: '{}', headers });
+  it('is refused when it is too large, or not known before it arrives', async () => {
+    expect(isTooLarge(sized({ 'content-length': '10' }), 10)).toBe(false);
+    for (const headers of [{ 'content-length': '11' }, { 'content-length': 'x' }, { 'transfer-encoding': 'chunked' }]) expect(isTooLarge(sized(headers), 10)).toBe(true);
+    expect(await readJson(sized({ 'content-length': '2' }))).toEqual({});
+    expect(await readJson(sized({ 'transfer-encoding': 'chunked' }))).toBeNull();
   });
 });

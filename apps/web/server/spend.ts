@@ -31,9 +31,10 @@ const why = (error: unknown): string => (error instanceof Error ? error.message 
 type Spend = { refused: 'busy' | 'daily limit' | 'no answer' } | { finish: (rupees: number) => Promise<void> };
 /** Takes the highest price before a paid call. `finish` gives back what was not used. Without a sure answer nothing is paid. */
 export async function reserve(request: Request, highest: number, what: 'photo' | 'sound' | 'question'): Promise<Spend> {
-  const refused = limits.start(phoneOf(request), highest, Date.now(), what);
+  const started = Date.now();
+  const refused = limits.start(phoneOf(request), highest, started, what);
   if (refused) return { refused };
-  const finish = (rupees: number) => { limits.finish(highest, rupees); };
+  const finish = (rupees: number) => { limits.finish(highest, rupees, started); };
   const here: Spend = { finish: (rupees) => { finish(rupees); return Promise.resolve(); } };
   if (!isLive()) return here;
   try {

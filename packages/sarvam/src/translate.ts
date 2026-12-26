@@ -5,7 +5,7 @@ import { check, LOCALE } from './reply.ts';
 
 /** Rupees for one character, before GST: https://docs.sarvam.ai/api/getting-started/pricing */
 const CHARACTER_PRICE = 2 / 1000;
-const ReplySchema = z.object({ translated_text: z.string() });
+const ReplySchema = z.object({ translated_text: z.string().trim().min(1) });
 
 /** Only for the second check on emergency and distress. A translation is never shown or spoken (SPEC R13). https://docs.sarvam.ai/api-reference/text/translate-text */
 export function toEnglish(sarvam: Sarvam, text: string, from: Language): Promise<string> {

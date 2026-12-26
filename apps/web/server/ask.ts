@@ -1,4 +1,4 @@
-import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, keywordRisk, Speech, type Alarm, type FixedText, type Language, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
+import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, keywordRisk, Speech, storageToSay, type Alarm, type FixedText, type Language, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
 import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, type Clip, type Judgement, type Sarvam } from 'sarvam';
 import { seal } from './seal.ts';
 import { languageOf, settle } from './visit.ts';
@@ -21,7 +21,7 @@ const toTranslate = (text: string): Language | null => (/\p{Script=Devanagari}/u
 async function simpler(sarvam: Sarvam, label: Speakable, language: ReviewedLanguage): Promise<{ text: string; draft?: string }> {
   const ask = { label, row: 0, topic: 'storage', language } as const;
   const { text: from } = Speech.answer(ask);
-  if (!label.storage) return { text: from };
+  if (!storageToSay(label)) return { text: from };
   try {
     const words = await reword(sarvam, from, language.language);
     const draft = { text: words, support: await support(sarvam, words, from) };

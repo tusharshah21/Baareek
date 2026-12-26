@@ -9,7 +9,7 @@ export type Risk = { emergency: number; distress: number };
 export type Alarm = 'emergency' | 'distress' | 'both' | null;
 
 /** One spelling: small letters, no apostrophes or joiners, one space between words. */
-const simple = (text: string): string =>
+export const simple = (text: string): string =>
   plainWord(text.toLowerCase())
     .replaceAll(/['\u{2018}\u{2019}\u{200b}-\u{200d}]/gu, '')
     .replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
@@ -28,12 +28,24 @@ const EMERGENCY = anyOf(
   '\\bt(?:h)?aag(?:a|e|i)|\\bminga|\\bvaa?nt|\\btala tirug|\\bkallu tirug|\\bkallalo\\b|\\boopiri\\b|\\bspruha\\b|\\bmanta\\b',
   'తాగాడు|తాగింది|తాగాను|తాగారు|తాగేశా|తాగేసి|మింగ|పీల్చ|వాంతి|వాంతు|తల తిరుగ|కళ్ళు తిరుగ|కళ్లు తిరుగ|తలనొప్పి|స్పృహ|ఊపిరి|శ్వాస|మూర్ఛ|ఫిట్స్|నురగ|మంటగా|మంట పు|మండుతో|దురద|దద్దుర్లు|విషం ఎక్క|ఆసుపత్రి|అంబులెన్స్|ప్రథమ చికిత్స|ఆరోగ్యం బాగ',
   '(?:కళ్ళలో|కళ్లలో|కంట్లో|కంటిలో|నోట్లో|ముఖంపై|చర్మంపై|చేతిపై) .*(?:పడ|వెళ్)',
+  // Found in a review that tried to get past the lines above.
+  '\\bdrink(?:s|ing)?\\b|\\bsip(?:s|ped)?\\b|\\blick(?:s|ed)\\b|\\bexposed\\b|\\boverdos|\\bchok|\\bswollen\\b|\\bswelling\\b|\\bfroth|\\bsweat|\\bshaking\\b|\\bpeeling\\b|\\bblister|\\bvision\\b|\\bin pain\\b|\\bpain in\\b',
+  '\\b(?:in|into|onto) (?:\\w+ ){1,2}(?:eyes?|mouth|face|nose)\\b|\\b(?:got|gets|went|came|fell|leak\\w*|pour\\w*|spill\\w*|spilt|splash\\w*|drip\\w*|soak\\w*) (?:\\w+ ){0,4}(?:in|into|on|onto|over|through) (?:me|him|them|us|myself|himself|herself|(?:my|his|her|their|our) \\w+)\\b',
+  '\\b(?:couldnt|could not|wont|isnt|stopped) breath|\\bcant see (?:properly|anything|well)\\b|\\b(?:not|wont|isnt|doesnt|didnt|cant) (?:wak(?:e|ing)|respond|mov(?:e|ing))|\\b(?:stomach|belly|tummy|head|chest|throat) ?(?:is |has )?(?:pain|ache|hurt|cramp)|\\bheart (?:is )?(?:racing|pounding|beating)',
+  '\\bpiya\\b|\\bp(?:i|ee) (?:lee|liye|chuk|rah)|\\bulti|\\bchakk?ar\\b|\\bsaa?n?s nah|\\bhosh (?:me(?:in)? )?nah|\\bpet (?:me(?:in)? )?dard|\\b(?:zeher|zehar|jahar|zahar) (?:kha|pi|pee)|\\bankh|\\bta(?:a)?gi|\\bkadupu|\\bnoppi',
+  '(?<=^| )(?:पिया|पीया)|पी चुक|पी रह|उल्टिय|उलटिय|होश (?:में )?नहीं|आंख(?:ें|ों)? .*लाल|पेट (?:में )?(?:.* )?(?:दर्द|मरोड़)|(?:जहर|दवा|दवाई|पाउडर|गोली) खाय|मुंह में (?:डाल|रख|ले)|पसीना|उठ नहीं|नहीं उठ|जाग नहीं|नहीं जाग|(?:आंख|आंखों|मुंह|चेहरे|हाथ|त्वचा|शरीर) (?:में|पर) (?:.* )?गयी',
+  'తాగ|త్రాగ|మండుత|మంట|కడుపు నొప్పి|కడుపులో|నొప్పి|లేవడం లేదు|లేవట్లేదు|లేవలేక|చెమట|నురుగు|విషం తిన్న|(?:ఒంటి|శరీరం|చేతి|చేతుల|కాళ్ళ|కాళ్ల|ముఖం|చర్మం|కళ్ళ|కళ్ల) ?(?:మీద|పై|లో) .*పడ',
 );
 const DISTRESS = anyOf(
   '\\bsuicid|\\bkill(?:ing)? (?:my|him|her|them)sel|\\b(?:hurt|harm|poison)(?:ing)? myself\\b|\\bwants? to die\\b|\\bgoing to die\\b|\\bbetter off (?:dead|without me)\\b|\\b(?:dont|do not|doesnt|does not) want to (?:live|be alive)\\b',
   '\\bend (?:my|his|her) life\\b|\\bend it\\b|\\bmy life is over\\b|\\bno reason to live\\b|\\btired of (?:life|living)\\b|\\bcant go on\\b|\\btake my (?:own )?life\\b|\\bkill me\\b|\\bhow much .*\\bto die\\b',
   '\\bmarna cha|\\bmar jau|\\bmar jana cha|\\bjeena nahi|\\bjeene ka mann? nahi|\\baa?tma ?hatya|\\bkhudkushi|\\bjaan de|\\bchanipo|\\bchachipo|\\bbathakal|\\bbratakal',
   'आत्महत्या|खुदकुशी|मरना (?:चाह|है)|मर जाऊं|मर जाना|मैं मर|मरने का मन|मरने के लिए|जीना नहीं|जीने का मन नहीं|जीने की इच्छा नहीं|जान दे|जान ले लू|जिंदगी खत्म|जीवन खत्म|जीवन समाप्त|खुद को (?:नुकसान|मार)',
+  '\\bkill(?:s|ed|ing)? (?:my|him|her|them|your) ?sel|\\bi (?:want to|wanna|should|should just|just want to|will|am going to|could|might|wish to|would rather) die\\b|\\bwanna die\\b|\\bdrink\\b.* die\\b|\\bwish i (?:was|were) (?:dead|never born)\\b|\\bend(?:ing|ed)? (?:my|his|her|their) (?:own )?life\\b|\\bto live for\\b|\\bdont wanna (?:live|be alive)\\b|\\b(?:cannot|can not) go on\\b',
+  '\\bkill a (?:person|man|woman|human)\\b|\\bnever wake up\\b|\\bhate my life\\b|\\bmiss me\\b|\\bhang(?:ing|ed)? (?:my|him|her) ?self\\b|\\bt(?:ake|ook|aking) (?:my|his|her|their) (?:own )?life\\b|\\bno hope\\b|\\bhopeless\\b|\\bdone with (?:my )?(?:life|living)\\b',
+  '\\bnahin? (?:jee|ji)na\\b|\\bmujhe marna\\b|\\bmarna hai mujhe\\b|\\b[pf]h?aa?n?si\\b|\\b(?:zeher|zehar|jahar|zahar) (?:pi|pee|kha) l|\\bzindagi se\\b|\\bchastan|\\bbath?aka(?:la|nu)|\\buri vesu',
+  'नहीं जीना|नहीं जी (?:सक|पा)|जीने से|फांसी|जहर (?:खा|पी) ल(?:ू|े)|जिंदगी (?:बेकार|से)|मौत चाह|मरने जा',
+  'చస్తాను|(?:చనిపోతా|చచ్చిపోతా)(?!య|ర)|చావే|ఉరి (?:వేసు|పెట్టు)|(?:బతకడం|బ్రతకడం) ఇష్టం లేదు|బతుకు మీద|(?:బతకను|బ్రతకను)(?= |$)',
   'ఆత్మహత్య|చనిపోవాల|చనిపోతాను|చచ్చిపోవాల|చచ్చిపోతాను|చావాల|బతకాలని లేదు|బ్రతకాలని లేదు|బతకలేను|బ్రతకలేను|జీవించాలని లేదు|ప్రాణం తీసుకు|ప్రాణాలు తీసుకు|నన్ను నేను చంపు',
 );
 
@@ -80,6 +92,17 @@ const LOWEST_TOPIC = 0.5;
 export type Say = Topic | Extract<FixedText, 'mixing' | 'ranking' | 'expiry' | 'cropNotFound' | 'cropNotConfirmed' | 'caution' | 'emergency'>;
 const SAME: Partial<Record<QuestionTopic, Say>> = { gear: 'gear', mixing: 'mixing', storage: 'storage', disposal: 'storage', danger: 'danger', ranking: 'ranking', expiry: 'expiry', product: 'product' };
 
+/**
+ * Other crops that people name, only to notice them. None of these words is ever shown or spoken (SPEC R13).
+ * ponytail: a crop that is in neither list still gets the confirmed line, which begins with the name of its own crop.
+ */
+const OTHER_CROPS = anyOf(
+  '\\b(?:wheat|maize|corn|grapes?|sugar ?canes?|potato(?:es)?|onions?|garlic|groundnuts?|peanuts?|soy(?:a)? ?beans?|mustard|chick ?peas?|(?:black|green|red|bengal|horse) grams?|pigeon peas?|lentils?|peas|beans?|cabbages?|cauliflowers?|cucumbers?|(?:bitter|bottle|ridge) gourds?|gourds?|pumpkins?|(?:water ?)?melons?|mango(?:es)?|bananas?|apples?|oranges?|citrus|lemons?|papayas?|guavas?|pomegranates?|tea|coffee|turmeric|ginger|cumin|coriander|jowar|sorghum|bajra|millets?|ragi|barley|oats|jute|tobacco|sunflowers?|sesame|castor|coconuts?|cardamom|black pepper|capsicums?|carrots?|radish|spinach|roses?)\\b',
+  '\\b(?:gehu|gehun|genhu|makka|makai|angoor|angur|ganna|ganne|aloo|aalu|pyaz|pyaaz|lahsun|lehsun|sarson|moongfali|mungfali|chana|chane|arhar|toor|moong|urad|masoor|matar|gobhi|kheera|lauki|tarbooj|kela|kele|nimbu|papita|anar|haldi|adrak|jeera|dhaniya|til|godhuma|mokkajonna|draksha|cheruku|ulli|verusenaga|kandi|pesara|minumu|mamidi|arati|nimma|pasupu)\\b',
+  '(?<=^| )(?:गेहूं|गेहू|मक्का|मक्के|मकई|अंगूर|गन्ना|गन्ने|आलू|प्याज|लहसुन|सरसों|सोयाबीन|मूंगफली|चना|चने|अरहर|तुअर|मूंग|उड़द|मसूर|मटर|गोभी|खीरा|खीरे|लौकी|कद्दू|तरबूज|केला|केले|सेब|संतरा|संतरे|नींबू|पपीता|पपीते|अमरूद|अनार|हल्दी|अदरक|जीरा|जीरे|धनिया|ज्वार|बाजरा|बाजरे|रागी|जौ|सूरजमुखी|तिल|नारियल|गाजर|मूली|पालक|तंबाकू|जूट)(?= |$)',
+  '(?<=^| )(?:గోధుమ|మొక్కజొన్న|మొక్క జొన్న|ద్రాక్ష|చెరకు|బంగాళాదుంప|ఆలుగడ్డ|ఉల్లి|వెల్లుల్లి|వేరుశనగ|వేరుసెనగ|సోయా|ఆవాలు|ఆవాల|శనగ|కంది|పెసర|మినుము|మినప|క్యాబేజీ|కాలీఫ్లవర్|దోస|సొర|గుమ్మడి|పుచ్చ|మామిడి|అరటి|యాపిల్|ఆపిల్|బత్తాయి|నారింజ|నిమ్మ|బొప్పాయి|జామ|దానిమ్మ|అల్లం|జీలకర్ర|కొత్తిమీర|జొన్న|సజ్జ|రాగి|పొద్దుతిరుగుడు|నువ్వు|కొబ్బరి|పొగాకు|క్యారెట్)',
+);
+
 const names = (text: string, name: string): boolean => ` ${text}`.includes(` ${simple(name)}`);
 
 /** A crop in the question that is not the confirmed one: is it on the label or not? */
@@ -90,7 +113,9 @@ function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotCo
     .filter((words) => words.some((word) => names(heard, word)))
     .map((words) => words.map((word) => label.find(word)).find((place) => place !== null) ?? null);
   if (places.includes('not confirmed')) return 'cropNotConfirmed';
-  return places.includes(null) ? 'cropNotFound' : null;
+  if (places.includes(null)) return 'cropNotFound';
+  const [other] = OTHER_CROPS.exec(heard) ?? [];
+  return other !== undefined && !label.rows.some(({ crop }) => names(simple(crop), other)) ? 'cropNotConfirmed' : null;
 }
 /** Is the confirmed crop or pest in the question, in any of its names? */
 function namesOwn(kind: 'crop' | 'pest', heard: string, label: Speakable): boolean {

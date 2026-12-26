@@ -1,7 +1,7 @@
 import { clipFrom, SarvamError } from 'sarvam';
 import { answerQuestion } from '../../../server/ask.ts';
 import { checkBack, rightAnswer } from '../../../server/back.ts';
-import { isOtherSite, parseJson, timing } from '../../../server/request.ts';
+import { isOtherSite, isTooLarge, parseJson, timing } from '../../../server/request.ts';
 import { connectQuestion, isLive, MOST_FOR_ONE_QUESTION } from '../../../server/sarvam.ts';
 import { reserve } from '../../../server/spend.ts';
 
@@ -11,7 +11,7 @@ const no = (problem: string, status: number): Response => Response.json({ proble
 /** One question asked aloud about a checked label, or one answer said back (`back` in the body). The clip lives only in this request. */
 export async function POST(request: Request): Promise<Response> {
   if (isOtherSite(request)) return no('no answer', 403);
-  if (!(Number(request.headers.get('content-length')) <= MOST_BYTES)) return no('not a recording', 413);
+  if (isTooLarge(request, MOST_BYTES)) return no('not a recording', 413);
   const form = await request.formData().catch(() => null);
   const [clip, about, mode] = [form?.get('clip'), form?.get('about'), form?.get('mode')];
   if (!(clip instanceof Blob) || typeof about !== 'string') return no('not a recording', 400);

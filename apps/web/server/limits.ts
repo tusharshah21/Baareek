@@ -33,7 +33,9 @@ export class Limits {
     return null;
   }
 
-  finish(highest: number, rupees: number): void {
+  /** `started`: when `start` was called. Money of yesterday is not taken off today. */
+  finish(highest: number, rupees: number, started?: number): void {
+    if (started !== undefined && dayInIndia(started) !== this.#day) return;
     this.#spent = Math.max(0, this.#spent - highest + rupees);
   }
 }

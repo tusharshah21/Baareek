@@ -450,3 +450,28 @@ it('says that nobody confirmed a crop that is only on the list', () => {
   expect(ask('not confirmed')).toBe(FIXED_TEXT.cropNotConfirmed.en);
   expect(ask(confirmed().find('Tea'))).toBe(FIXED_TEXT.cropNotFound.en);
 });
+
+describe('printed words that a person confirmed, and that are still not for the voice', () => {
+  it('first aid, mixing or a dose in the storage text', () => {
+    for (const storage_disposal of ['If swallowed, give salt water and make the person vomit.', 'Mix with urea for best result.', 'Use 10 ml per litre.', 'Keep cool. Antidote: atropine.']) expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en);
+    expect(say('storage', confirmed({}, { storage_disposal: 'Keep below 30 degrees, away from food and drink.' }))).toBe('The label says: Keep below 30 degrees, away from food and drink.');
+    expect(say('storage', confirmed({}, { storage_disposal: 'Mix with urea.' }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.noStorage.en);
+  });
+  it('a line that takes gear away, or first aid among the gear', () => {
+    const { gearMinimum, gearNotFound } = FIXED_TEXT;
+    expect(say('gear', confirmed({}, { protective_gear: ['Mask not needed in winter', 'Gloves', 'If poisoned, inject atropine 2 mg'] }))).toBe(`${gearMinimum.en} The label also says: Gloves. ${gearNotFound.en}`);
+    expect(say('gear', confirmed({}, { protective_gear: ['Mask optional'] }))).toBe(`${gearMinimum.en} ${gearNotFound.en}`);
+  });
+  it('anything but a warning word as the signal word', () => {
+    expect(say('danger', confirmed({}, { signal_word: 'DANGER. Use 5 litres per acre' }))).toBe('The diamond on the label is blue: moderately toxic.');
+    expect(say('danger', confirmed({}, { signal_word: 'Harmless', triangle_colour: null }))).toBe(FIXED_TEXT.noDanger.en);
+    expect(say('danger', confirmed({}, { signal_word: 'POISON! DANGER' }))).toContain('The label says: POISON! DANGER.');
+  });
+  it('an amount in the name of the crop or the pest', () => {
+    for (const use of [{ crop: 'Brinjal 5 ml per litre' }, { pest: 'Borer 5ml' }]) for (const topic of ['dose', 'water', 'waiting', 'reentry'] as const) expect(say(topic, confirmed(use))).toBe(FIXED_TEXT.cropNotConfirmed.en);
+    expect(say('dose', confirmed({ pest: 'Weeds at 2-3 leaf stage' }))).toContain('200 to 300 ml');
+  });
+  it.each(['Super Double Five Hundred', 'Kill ½', 'Agro Ⅱ', 'Ten Plus', 'Turbo ⑤', 'Agro 500'])('a number in a brand name: %s', (brand_name) => {
+    expect(say('product', confirmed({}, { brand_name }))).toBe(say('product', confirmed({}, { brand_name: null })));
+  });
+});
