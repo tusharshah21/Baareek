@@ -3,7 +3,7 @@ import type { CheckedReading } from '../src/gate.ts';
 import { parseLabel } from '../src/label.ts';
 import { checkTable } from '../src/rows.ts';
 import { FIXED_TEXT, offeredLanguages } from '../src/text.ts';
-import { checkRow, finishVisit, parseVisit, sentencesFor, type Visit } from '../src/visit.ts';
+import { checkRow, finishVisit, parseVisit, sentencesFor, tankFor, type Visit } from '../src/visit.ts';
 import { wordsFrom } from '../src/words.ts';
 
 // "Testkill 5%" is made up.
@@ -149,5 +149,47 @@ describe('what the phone sends', () => {
     { ...visit(), answers: { ...ANSWERS, isGearListComplete: 'yes' } },
   ])('is refused otherwise: %j', (input) => {
     expect(parseVisit(input)).toBeNull();
+  });
+});
+
+describe('the amount for one tank', () => {
+  const [english] = offeredLanguages();
+  const tank = (litres: number, perAcre: number | null = null, use: object = {}, typed: Partial<typeof RIGHT> = {}) => {
+    const step = finishVisit(read(use), { ...visit({ typings: [{ ...RIGHT, ...typed }] }), answers: ANSWERS });
+    if (step.next !== 'done' || !english) throw new Error(JSON.stringify(step));
+    return tankFor(step.label, { litres, perAcre }, english);
+  };
+
+  it('asks about the number of tanks first, when the label prints one amount of water', () => {
+    expect(tank(15)).toEqual({ kind: 'ask', text: "With a 15 litre tank, the label's water comes to about 13.5 tanks for one acre. Will you use about that many?", tanks: 13.5, working: null });
+  });
+
+  it('gives the amount after a yes, with the working', () => {
+    expect(tank(15, 13.5)).toEqual({ kind: 'amount', text: 'Put 6 g of the product in one tank of 15 litres. The label prints a range, and this uses the lower number.', tanks: 13.5, working: { byArea: 5.99, byWater: 6, unit: 'g' } });
+  });
+
+  it('asks how many tanks when the label prints a range of water', () => {
+    expect(tank(15, null, { water_text: '500-1000' }, { water: '500-1000 L' })).toEqual({ kind: 'count', text: FIXED_TEXT.countTanks.en, tanks: null, working: null });
+  });
+
+  it('says that the area was not checked for a dose in water', () => {
+    const inWater = { formulation_dose_text: '10', ai_dose_text: '0.5', area_basis: 'per 10 litre water', waiting_period_text: '14' };
+    expect(tank(15, null, inWater, { dose: '10 g', basis: 'per 10 litres of water' })).toMatchObject({ kind: 'amount', working: { byArea: null, byWater: 15, unit: 'g' } });
+  });
+
+  it.each([
+    ['a tank that is not for the back', 200, 1, 'backpackOnly'],
+    ['much less water than the label', 15, 5, 'differentWater'],
+  ] as const)('gives no number, and says why, for %s', (_, litres, perAcre, why) => {
+    expect(tank(litres, perAcre)).toEqual({ kind: 'no amount', text: FIXED_TEXT[why].en, tanks: perAcre, working: null });
+  });
+
+  it('gives no number when water was not printed', () => {
+    expect(tank(15, 13, { water_text: 'wet treatment' }, { water: 'wet treatment' })).toMatchObject({ kind: 'no amount', text: FIXED_TEXT.noAmount.en });
+  });
+
+  it('is accepted from the phone only as numbers', () => {
+    expect(parseVisit({ ...visit(), tank: { litres: 15, perAcre: null } })?.tank).toEqual({ litres: 15, perAcre: null });
+    for (const wrong of [{ litres: '15', perAcre: null }, { litres: 15 }, { litres: Infinity, perAcre: null }, { litres: 15, perAcre: 'two' }]) expect(parseVisit({ ...visit(), tank: wrong })).toBeNull();
   });
 });

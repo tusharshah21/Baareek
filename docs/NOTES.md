@@ -336,3 +336,4 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - The Back button of the phone goes to the last question. Reloading or closing loses the visit, on purpose.
 - Flight mode: `public/sw.js` keeps the page, its scripts, styles and fonts, and nothing else. A browser allows this only on https or on the same computer, so on a phone it can be tried only after the app is on an https address.
 - The emergency card shows the photos that the person took, for a doctor, and says nothing about them. It never shows the made-up label. The message for someone in distress shows no photo and no product.
+- The tank screen shows the amount by area and by water as the calculator gives them, such as 5.99 g and 6 g, and says that the smaller is rounded. Every number and sentence comes from label-core on the server, after the whole visit is checked again.

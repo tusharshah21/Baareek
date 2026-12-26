@@ -1,4 +1,4 @@
-import { calculateTank, isBackpack, type NoAmount, type Tank } from './calculator.ts';
+import { calculateTank, isBackpack, type NoAmount, type Tank, type TankResult } from './calculator.ts';
 import { Speakable, type ConfirmedRow } from './gate.ts';
 import { numbersMatch } from './numbers.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
@@ -73,6 +73,12 @@ function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Word
   return sentence ? forUse + sentence : FIXED_TEXT[NO_NUMBER[topic][words[topic] ? 'words' : 'nothing']][language];
 }
 
+/** The one calculation behind both the sentence and the working on the screen. */
+export function tankOf(label: Speakable, index: number, tank: Tank): TankResult {
+  const row = label.rows[index];
+  return calculateTank(row?.dose ?? null, row?.water ?? null, tank);
+}
+
 /**
  * The only thing that may be turned into sound. It is made from fixed text or from a label a person confirmed.
  * The constructor is private, so a plain string or an unconfirmed reading does not compile.
@@ -109,8 +115,7 @@ export class Speech {
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
     if (!isBackpack(tank.litres)) return Speech.fixed('backpackOnly', ask.language);
-    const row = label.rows[ask.row];
-    const result = calculateTank(row?.dose ?? null, row?.water ?? null, tank);
+    const result = tankOf(label, ask.row, tank);
     const wording = WORDING[language];
     if ('ask' in result) return new Speech(wording.askTanks(tank.litres, result.ask), language);
     if (result.amount === null) return Speech.fixed(REASONS[result.why] ?? 'noAmount', ask.language);

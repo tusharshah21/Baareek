@@ -30,7 +30,10 @@ export function ResultScreen({ result, go }: { result: Result; go: Go }) {
       ))}
       <p>{FIXED_TEXT.expiry.en}</p>
       <p className="note">{FIXED_TEXT.notice.en}</p>
-      <Button icon="next" isMain onClick={() => { go({ name: 'crop' }); }}>
+      <Button icon="tank" isMain onClick={() => { go({ name: 'tank size', result }); }}>
+        How much for my tank?
+      </Button>
+      <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
         Another crop on this label
       </Button>
     </Screen>

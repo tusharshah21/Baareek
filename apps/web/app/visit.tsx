@@ -1,6 +1,6 @@
 'use client';
 
-import type { StrengthAnswer, Typing } from 'label-core';
+import type { StrengthAnswer, Tank, Typing } from 'label-core';
 import { useEffect, useState } from 'react';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
@@ -12,8 +12,9 @@ import { Pictures } from './pictures.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
 import { ResultScreen } from './result.tsx';
 import { TypeField } from './row.tsx';
-import { NOTHING, type Answers, type Data, type Side } from './state.ts';
+import { NOTHING, type Answers, type Data, type Result, type Side } from './state.ts';
 import { Strength } from './strength.tsx';
+import { TankAnswer, TankSize } from './tank.tsx';
 import { TakePhoto } from './take.tsx';
 import { Button, Screen, TakenPhotos, TopBar } from './ui.tsx';
 
@@ -59,11 +60,11 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
   };
 
   /** Sends the visit so far, and goes where the server says. */
-  const send = async (change: Partial<Data>) => {
+  const send = async (change: Partial<Data>, tank?: { tank: Tank; result: Result }) => {
     const { label, row, strengths, typings, isSecondTry, answers } = { ...data, ...change };
     setBusy('checking');
     setIsOffline(false);
-    const reply = await fetch('/api/visit', { method: 'POST', body: JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }) } }) })
+    const reply = await fetch('/api/visit', { method: 'POST', body: JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank: tank.tank }) } }) })
       .then((response) => response.json() as Promise<VisitReply>)
       .catch(() => null);
     setBusy(null);
@@ -74,6 +75,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     if (reply.next === 'type again') go({ name: 'type', fields: reply.fields, isAgain: typings.length > 0 }, { ...change, typed: {}, answers: {} });
     else if (reply.next === 'strength again') go({ name: 'strength', at: 0, note: reply.why }, { ...change, strengths: [], typed: {}, isSecondTry: isSecondTry || reply.why === 'does not fit' });
     else if (reply.next === 'confirm') go({ name: 'confirm' }, { ...change, confirm: reply, answers: answeredAlready(data) });
+    else if (reply.next === 'tank' && tank) go({ name: 'tank', ...tank, reply });
     else if (reply.next === 'result') go({ name: 'result', result: reply }, change);
     else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
     else go({ name: 'caution' }, change);
@@ -118,8 +120,8 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
         </Screen>
       ) : (
         <div key={at}>
-          {(step.name === 'strength' || step.name === 'type' || step.name === 'result' || question) && (
-            <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={step.name !== 'result'} />
+          {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
+            <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
           )}
           {isOffline && (
             <p role="alert" className="note">
@@ -168,6 +170,16 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
           {step.name === 'type' && field && <TypeField field={field} row={row} isAgain={step.isAgain} onDone={(typed) => { answerField(typed, step.fields, step.isAgain); }} />}
           {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
           {step.name === 'result' && <ResultScreen result={step.result} go={go} />}
+          {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
+          {step.name === 'tank' && (
+            <TankAnswer
+              tank={step.tank}
+              reply={step.reply}
+              dose={step.result.sentences.find(({ topic }) => topic === 'dose')?.text ?? ''}
+              onTank={(tank) => void send({}, { tank, result: step.result })}
+              onChange={() => { go({ name: 'tank size', result: step.result }); }}
+            />
+          )}
         </div>
       )}
     </TakenPhotos>

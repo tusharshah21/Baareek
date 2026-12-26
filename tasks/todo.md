@@ -166,7 +166,7 @@ You can see: a stranger opens the public link, tries a real checked label, hears
 - [ ] **7.1 Hear the label** | needed to submit | SPEC 4 (F4), 5 (R1, R5, R9, R10), 7.1, 14 | after: 4.7, 5.2, 6.6
   - Done when: language, then a summary of 20 seconds or less with danger level, gear and waiting period; the photo is underlined only on a confirmed box, otherwise the wider area is shown; the gear minimum is always spoken; the "reads the label" and AI voice notices show.
   - Check: `pnpm test:e2e`; `pnpm test:safety`; you listen to it.
-- [ ] **7.2 Tank calculator screen** | needed to submit | SPEC 4 (F7), 11 | after: 4.5, 7.1
+- [x] **7.2 Tank calculator screen** | needed to submit | SPEC 4 (F7), 11 | after: 4.5, 7.1
   - Done when: a crop is picked from the label; the working and printed line show; when no number is allowed, it says why.
   - Check: `pnpm test:e2e` for each worked check and each refusal.
 - [ ] **7.3 Emergency screen (built, without offline sound)** | needed to submit | SPEC 4 (F8), 5 (R6, R7), 14 | after: 4.7, 5.2

@@ -14,6 +14,7 @@ const ICONS = {
   pencil: 'M4 20l1-5L16 4l4 4L9 19Z M14 6l4 4',
   phone: 'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z',
   talk: 'M3 4h18v13H10l-5 4v-4H3Z M8 9h8 M8 12.5h5',
+  tank: 'M7 7h10v14H7Z M10 7V3h4v4 M7 13h10',
   yes: 'M4 13l5 5L20 6',
   zoom: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z M15 15l6 6 M10 7v6 M7 10h6',
 };

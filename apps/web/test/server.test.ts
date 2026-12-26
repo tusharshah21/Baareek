@@ -139,6 +139,13 @@ describe('a visit', () => {
     expect(JSON.stringify(reply)).toContain('200 to 300 g of the product per hectare');
   });
 
+  it('works out one tank only for a visit that a person finished', async () => {
+    const text = await sealed();
+    const tank = { litres: 15, perAcre: 13.5 };
+    expect(answerVisit({ sealed: text, visit: { ...visit, answers, tank } })).toMatchObject({ next: 'tank', kind: 'amount', text: 'Put 6 g of the product in one tank of 15 litres. The label prints a range, and this uses the lower number.' });
+    expect(answerVisit({ sealed: text, visit: { ...visit, tank } })).toMatchObject({ next: 'confirm' });
+  });
+
   it('starts again when the reading was changed, and refuses anything else', async () => {
     expect(answerVisit({ sealed: 'changed', visit })).toEqual({ next: 'start again' });
     const text = await sealed();

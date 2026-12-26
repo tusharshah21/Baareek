@@ -1,4 +1,4 @@
-import type { BlindField, StrengthAnswer, Typing, Visit } from 'label-core';
+import type { BlindField, StrengthAnswer, Tank, Typing, Visit } from 'label-core';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
 import type { Picture } from './photo.ts';
@@ -33,7 +33,8 @@ export type Step =
   | { name: 'strength'; at: number; note: 'wrong place' | 'does not fit' | null }
   | { name: 'type'; fields: BlindField[]; isAgain: boolean }
   | { name: 'confirm' }
-  | { name: 'result'; result: Result };
+  | { name: 'result' | 'tank size'; result: Result }
+  | { name: 'tank'; result: Result; tank: Tank; reply: Extract<VisitReply, { next: 'tank' }> };
 
 /** What to do with one answer: the next screen, and what it changes. */
 export type Go = (step: Step, change?: Partial<Data>) => void;

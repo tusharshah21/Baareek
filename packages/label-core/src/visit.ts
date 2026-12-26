@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { BlindRow, type BlindField } from './blind.ts';
+import type { Tank } from './calculator.ts';
 import { checkTyped, recheckStrength, Speakable, type CheckedReading, type Confirmation, type StrengthAnswer } from './gate.ts';
 import { notRead } from './rows.ts';
-import { Speech, TOPICS, type Topic } from './speech.ts';
+import { Speech, tankOf, TOPICS, type Topic } from './speech.ts';
 import { isTechnical, isTechnicalAmount } from './strength.ts';
 import { FIXED_TEXT, type FixedText, type ReviewedLanguage } from './text.ts';
-import { namesOtherBasis, parseBasis, parseTime } from './values.ts';
+import { namesOtherBasis, parseBasis, parseTime, type DoseUnit } from './values.ts';
 
 /** Everything a phone sends is untrusted. Longer texts and lists than any label has are refused. */
 const text = z.string().max(200);
@@ -22,6 +23,8 @@ const VisitSchema = z.object({
   typings: z.array(z.object({ dose: text, basis: text, water: text, waiting: text })).max(20),
   /** True after the strength and the dose did not fit each other once. */
   isSecondTry: z.boolean(),
+  /** `perAcre` is the person's own number of tanks, or the one they said yes to. Null when they have not been asked. */
+  tank: z.object({ litres: z.number(), perAcre: z.number().nullable() }).exactOptional(),
   answers: z
     .object({
       formulation: AnswerSchema,
@@ -106,4 +109,22 @@ export function sentencesFor(label: Speakable, language: ReviewedLanguage): Sent
     const { text: words } = Speech.answer({ label, row: 0, topic, language });
     return { topic, text: words, needsHelp: ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language.language])) };
   });
+}
+
+export type TankStep = {
+  /** `ask`: a yes or no question about `tanks`. `count`: the person gives the number of tanks. */
+  kind: 'ask' | 'count' | 'amount' | 'no amount';
+  text: string;
+  tanks: number | null;
+  /** How the amount was worked out. `byArea` is null when it was not checked by area (SPEC section 11). */
+  working: { byArea: number | null; byWater: number; unit: DoseUnit } | null;
+};
+/** The amount for one tank of the confirmed row, the question to answer first, or why there is no amount. */
+export function tankFor(label: Speakable, tank: Tank, language: ReviewedLanguage): TankStep {
+  const { text: words } = Speech.tank({ label, row: 0, tank, language });
+  const result = tankOf(label, 0, tank);
+  if ('ask' in result) return { kind: 'ask', text: words, tanks: result.ask, working: null };
+  const step = { text: words, tanks: tank.perAcre };
+  if (result.amount === null) return { ...step, kind: result.why === 'count tanks' ? 'count' : 'no amount', working: null };
+  return { ...step, kind: 'amount', working: { byArea: result.byArea, byWater: result.byWater, unit: result.unit } };
 }
