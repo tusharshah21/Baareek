@@ -1,5 +1,5 @@
 import type { Speech } from 'label-core';
-import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam } from 'sarvam';
+import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, PRISM_REPLY, Sarvam } from 'sarvam';
 import { Limits } from './limits.ts';
 import type { Side } from './read.ts';
 import { key } from './seal.ts';
@@ -15,7 +15,7 @@ const number = (name: string, usual: number): number => {
   const value = Number(process.env[name]);
   return value > 0 ? value : usual;
 };
-export const limits = new Limits({ photosPerHour: number('PHOTOS_PER_HOUR', 20), soundsPerHour: number('SOUNDS_PER_HOUR', 60), rupeesPerDay: number('RUPEES_PER_DAY', 50) });
+export const limits = new Limits({ photosPerHour: number('PHOTOS_PER_HOUR', 20), soundsPerHour: number('SOUNDS_PER_HOUR', 60), questionsPerHour: number('QUESTIONS_PER_HOUR', 60), rupeesPerDay: number('RUPEES_PER_DAY', 50) });
 
 /** The front of the made-up pack. public/made-up-front.svg shows the same. */
 const FRONT = { ...EXTRACT_REPLY, result: { ...EXTRACT_REPLY.result, uses: [], signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: [], storage_disposal: null } };
@@ -31,6 +31,15 @@ export function connect(side: Side): Sarvam {
 export function pretend(side: Side): Sarvam {
   const { fetch } = mockSarvam(side === 'front' ? { [`${MOCK_JOB}/results`]: FRONT } : {});
   return new Sarvam({ key: 'practice', limit: MOST_FOR_ONE_PHOTO, fetch, wait: () => Promise.resolve() });
+}
+
+/** Rupees with GST, for the longest clip and every check at its highest price. */
+export const MOST_FOR_ONE_QUESTION = 4;
+/** In practice nobody listens to the clip. The question is always "How much should I use?". */
+export function connectQuestion(): Sarvam {
+  if (isLive()) return new Sarvam({ key: process.env.SARVAM_API_KEY ?? '', limit: MOST_FOR_ONE_QUESTION });
+  const { fetch } = mockSarvam({ '/v2/systemone': PRISM_REPLY });
+  return new Sarvam({ key: 'practice', limit: MOST_FOR_ONE_QUESTION, fetch });
 }
 
 /** A quiet tone, about as long as the words would take. Nobody can mistake it for a voice. */

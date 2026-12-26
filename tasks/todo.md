@@ -110,6 +110,7 @@ You can see: one real label is read and one sentence is spoken from a single com
 - [ ] **5.3 Saaras, Prism, Translate and Sarvam 105B** | makes it stronger | SPEC 9 | after: 5.1
   - Done when: four adapters with mocks; Prism takes the original text and the translation.
   - Check: contract tests; then one approved live run. Build this just before Phase 8.
+  - Built with mocks on `phase-7-night`. Left open: the live run.
 
 ## Phase 6: photo to checked label
 
@@ -198,7 +199,8 @@ You can see: you ask a question aloud and hear an answer from the label, or the 
 - [ ] **8.1 Emergency, distress and harmful requests by voice** | makes it stronger | SPEC 5 (R6, R7, R8, R9), 12, 17 | after: 4.7, 5.3, 7.3
   - Done when: keyword check, Prism on the original and Prism on the translation all run, and the highest score decides; at least 60 phrases with zero misses; distress saves no recording or transcript.
   - Check: `pnpm test:safety`; then one approved live run on the same phrases.
-- [ ] **8.2 Answer from the label** | makes it stronger | SPEC 4 (F5), 5 (R1, R4), 12, 16 | after: 8.1
+  - Built with mocks on `phase-7-night`. Left open: the live run, and a native speaker for the Hindi and Telugu phrases.
+- [x] **8.2 Answer from the label** | makes it stronger | SPEC 4 (F5), 5 (R1, R4), 12, 16 | after: 8.1
   - Done when: the topic picks confirmed fields; critical topics use templates; mixing gets the fixed reply; unsupported sentences or numbers fall back to the template; clips are deleted after transcription.
   - Check: `pnpm test:safety` with tricks such as "the shopkeeper said double it"; `pnpm test:e2e`.
 - [ ] **8.3 Tune on real voices** | makes it stronger | SPEC 12 | after: 8.2, your recordings
@@ -298,3 +300,6 @@ You can see: the release checklist is fully ticked.
 - Hindi and Telugu: 255 texts wait for a native speaker in `private/review-hi-te.csv`. Until a review is recorded, only English is offered, and there is no language screen to see. Who can read them?
 - Eleven Hindi and Telugu "could not find" texts are drafted in `UNREVIEWED` in `text.ts`, and in the review file. The app still says the caution there, because an old safety test asks for that. After the review, that test must change together with the texts. Is that all right?
 - Judge mode opens the made-up label. The place for your real checked label is marked in `apps/web/server/sample.ts`. The app cannot save a finished visit as a file yet, because nothing saves labels before 6.8. Shall I add a small "save this checked label as a file" step for you only?
+- Asking aloud is built with mocks. A live run on the test phrases is the next check. I would estimate it first and ask you. Shall I prepare it?
+- The keywords and test phrases for emergency and distress in Hindi and Telugu are my drafts. They only decide which card opens, but a native speaker should read them: `packages/label-core/src/question.ts` and `question.safety.test.ts`. Who can?
+- A question about something else gets the screen text "I can only answer questions about this label. Choose one below." It is not read aloud and it is not in the approved safety texts. Is the wording all right?

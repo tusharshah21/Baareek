@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Amount } from '../app/amount.tsx';
+import { AlarmScreen, AnswerScreen, AskScreen } from '../app/ask.tsx';
 import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
@@ -34,6 +35,9 @@ const SCREENS: [string, ReactNode][] = [
   ['amount', <Amount key="1" units={{ days: 'unit.days' }} canBeEmpty onDone={nothing} />],
   ['result', <ResultScreen key="1" result={result} go={nothing} isPractice />],
   ['judge', <WhatHappened key="1" value={{ work: workIn('clef;dur=1, extract;dur=1, saaras;dur=1, prism;dur=1, translate;dur=1, words;dur=1, bulbul;dur=1;desc="practice"'), note: nothing }}><JudgePanel /></WhatHappened>],
+  ...(['ask.notHeard', 'ask.notChecked', 'ask.noAnswer'] as const).map((note): [string, ReactNode] => [note, <AskScreen key="1" result={result} note={note} go={nothing} onClip={nothing} isPractice={note === 'ask.noAnswer'} />]),
+  ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
+  ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],
   ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} />],
   ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} />],

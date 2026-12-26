@@ -11,6 +11,6 @@ export default defineConfig({
     command: 'pnpm exec next build && pnpm exec next start -p 3100',
     url,
     timeout: 240_000,
-    env: { SARVAM_LIVE: '', PHOTOS_PER_HOUR: '1000', SOUNDS_PER_HOUR: '1000', NEXT_TELEMETRY_DISABLED: '1' },
+    env: { SARVAM_LIVE: '', PHOTOS_PER_HOUR: '1000', SOUNDS_PER_HOUR: '1000', QUESTIONS_PER_HOUR: '1000', NEXT_TELEMETRY_DISABLED: '1' },
   },
 });

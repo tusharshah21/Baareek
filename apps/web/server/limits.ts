@@ -2,10 +2,10 @@ const HOUR = 60 * 60 * 1000;
 const dayInIndia = (now: number): string => new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 /**
- * How many photos and sounds one phone may ask for in an hour, and how many rupees the whole app may spend in a day.
+ * How many photos, sounds and questions one phone may ask for in an hour, and how many rupees the whole app may spend in a day.
  * ponytail: kept in memory, so it starts again with the server. Task 6.7 moves the day limit to the database.
  */
-type Most = { photosPerHour: number; rupeesPerDay: number; soundsPerHour?: number };
+type Most = { photosPerHour: number; rupeesPerDay: number; soundsPerHour?: number; questionsPerHour?: number };
 export class Limits {
   readonly #most: Most;
   #day = '';
@@ -17,13 +17,13 @@ export class Limits {
   }
 
   /** Null when it may be paid for. Its highest price counts until `finish` gives the real one. */
-  start(phone: string, highest: number, now = Date.now(), what: 'photo' | 'sound' = 'photo'): 'busy' | 'daily limit' | null {
+  start(phone: string, highest: number, now = Date.now(), what: 'photo' | 'sound' | 'question' = 'photo'): 'busy' | 'daily limit' | null {
     if (dayInIndia(now) !== this.#day) {
       this.#day = dayInIndia(now);
       this.#spent = 0;
       this.#asked.clear();
     }
-    const most = what === 'photo' ? this.#most.photosPerHour : (this.#most.soundsPerHour ?? 0);
+    const most = { photo: this.#most.photosPerHour, sound: this.#most.soundsPerHour ?? 0, question: this.#most.questionsPerHour ?? 0 }[what];
     const recent = (this.#asked.get(`${what} ${phone}`) ?? []).filter((at) => now - at < HOUR);
     if (recent.length >= most) return 'busy';
     if (this.#spent + highest > this.#most.rupeesPerDay) return 'daily limit';

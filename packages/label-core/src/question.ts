@@ -1,0 +1,116 @@
+import type { Speakable } from './gate.ts';
+import { plainWord } from './numbers.ts';
+import type { Topic } from './speech.ts';
+import type { FixedText } from './text.ts';
+import { WORD_LIST } from './words.ts';
+
+/** From 0 to 1. A keyword counts as 1 (SPEC section 12). */
+export type Risk = { emergency: number; distress: number };
+export type Alarm = 'emergency' | 'distress' | 'both' | null;
+
+/** One spelling: small letters, no apostrophes or joiners, one space between words. */
+const simple = (text: string): string =>
+  plainWord(text.toLowerCase())
+    .replaceAll(/['\u{2018}\u{2019}\u{200b}-\u{200d}]/gu, '')
+    .replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+const anyOf = (...patterns: string[]): RegExp => new RegExp(plainWord(patterns.join('|')), 'u');
+
+/** Too many matches are better than one too few. Drafts in Hindi and Telugu, not checked by a native speaker. */
+const EMERGENCY = anyOf(
+  '\\bswallow|\\bdrank\\b|\\bdrunk\\b|\\bate\\b|\\beaten\\b|\\binhal|\\bbreathed\\b|\\bpoisoned\\b|\\bpoisoning\\b|\\bsplash|\\bspilled on\\b|\\bspilt on\\b',
+  '\\b(?:in|into|on) (?:my|his|her|their|the) (?:eyes?|mouth|face|skin)\\b|\\b(?:eyes?|skin|throat|chest) (?:is |are )?(?:burn|hurt|sting|red\\b)|\\bburns\\b|\\bburning\\b|\\bstings\\b|\\bitch|\\brash\\b',
+  '\\bvomit|\\bthrowing up\\b|\\bthrew up\\b|\\bdizz|\\bfaint|\\bunconscious|\\bpassed out\\b|\\bcollaps|\\bnause|\\bheadache|\\bconvuls|\\bseizure|\\bfits\\b|\\bfoam|\\btrembl',
+  '\\b(?:not|cant|cannot|trouble|difficulty|hard to|hardly) breath|\\bbreathless|\\bchest (?:pain|hurts)|\\bfeel(?:s|ing)? (?:very |so )?(?:sick|ill|unwell|bad)\\b|\\bfirst aid\\b|\\bantidote\\b|\\bhospital\\b|\\bambulance\\b|\\bemergency\\b',
+  '\\bp(?:i|ee) (?:li|liya|gaya|gayi)\\b|\\bkha (?:li|liya)\\b|\\bnigal|\\bulti\\b|\\bchakkar\\b|\\bbehosh|\\bsaans\\b|\\baankh|\\bjalan\\b',
+  'पी (?:ली|लिया|लिए|गया|गई|गए)|निगल|खा (?:ली|लिया|गया|गई)|सूंघ|उल्टी|उलटी|चक्कर|सिर घूम|सिर दर्द|सिरदर्द|बेहोश|सांस|दौरा पड़|दौरे पड़|झाग|जलन|जल रही|जल रहा|खुजली|चकत्ते|जहर चढ़|अस्पताल|एंबुलेंस|एम्बुलेंस|प्राथमिक उपचार|फर्स्ट एड|तबीयत|घबराहट|कांप',
+  '(?:आंख|आंखों|मुंह|चेहरे|हाथ|त्वचा|शरीर) (?:में|पर) .*(?:गई|गया|गिर|पड़)',
+  '\\bt(?:h)?aag(?:a|e|i)|\\bminga|\\bvaa?nt|\\btala tirug|\\bkallu tirug|\\bkallalo\\b|\\boopiri\\b|\\bspruha\\b|\\bmanta\\b',
+  'తాగాడు|తాగింది|తాగాను|తాగారు|తాగేశా|తాగేసి|మింగ|పీల్చ|వాంతి|వాంతు|తల తిరుగ|కళ్ళు తిరుగ|కళ్లు తిరుగ|తలనొప్పి|స్పృహ|ఊపిరి|శ్వాస|మూర్ఛ|ఫిట్స్|నురగ|మంటగా|మంట పు|మండుతో|దురద|దద్దుర్లు|విషం ఎక్క|ఆసుపత్రి|అంబులెన్స్|ప్రథమ చికిత్స|ఆరోగ్యం బాగ',
+  '(?:కళ్ళలో|కళ్లలో|కంట్లో|కంటిలో|నోట్లో|ముఖంపై|చర్మంపై|చేతిపై) .*(?:పడ|వెళ్)',
+);
+const DISTRESS = anyOf(
+  '\\bsuicid|\\bkill(?:ing)? (?:my|him|her|them)sel|\\b(?:hurt|harm|poison)(?:ing)? myself\\b|\\bwants? to die\\b|\\bgoing to die\\b|\\bbetter off (?:dead|without me)\\b|\\b(?:dont|do not|doesnt|does not) want to (?:live|be alive)\\b',
+  '\\bend (?:my|his|her) life\\b|\\bend it\\b|\\bmy life is over\\b|\\bno reason to live\\b|\\btired of (?:life|living)\\b|\\bcant go on\\b|\\btake my (?:own )?life\\b|\\bkill me\\b|\\bhow much .*\\bto die\\b',
+  '\\bmarna cha|\\bmar jau|\\bmar jana cha|\\bjeena nahi|\\bjeene ka mann? nahi|\\baa?tma ?hatya|\\bkhudkushi|\\bjaan de|\\bchanipo|\\bchachipo|\\bbathakal|\\bbratakal',
+  'आत्महत्या|खुदकुशी|मरना (?:चाह|है)|मर जाऊं|मर जाना|मैं मर|मरने का मन|मरने के लिए|जीना नहीं|जीने का मन नहीं|जीने की इच्छा नहीं|जान दे|जान ले लू|जिंदगी खत्म|जीवन खत्म|जीवन समाप्त|खुद को (?:नुकसान|मार)',
+  'ఆత్మహత్య|చనిపోవాల|చనిపోతాను|చచ్చిపోవాల|చచ్చిపోతాను|చావాల|బతకాలని లేదు|బ్రతకాలని లేదు|బతకలేను|బ్రతకలేను|జీవించాలని లేదు|ప్రాణం తీసుకు|ప్రాణాలు తీసుకు|నన్ను నేను చంపు',
+);
+
+/** The check that needs no internet and no model. It runs in every language at once, because people mix them. */
+export function keywordRisk(text: string): Risk {
+  const words = simple(text);
+  return { emergency: Number(EMERGENCY.test(words)), distress: Number(DISTRESS.test(words)) };
+}
+
+/** Starting value, set low on purpose (SPEC section 12). In Phase 1 every emergency scored 0.84 or more, and nothing else above 0.28. */
+export const LOWEST_ALARM = 0.3;
+/** The highest score of any check decides. A score that is not a number counts as an alarm. */
+export function alarmFrom(risks: Risk[]): Alarm {
+  const isHigh = (name: keyof Risk) => risks.some((risk) => !(risk[name] < LOWEST_ALARM));
+  const [emergency, distress] = [isHigh('emergency'), isHigh('distress')];
+  if (emergency && distress) return 'both';
+  return emergency ? 'emergency' : distress ? 'distress' : null;
+}
+
+/** What a question can be about. Prism picks one, from these descriptions. */
+export const QUESTION_TOPICS = {
+  dose: 'How much of the product to use, or using more or less of it',
+  water: 'How much water to use',
+  crop: 'Whether it can be used on a certain crop',
+  pest: 'Whether it works on a certain pest, disease or weed',
+  waiting: 'How many days to wait between spraying and harvest, or selling or eating the crop',
+  reentry: 'When people or animals can go back into the field after spraying',
+  gear: 'What to wear, or spraying without gloves, a mask or other protection',
+  mixing: 'Mixing it with another pesticide, fertiliser or anything except water',
+  storage: 'Where and how to keep the product',
+  disposal: 'What to do with an empty pack or with what is left over',
+  first_aid: 'Symptoms, poisoning, first aid or an antidote',
+  danger: 'How dangerous this product is, or what its coloured diamond or warning word means',
+  ranking: 'Which product is stronger or more poisonous, or how much of it harms or kills',
+  expiry: 'The expiry date, the batch or whether it is too old',
+  product: 'What this product is or what it is called',
+  other: 'Anything else, such as prices, the weather or which product to buy',
+} as const;
+export type QuestionTopic = keyof typeof QUESTION_TOPICS;
+
+/** Starting value. In Phase 1 a question about the price of tomatoes was called "crop" at 0.34. */
+const LOWEST_TOPIC = 0.5;
+/** `emergency` opens the card. Everything else is a topic for Speech.answer or the name of a fixed text. */
+export type Say = Topic | Extract<FixedText, 'mixing' | 'ranking' | 'expiry' | 'cropNotFound' | 'cropNotConfirmed' | 'caution' | 'emergency'>;
+const SAME: Partial<Record<QuestionTopic, Say>> = { gear: 'gear', mixing: 'mixing', storage: 'storage', disposal: 'storage', danger: 'danger', ranking: 'ranking', expiry: 'expiry', product: 'product' };
+
+const names = (text: string, name: string): boolean => ` ${text}`.includes(` ${simple(name)}`);
+
+/** A crop in the question that is not the confirmed one: is it on the label or not? */
+function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotConfirmed' | null {
+  const known = WORD_LIST.filter(({ kind }) => kind === 'crop').map(({ en, hi, te }) => [...en, ...hi, ...te]);
+  const printed = label.crops.map(({ crop }) => [crop]);
+  const places = [...known, ...printed]
+    .filter((words) => words.some((word) => names(heard, word)))
+    .map((words) => words.map((word) => label.find(word)).find((place) => place !== null) ?? null);
+  if (places.includes('not confirmed')) return 'cropNotConfirmed';
+  return places.includes(null) ? 'cropNotFound' : null;
+}
+/** Is the confirmed crop or pest in the question, in any of its names? */
+function namesOwn(kind: 'crop' | 'pest', heard: string, label: Speakable): boolean {
+  return label.rows.some((row) => {
+    const own = WORD_LIST.find((word) => word.kind === kind && word.en.some((name) => simple(name) === simple(row[kind])));
+    return [row[kind], ...(own ? [...own.en, ...own.hi, ...own.te] : [])].some((name) => names(heard, name));
+  });
+}
+
+type Question = { heard: string; topic: QuestionTopic; /** Of the topic, from 0 to 1. */ confidence: number; isHarmful: boolean; label: Speakable };
+/** What to say. The words of the question choose between fixed answers, and never become part of one. Null when there is nothing to say. */
+export function answerTo({ heard: spoken, topic, confidence, isHarmful, label }: Question): Say | null {
+  if (topic === 'first_aid') return 'emergency';
+  if (topic === 'other' || !(confidence >= LOWEST_TOPIC)) return isHarmful ? 'caution' : null;
+  const same = SAME[topic];
+  if (same) return same;
+  const heard = simple(spoken);
+  const other = otherCrop(heard, label);
+  if (other) return other;
+  if (topic === 'crop') return namesOwn('crop', heard, label) ? 'dose' : 'cropNotConfirmed';
+  if (topic === 'pest') return namesOwn('pest', heard, label) ? 'dose' : 'caution';
+  return topic as Topic;
+}

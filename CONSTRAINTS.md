@@ -2,7 +2,7 @@
 
 Last reviewed: 26 December 2026.
 
-**Status: enforced since Phase 4, except one row. Accessibility and contrast are enforced since Phase 6.** Every enforced row was seen to fail on a deliberate violation and pass on a clean control. Not enforced yet: the 60 phrases in the safety suite (task 8.1; the suite itself runs and blocks).
+**Status: enforced since Phase 4. Accessibility and contrast are enforced since Phase 6.** Every enforced row was seen to fail on a deliberate violation and pass on a clean control. The 60 phrases are enforced since task 8.1. The Hindi and Telugu ones have not been checked by a native speaker.
 
 If this file and SPEC.md section 5 disagree, section 5 wins.
 

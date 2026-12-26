@@ -354,3 +354,20 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - Every text on the screens is in `SCREEN_TEXT` in label-core, beside `FIXED_TEXT` and `WORDING`. A test draws every screen in Hindi and in Telugu and fails if an English word is left.
 - The Hindi and Telugu are drafts written by a program. No native speaker has read them, so nobody can see or hear them (R12). The server refuses a language without a review too.
 - `private/make-review.mjs` makes the file for the reviewer.
+
+## Phase 8: asking aloud, with mocks (27 December 2026)
+
+- No question has been asked of the real Saaras, Prism, Translate or Sarvam 105B in this flow. The times and the accuracy are not known.
+- Order: Saaras, then the keyword check, Prism on the person's words and Prism on the translation. The highest score decides. A keyword counts as 1. The limit is 0.3: in Phase 1 every emergency scored 0.84 or more, and nothing else above 0.28.
+- When the words alone show an emergency, the app waits at most 2.5 seconds for the other checks, so that distress in the same sentence is found too. Then the card opens.
+- When Prism or Translate does not answer and the words show nothing, the app does not answer the question. It points to Emergency and to the common questions.
+- Saaras is asked to find the language itself (`language_code=unknown`), because a person in danger may not speak the language of the screen.
+- 81 phrases in the safety suite: `packages/label-core/test/question.safety.test.ts`. The keywords alone find every emergency and distress phrase. **The program that wrote the keywords also wrote the phrases, and no native speaker has checked the Hindi and Telugu, so this does not show how many real emergencies would be missed.**
+- Topics below 0.5 confidence get no answer. Nothing ever says "not on this label". The screen says "I can only answer questions about this label".
+- A crop in the question that is not the confirmed one never gets the confirmed crop's amount.
+- Simpler words from Sarvam 105B are used only for storage. They are dropped if they hold a number, if Prism gives any sentence less than 0.9, or if a call fails. The server seals them, so the phone cannot change what is heard.
+- The clip and the words live only in the request. Nothing logs them. The reply for an alarm holds only the name of the card.
+- The common questions are answered from what is already on the phone, so they work without a connection. Hearing them needs one.
+- Recordings: Saaras takes WebM, Ogg, MP4 and WAV, among others (docs, speech to text). Chrome on Android makes WebM with Opus. Safari made MP4 with AAC until 18.3 (https://webkit.org/blog/11353/mediarecorder-api/), and also WebM from 18.4 (found only in a third-party guide). The server knows the kind by the first bytes. **Not tried on a real phone.**
+- The microphone needs https, or localhost. On a phone over plain Wi-Fi (http://192...), the app says that it cannot use the microphone and offers the common questions.
+- Highest price for one question: ₹4 with GST, counted in the daily limit. 60 questions an hour for each phone (`QUESTIONS_PER_HOUR`).

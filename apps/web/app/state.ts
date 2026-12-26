@@ -1,4 +1,5 @@
-import type { BlindField, StrengthAnswer, Tank, Typing, Visit } from 'label-core';
+import type { BlindField, ScreenText, StrengthAnswer, Tank, Typing, Visit } from 'label-core';
+import type { AskReply } from '../server/ask.ts';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
 import type { Picture } from './photo.ts';
@@ -28,6 +29,9 @@ export type Data = {
 };
 export const NOTHING: Data = { pictures: {}, taken: {}, label: null, row: 0, strengths: [], typings: [], isSecondTry: false, typed: {}, confirm: null, answers: {}, isMadeUp: false };
 
+/** `heard` is missing when the person chose a common question. */
+export type Answered = Omit<Extract<AskReply, { next: 'answer' }>, 'next' | 'heard'> & { heard?: string };
+
 export type Step =
   | { name: 'start' | 'front' | 'crop' | 'no crop' | 'caution' | 'too old' }
   | { name: 'look'; side: Side; picture: Picture }
@@ -36,6 +40,9 @@ export type Step =
   | { name: 'type'; fields: BlindField[]; isAgain: boolean; notRead?: BlindField[] }
   | { name: 'confirm' }
   | { name: 'result' | 'tank size'; result: Result }
+  | { name: 'ask'; result: Result; note: ScreenText | null }
+  | { name: 'answer'; result: Result; answer: Answered }
+  | { name: 'alarm'; alarm: Extract<AskReply, { next: 'alarm' }>['alarm'] }
   | { name: 'tank'; result: Result; tank: Tank; reply: Extract<VisitReply, { next: 'tank' }> };
 
 /** What to do with one answer: the next screen, and what it changes. */

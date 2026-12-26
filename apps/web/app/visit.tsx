@@ -2,9 +2,11 @@
 
 import { offeredLanguages, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
+import type { AskReply } from '../server/ask.ts';
 import type { Read } from '../server/read.ts';
 import type { Sample } from '../server/sample.ts';
 import type { VisitReply } from '../server/visit.ts';
+import { AlarmScreen, AnswerScreen, AskScreen } from './ask.tsx';
 import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
@@ -155,6 +157,26 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     else go({ name: 'caution' }, change);
   };
 
+  /** The clip is sent once and not kept. */
+  const askAloud = async (clip: Blob, result: Result) => {
+    setBusy('checking');
+    setOfflineAt(null);
+    const form = new FormData();
+    form.set('clip', clip);
+    form.set('about', JSON.stringify({ ...sent(data), language }));
+    form.set('mode', isPractice ? 'practice' : 'live');
+    const reply = await ask<AskReply | { problem: string }>('/api/ask', form, 60);
+    if (reply === 'back') return;
+    if (!reply) setOfflineAt(at);
+    else if ('problem' in reply) {
+      if (reply.problem === 'reload') window.location.reload();
+      else go({ name: 'ask', result, note: 'ask.notChecked' });
+    } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
+    else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
+    else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
+    else go({ name: 'ask', result, note: ({ 'not heard': 'ask.notHeard', 'not checked': 'ask.notChecked', 'no answer': 'ask.noAnswer' } as const)[reply.next] });
+  };
+
   const answerStrength = (answer: StrengthAnswer, index: number) => {
     const strengths = [...data.strengths.slice(0, index), answer];
     if (index + 1 < (data.label?.pack.strengths.length ?? 0)) go({ name: 'strength', at: index + 1, note: null }, { strengths });
@@ -194,9 +216,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
             {busy !== 'checking' && <img className="photo" src={busy.url} alt={say('photo.yours')} />}
           </Screen>
         ) : (
-          <Heard key={at} value={sent(data, step.name === 'tank' ? step.tank : undefined)}>
+          <Heard key={at} value={{ ...sent(data, step.name === 'tank' ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
             <div className="step">
-              {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
+              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask') || question) && (
                 <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
               )}
               {offlineAt === at && (
@@ -204,6 +226,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   {say('common.offline')}
                 </p>
               )}
+              {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
+              {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
+              {step.name === 'alarm' && <AlarmScreen alarm={step.alarm} />}
               {step.name === 'start' && (
                 <Screen title={say('start.title')}>
                   <p className="large">{say('start.help')}</p>

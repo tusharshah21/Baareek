@@ -9,7 +9,7 @@ const SHORT_FORM = /(?<=[a-z])['\u{2019}](?:s|t|re|ll|ve|d|m)(?![a-z])/gu;
 const JOINED_BY_QUOTE = /[\p{L}\p{M}]['\u{2018}\u{2019}"\u{201C}\u{201D}]\p{L}/u;
 
 /** One spelling for each word: no dot below, and one kind of nasal sign. */
-const plainWord = (word: string): string => word.normalize('NFC').normalize('NFD').replaceAll('\u{93C}', '').replaceAll('\u{901}', '\u{902}').normalize('NFC');
+export const plainWord = (word: string): string => word.normalize('NFC').normalize('NFD').replaceAll('\u{93C}', '').replaceAll('\u{901}', '\u{902}').normalize('NFC');
 const list = (words: string): string[] => plainWord(words).split(' ');
 
 // A word that starts like a number, a part, a multiple, an order or a length of time is refused.

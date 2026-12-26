@@ -411,6 +411,16 @@ form,
   font-size: 1.25rem;
 }
 
+.mic {
+  min-height: 7rem;
+  font-size: 1.75rem;
+}
+
+.mic .icon {
+  width: 3rem;
+  height: 3rem;
+}
+
 .for-doctor {
   width: 100%;
   border: 2px solid var(--ink);

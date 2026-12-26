@@ -53,6 +53,11 @@ export class Sarvam {
     return this.calls.reduce((sum, { rupees }) => sum + rupees, 0);
   }
 
+  /** Also counts each step that is still running, at its highest price. */
+  get mostSpent(): number {
+    return this.spent + this.#reserved;
+  }
+
   /**
    * Records the time and cost of one step. It does not start if its highest price could pass the limit.
    * Prices are before GST. A step that fails counts at its highest price, because it may have been charged.

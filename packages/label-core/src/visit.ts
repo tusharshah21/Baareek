@@ -110,12 +110,14 @@ export function finishVisit(from: CheckedReading, visit: FinishedVisit): Exclude
 /** Sentences that tell the person to ask someone. The screen shows a call button beside them. */
 const ASKS_SOMEONE: FixedText[] = ['noDanger', 'gearNotFound', 'noStorage', 'noWater', 'waterWords', 'noWaiting', 'waitingWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed'];
 
+export const asksSomeone = (words: string, { language }: ReviewedLanguage): boolean => ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language]));
+
 export type Sentence = { topic: Topic; text: string; needsHelp: boolean };
 /** Every topic for the one confirmed row, in the order it is shown. */
 export function sentencesFor(label: Speakable, language: ReviewedLanguage): Sentence[] {
   return TOPICS.map((topic) => {
     const { text: words } = Speech.answer({ label, row: 0, topic, language });
-    return { topic, text: words, needsHelp: ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language.language])) };
+    return { topic, text: words, needsHelp: asksSomeone(words, language) };
   });
 }
 

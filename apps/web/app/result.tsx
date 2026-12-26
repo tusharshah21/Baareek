@@ -28,6 +28,9 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       ))}
       <p>{fixed('expiry')}</p>
       <p className="note">{fixed('notice')}</p>
+      <Button icon="mic" onClick={() => { go({ name: 'ask', result, note: null }); }}>
+        {say('ask.open')}
+      </Button>
       <Button icon="tank" onClick={() => { go({ name: 'tank size', result }); }}>
         {say('tank.open')}
       </Button>

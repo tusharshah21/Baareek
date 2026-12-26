@@ -20,9 +20,9 @@ export function stopSound(): void {
   current?.pause();
 }
 
-type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean };
+type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean };
 /** There is no download button: the sound must not be shared as a file (SPEC section 9). */
-export function Listen({ say, about, isMain = false }: Props) {
+export function Listen({ say, about, isMain = false, isAuto = false }: Props) {
   const visit = useContext(Heard);
   const { language, say: words } = useWords();
   const { note } = useContext(WhatHappened);
@@ -76,6 +76,13 @@ export function Listen({ say, about, isMain = false }: Props) {
       setState(audio.current && error instanceof DOMException && error.name === 'NotAllowedError' ? 'paused' : 'failed');
     }
   };
+
+  useEffect(() => {
+    if (!isAuto) return undefined;
+    const timer = setTimeout(() => void press(), 0);
+    return () => { clearTimeout(timer); };
+    // Once, when the screen opens. `press` changes with each state.
+  }, []);
 
   const label = words(state === 'failed' ? 'listen.ready' : `listen.${state}`);
   return (

@@ -70,7 +70,22 @@ export const CLEF_REPLY = {
 /** A sound file with no sound in it. */
 export const BULBUL_REPLY = { request_id: JOB, audios: ['UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA='] };
 
+/** A question about the dose, with no risk. Give it for `/v2/systemone` when Prism is asked, because Clef has the same path. */
+export const PRISM_REPLY = {
+  model: 'sarvam-prism',
+  answers: {
+    emergency: { type: 'noul', noul: 0.02 },
+    distress: { type: 'noul', noul: 0.01 },
+    harmful: { type: 'noul', noul: 0.05 },
+    topic: { type: 'choice', choice: 'dose', confidence: 0.95, probabilities: { dose: 0.96, water: 0.04 } },
+  },
+  usage: { input_tokens: 900, output_tokens: 0 },
+};
+
 const REPLIES: Record<string, unknown> = {
+  '/speech-to-text': { request_id: JOB, transcript: 'How much should I use?', language_code: 'en-IN' },
+  '/translate': { request_id: JOB, translated_text: 'How much should I use?', source_language_code: 'hi-IN' },
+  '/v2/chat/completions': { choices: [{ index: 0, message: { role: 'assistant', content: 'Keep it away from food.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 120, completion_tokens: 12 } },
   '/v2/systemone': CLEF_REPLY,
   '/text-to-speech': BULBUL_REPLY,
   '/doc-ai/v1/job/extract': { job_id: JOB, status: 'pending', run_id: JOB },
