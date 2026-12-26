@@ -1,8 +1,8 @@
 import { BlindRow } from './blind.ts';
-import type { Reading } from './label.ts';
-import { whyBlocked, type RowResult, type Table } from './rows.ts';
-import { checkStrength, isTechnical, withoutTechnical } from './strength.ts';
-import { parseTime, type Time } from './values.ts';
+import type { Ingredient, Reading } from './label.ts';
+import { basisText, whyBlocked, type RowResult, type Table } from './rows.ts';
+import { checkStrength, isTechnical, isTechnicalAmount, withoutTechnical, type Check } from './strength.ts';
+import { parseDose, parseTime, type Dose, type Time } from './values.ts';
 
 /** What a person decided about one critical field, looking at its photo. */
 export type Answer = { choice: 'matches' } | { choice: 'fixed'; text: string } | { choice: 'cannot read' };
@@ -35,6 +35,8 @@ type Facts = {
   gear: string[];
   storage: string | null;
   rows: ConfirmedRow[];
+  /** What the person decided against the AI reading. Never spoken. */
+  record: { correctedDose: number[]; notActive: (string | null)[] };
 };
 
 const COLOURS = ['red', 'yellow', 'blue', 'green'];
@@ -44,13 +46,30 @@ function freeze<T>(value: T): T {
   return Object.freeze(value);
 }
 
-/** SPEC 10.2: the strength check again, with the strengths a person settled. It can reject a row but never clear one. */
-export function recheckStrength(from: CheckedReading, strengths: StrengthAnswer[]): CheckedReading {
-  const ingredients = from.reading.active_ingredients.flatMap((item, index) => {
+function settleStrengths(reading: Reading, strengths: StrengthAnswer[]): Ingredient[] {
+  return reading.active_ingredients.flatMap((item, index) => {
     const answer = strengths[index];
     if (answer?.choice === 'not active') return [];
+    if (answer?.choice === 'cannot read') return { name: item.name, strength_text: null };
     return answer?.choice === 'fixed' ? { name: withoutTechnical(item.name), strength_text: answer.text } : item;
   });
+}
+
+const isSameDose = (a: Dose, b: Dose | null): boolean =>
+  a.min === b?.min && a.max === b.max && a.unit === b.unit && basisText(a.basis) === basisText(b.basis);
+
+/** SPEC 10.2: the strength check on the dose a person typed. `isCorrected` when it is not what the AI read, or the AI read nothing usable. */
+export function checkTyped(from: CheckedReading, index: number, { dose }: BlindRow, strengths: StrengthAnswer[]): Check & { isCorrected: boolean } {
+  const row = from.reading.uses[index];
+  if (!row) return { status: 'not checked', reason: 'This row is not in the reading.', isCorrected: true };
+  const { status, reason } = checkStrength(row, from.headings, settleStrengths(from.reading, strengths), dose);
+  const read = parseDose(row.formulation_dose_text, { unit: from.headings.formulation, basis: row.area_basis }).value;
+  return { status, reason, isCorrected: !isSameDose(dose, read) };
+}
+
+/** SPEC 10.2: the strength check again, with the strengths a person settled. It can reject a row but never clear one. */
+export function recheckStrength(from: CheckedReading, strengths: StrengthAnswer[]): CheckedReading {
+  const ingredients = settleStrengths(from.reading, strengths);
   const checks = from.checks.map((result, index) => {
     const row = from.reading.uses[index];
     if (!row) return result;
@@ -64,6 +83,7 @@ export function recheckStrength(from: CheckedReading, strengths: StrengthAnswer[
 function collect(from: CheckedReading, confirmation: Confirmation): { facts: Facts; missing: string[] } {
   const { reading, headings, checks } = recheckStrength(from, confirmation.strengths);
   const missing: string[] = [];
+  const record: Facts['record'] = { correctedDose: [], notActive: [] };
   const settle = (name: string, answer: Answer, read: string | null, isRejected = false): string | null => {
     if (answer.choice === 'cannot read') return null;
     if (answer.choice === 'matches' && !isRejected) return read;
@@ -75,9 +95,13 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
   const { strengths } = confirmation;
   const ingredients = reading.active_ingredients.flatMap((item, index) =>
     strengths.slice(index, index + 1).flatMap((answer) => {
-      if (answer.choice === 'not active') return [];
+      if (answer.choice === 'not active') {
+        record.notActive.push(item.name);
+        return [];
+      }
       const strength = settle('ingredient strength', answer, item.strength_text, isTechnical(item));
-      if (answer.choice === 'fixed' && isTechnical({ name: null, strength_text: strength })) missing.push('ingredient strength');
+      const isCopied = isTechnical({ name: null, strength_text: strength }) || isTechnicalAmount(strength ?? '', reading.active_ingredients);
+      if (answer.choice === 'fixed' && isCopied) missing.push('ingredient strength');
       return { name: item.name, strength };
     }),
   );
@@ -100,6 +124,12 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
       missing.push('a printed area that fits the row');
       return [];
     }
+    const { status, isCorrected } = checkTyped(from, index, blind, strengths);
+    if (status === 'failed' || (status === 'not checked' && isCorrected)) {
+      missing.push(status === 'failed' ? 'a dose that fits the strength' : 'a second person');
+      return [];
+    }
+    if (isCorrected) record.correctedDose.push(index);
     const name = (field: 'crop' | 'pest'): string => {
       const text = settle(field, answers[field], row[field], isRejected);
       if (text === null) missing.push(field);
@@ -114,7 +144,7 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
 
   return {
     missing,
-    facts: { brand: reading.brand_name, ingredients, formulation, signalWord, colour, gear: reading.protective_gear, storage: reading.storage_disposal, rows },
+    facts: { brand: reading.brand_name, ingredients, formulation, signalWord, colour, gear: reading.protective_gear, storage: reading.storage_disposal, rows, record },
   };
 }
 
@@ -134,6 +164,7 @@ export class Speakable implements Readonly<Facts> {
   readonly gear: string[];
   readonly storage: string | null;
   readonly rows: ConfirmedRow[];
+  readonly record: Facts['record'];
 
   private constructor(facts: Facts, checkedOn: string | null) {
     const own = structuredCopy(facts);
@@ -147,6 +178,7 @@ export class Speakable implements Readonly<Facts> {
     this.gear = own.gear;
     this.storage = own.storage;
     this.rows = own.rows;
+    this.record = own.record;
     freeze(this);
   }
 

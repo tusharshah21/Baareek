@@ -62,17 +62,26 @@ export const isTechnical = ({ name, strength_text }: Ingredient): boolean => TEC
 /** The same name without the word "technical", for a strength that a person typed. */
 export const withoutTechnical = (name: string | null): string | null => clean(name ?? '')?.split(TECHNICAL).join(' ') ?? name;
 
+const numbersIn = (text: string): number[] => ((clean(text) ?? '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+/** True when a typed strength is an amount that the reading marked as technical. A person may have copied it from the composition list. */
+export function isTechnicalAmount(typed: string, ingredients: Ingredient[]): boolean {
+  const technical = ingredients.filter(isTechnical).flatMap(({ name, strength_text }) => numbersIn(strength_text ?? name ?? ''));
+  const percent = (parseStrength(typed) ?? 0) * 100;
+  return technical.some((amount) => numbersIn(typed).includes(amount) || Math.abs(amount - percent) < 1e-9);
+}
+
 export type StrengthResult = Check & { ratio: number | null };
 const result = (status: Check['status'], reason: string, ratio: number | null = null): StrengthResult => ({ status, reason, ratio });
 const isRange = (dose: Dose): boolean => dose.min !== dose.max;
 
-/** SPEC 10.2: formulation dose should equal A.I. dose divided by strength. Passing is not proof. */
+/** SPEC 10.2: formulation dose should equal A.I. dose divided by strength. Passing is not proof. `typed` replaces the formulation dose as read. */
 export function checkStrength(
   row: Pick<Row, 'ai_dose_text' | 'formulation_dose_text' | 'area_basis'>,
   headings: { ai: string | null; formulation: string | null },
   ingredients: Ingredient[],
+  typed: Dose | null = null,
 ): StrengthResult {
-  const formulation = parseDose(row.formulation_dose_text, { unit: headings.formulation, basis: row.area_basis });
+  const formulation = typed ? { value: typed, why: null } : parseDose(row.formulation_dose_text, { unit: headings.formulation, basis: row.area_basis });
   const { parts, isTotal } = parseParts(row.ai_dose_text, { unit: headings.ai, basis: row.area_basis });
   if ([formulation, ...parts].some((dose) => dose.why === 'backwards range')) return result('failed', 'A range runs backwards.');
 

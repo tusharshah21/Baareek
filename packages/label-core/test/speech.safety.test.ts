@@ -21,13 +21,15 @@ const HEADINGS = { ai: 'g', formulation: 'ml', water: 'L', waiting: 'days', reen
 const USE = { crop: 'Brinjal', pest: 'Borer', formulation_dose_text: '200-300', water_text: '500', area_basis: 'per ha', waiting_period_text: '14', reentry_period_text: '24' };
 type Typed = { dose: string; basis: string; water: string; waiting: string };
 function confirmed(use: object = {}, pack: object = {}, typed: Partial<Typed> = {}): Speakable {
-  const reading = parseReading({ brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'EC', signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: ['Rubber gloves', 'Mask'], storage_disposal: 'Keep locked up.', uses: [{ ...USE, ...use }], ...pack }) as Reading;
-  const row = reading.uses[0];
   const typing = { dose: '200-300 ml', basis: 'per hectare', water: '500 L', waiting: '14 days', ...typed };
-  const blind = row && BlindRow.compare([typing, typing], { row, headings: HEADINGS, rejected: false }).row;
+  const headings = { ...HEADINGS, formulation: null };
+  // The reading agrees with the typed dose. Without an A.I. dose, a dose that differs would need a second person.
+  const reading = parseReading({ brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'EC', signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: ['Rubber gloves', 'Mask'], storage_disposal: 'Keep locked up.', uses: [{ ...USE, formulation_dose_text: typing.dose, area_basis: typing.basis, ...use }], ...pack }) as Reading;
+  const row = reading.uses[0];
+  const blind = row && BlindRow.compare([typing, typing], { row, headings, rejected: false }).row;
   const matches = { choice: 'matches' } as const;
   const confirmation: Confirmation = { strengths: [matches], formulation: matches, signalWord: matches, colour: matches, isGearListComplete: true, rows: blind ? [{ index: 0, crop: matches, pest: matches, reentry: matches, blind }] : [] };
-  const { speakable, missing } = Speakable.forVisit({ reading, headings: HEADINGS, checks: [{ rejected: false } as never] }, confirmation);
+  const { speakable, missing } = Speakable.forVisit({ reading, headings, checks: [{ rejected: false } as never] }, confirmation);
   if (!speakable) throw new Error('not confirmed: ' + missing.join());
   return speakable;
 }
