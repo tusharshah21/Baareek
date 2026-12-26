@@ -389,3 +389,14 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - Whole git history, 62 commits: gitleaks found nothing. No sound, photo, PDF or file from `private/` was ever committed, and no file is larger than 200 KB. The only Sarvam models named are the ones in CLAUDE.md and one older translation model that is in the public docs. The program that looked did not know the name of the preview voice model, so it listed every Sarvam model name in place of searching for that one.
 - Every commit carries the owner's email address, which is public on GitHub.
 - The privacy screen can be read but not heard. Hearing it needs a new fixed text, and a test lists all fixed texts, so that line would have to change.
+
+## Phase 9.1: say it back, with mocks (27 December 2026)
+
+- Up to three questions: the amount in one tank (only after the tank screen gave one), what to wear, and the days before harvest. A waiting period in hours, or none, is not asked about.
+- **Numbers:** Sarvam 105B pulls out the amount, but code reads the same words itself, in digits and in English, Hindi and Telugu number words. Both must be right. An amount in a tank needs its unit, because "six" can be six spoons. A second amount in the answer, or a word such as "double", "a few" or "per acre", counts as not understood.
+- **Added to SPEC 13:** Prism also judges the meaning of number answers, because "harvest within 14 days" has the right number and the wrong meaning. It can only make the check stricter.
+- **Different from SPEC 13:** the list of gear is not pulled out by 105B first. Prism judges the person's own words, because a list would turn "I do not need gloves" into "gloves". Every point must score 0.7 or more: skin, eyes, nose and mouth, and each printed item. 0.7 is a starting value and has not been tuned.
+- Of a printed range of days, the longer wait is the right answer.
+- Every answer is checked for emergency and distress before anything else. "A cloth on my face" no longer opens the emergency card here. A Hindi keyword also matched inside the word for cloth, for every question, and was narrowed.
+- The explanation is the same checked sentence at 0.8 of the usual speed. SPEC asks for different words. That needs new reviewed sentences, so it is a question for the owner. The questions are on the screen and cannot be heard yet, for the same reason.
+- Everything ran with mocks. No real voice, no real model and no person has tried it. In practice mode every answer counts as right, and the screen says so.

@@ -1,5 +1,6 @@
 'use client';
 
+import { startBack } from './back.tsx';
 import { Call } from './call.tsx';
 import { Diamond, isColour } from './diamond.tsx';
 import { JudgePanel } from './judge.tsx';
@@ -33,6 +34,9 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       </Button>
       <Button icon="tank" onClick={() => { go({ name: 'tank size', result }); }}>
         {say('tank.open')}
+      </Button>
+      <Button icon="yes" onClick={() => { go({ name: 'back', ...startBack(result) }); }}>
+        {say('back.open')}
       </Button>
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
         {say('result.another')}

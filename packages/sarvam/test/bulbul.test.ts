@@ -1,6 +1,6 @@
 import { ReviewedLanguage, Speech, type Language } from 'label-core';
 import { describe, expect, it } from 'vitest';
-import { speak } from '../src/bulbul.ts';
+import { soundPrice, speak } from '../src/bulbul.ts';
 import { Sarvam } from '../src/client.ts';
 import { BULBUL_REPLY, mockSarvam } from '../src/mock.ts';
 
@@ -33,6 +33,16 @@ describe('speak', () => {
     const sound = await speak(setup().sarvam, [en('notice')]);
     expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');
     expect(sound).toHaveLength(44);
+  });
+
+  it('speaks more slowly only when asked, for the same price', async () => {
+    const { sarvam, sent } = setup();
+    await speak(sarvam, [en('notice')]);
+    await speak(sarvam, [en('notice')], true);
+    const paces = sent.map(({ init }) => (JSON.parse(init.body as string) as { pace?: number }).pace);
+    expect(paces[0]).toBeUndefined();
+    expect(paces[1]).toBeLessThan(1);
+    expect(sarvam.spent).toBeCloseTo(soundPrice([en('notice')]) * 2);
   });
 
   it.each(['hi', 'te'] as const)('uses a voice made for %s', async (language) => {

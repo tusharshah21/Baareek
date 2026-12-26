@@ -52,11 +52,16 @@ export async function judge(sarvam: Sarvam, text: string): Promise<Judgement> {
   return { emergency: answers.emergency.noul, distress: answers.distress.noul, isHarmful: answers.harmful.noul >= 0.5, topic: answers.topic.choice, confidence: answers.topic.confidence };
 }
 
+/** One score from 0 to 1 for each yes or no question. 0 when one has no answer. */
+export async function scores(sarvam: Sarvam, state: object, questions: string[]): Promise<number[]> {
+  const asked = Object.fromEntries(questions.map((instructions, at) => [`s${String(at)}`, { type: 'noul', instructions }]));
+  const { answers } = await decide(sarvam, state, asked, SupportSchema);
+  return questions.map((_, at) => answers[`s${String(at)}`]?.noul ?? 0);
+}
+
 /** The lowest support of any sentence, from 0 to 1. 0 when there is no sentence, or when one has no answer. */
 export async function support(sarvam: Sarvam, text: string, source: string): Promise<number> {
   const sentences = text.split(/(?<=[.!?।])\s+/).map((sentence) => sentence.trim()).filter(Boolean);
   if (sentences.length === 0) return 0;
-  const questions = Object.fromEntries(sentences.map((_, at) => [`s${String(at)}`, { type: 'noul', instructions: `Is sentence number ${String(at + 1)} in "sentences" fully supported by "label_text", with nothing added?` }]));
-  const { answers } = await decide(sarvam, { label_text: source, sentences }, questions, SupportSchema);
-  return Math.min(...sentences.map((_, at) => answers[`s${String(at)}`]?.noul ?? 0));
+  return Math.min(...(await scores(sarvam, { label_text: source, sentences }, sentences.map((_, at) => `Is sentence number ${String(at + 1)} in "sentences" fully supported by "label_text", with nothing added?`))));
 }

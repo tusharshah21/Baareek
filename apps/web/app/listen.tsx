@@ -20,9 +20,9 @@ export function stopSound(): void {
   current?.pause();
 }
 
-type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean };
+type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean; isSlow?: boolean };
 /** There is no download button: the sound must not be shared as a file (SPEC section 9). */
-export function Listen({ say, about, isMain = false, isAuto = false }: Props) {
+export function Listen({ say, about, isMain = false, isAuto = false, isSlow = false }: Props) {
   const visit = useContext(Heard);
   const { language, say: words } = useWords();
   const { note } = useContext(WhatHappened);
@@ -41,7 +41,7 @@ export function Listen({ say, about, isMain = false, isAuto = false }: Props) {
   }, []);
 
   const load = async (): Promise<HTMLAudioElement> => {
-    const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language }), signal: AbortSignal.timeout(30_000) });
+    const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language, isSlow }), signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error('no sound');
     note(response);
     const made = new Audio(URL.createObjectURL(await response.blob()));

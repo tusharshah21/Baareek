@@ -36,10 +36,10 @@ export function pretend(side: Side): Sarvam {
 
 /** Rupees with GST, for the longest clip and every check at its highest price. */
 export const MOST_FOR_ONE_QUESTION = 4;
-/** In practice nobody listens to the clip. The question is always "How much should I use?". */
-export function connectQuestion(): Sarvam {
+/** In practice nobody listens to the clip. The question is always "How much should I use?", unless `replies` has another one. */
+export function connectQuestion(replies: Record<string, unknown> = {}): Sarvam {
   if (isLive()) return new Sarvam({ key: process.env.SARVAM_API_KEY ?? '', limit: MOST_FOR_ONE_QUESTION });
-  const { fetch } = mockSarvam({ '/v2/systemone': PRISM_REPLY });
+  const { fetch } = mockSarvam({ '/v2/systemone': PRISM_REPLY, ...replies });
   return new Sarvam({ key: 'practice', limit: MOST_FOR_ONE_QUESTION, fetch });
 }
 

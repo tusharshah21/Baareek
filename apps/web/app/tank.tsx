@@ -57,10 +57,10 @@ function Working({ byArea, byWater, unit }: NonNullable<TankReply['working']>) {
   return <p>{byArea === null ? say('tank.byWater', { water }) : say('tank.byBoth', { water, area: keep(`${String(byArea)} ${unit}`) })}</p>;
 }
 
-type Props = { tank: Tank; reply: TankReply; dose: string; onTank: (tank: Tank) => void; onChange: () => void };
+type Props = { tank: Tank; reply: TankReply; dose: string; onTank: (tank: Tank) => void; onChange: () => void; onBack: () => void };
 
 /** The question about tanks, the amount with its working, or why there is none (SPEC section 11). Every number comes from the server. */
-export function TankAnswer({ tank, reply, dose, onTank, onChange }: Props) {
+export function TankAnswer({ tank, reply, dose, onTank, onChange, onBack }: Props) {
   const { say, fixed } = useWords();
   const [isCounting, setIsCounting] = useState(reply.kind === 'count');
   if (isCounting) return <CountTanks onDone={(perAcre) => { onTank({ ...tank, perAcre }); }} />;
@@ -92,6 +92,11 @@ export function TankAnswer({ tank, reply, dose, onTank, onChange }: Props) {
       )}
       {reply.kind === 'no amount' && <Call who="farming" />}
       <p className="note">{fixed('notice')}</p>
+      {reply.kind === 'amount' && (
+        <Button icon="yes" onClick={onBack}>
+          {say('back.open')}
+        </Button>
+      )}
       <Button icon="again" isMain={reply.kind !== 'amount'} onClick={onChange}>
         {say('tank.change')}
       </Button>

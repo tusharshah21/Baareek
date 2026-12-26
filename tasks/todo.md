@@ -212,7 +212,7 @@ You can see: you ask a question aloud and hear an answer from the label, or the 
 
 You can see: you repeat the instructions and the app checks you understood.
 
-- [ ] **9.1 Three questions with retry** | makes it stronger | SPEC 4 (F6), 13 | after: 8.2
+- [x] **9.1 Three questions with retry** | makes it stronger | SPEC 4 (F6), 13 | after: 8.2
   - Done when: code decides on numbers and units; unsure counts as not understood; wrong twice sends the person to the shopkeeper, never "failed"; emergency stays one tap away.
   - Check: `pnpm test` with number words and equivalent units; `pnpm test:e2e`.
 - [ ] **9.2 Picture card** | makes it stronger | SPEC 7.1, 14 | after: 9.1
@@ -298,7 +298,7 @@ You can see: the release checklist is fully ticked.
 ## Questions for the morning
 
 - The summary is about 15 seconds when the label has everything. When the waiting period or the danger level was not found, the approved "could not find" sentences make it longer than 20 seconds. I did not cut safety text. Do you want shorter approved sentences for the summary?
-- Hindi and Telugu: 255 texts wait for a native speaker in `private/review-hi-te.csv`. Until a review is recorded, only English is offered, and there is no language screen to see. Who can read them?
+- Hindi and Telugu: 315 texts wait for a native speaker in `private/review-hi-te.csv`. Until a review is recorded, only English is offered, and there is no language screen to see. Who can read them?
 - Eleven Hindi and Telugu "could not find" texts are drafted in `UNREVIEWED` in `text.ts`, and in the review file. The app still says the caution there, because an old safety test asks for that. After the review, that test must change together with the texts. Is that all right?
 - Judge mode opens the made-up label. The place for your real checked label is marked in `apps/web/server/sample.ts`. The app cannot save a finished visit as a file yet, because nothing saves labels before 6.8. Shall I add a small "save this checked label as a file" step for you only?
 - Asking aloud is built with mocks. A live run on the test phrases is the next check. I would estimate it first and ask you. Shall I prepare it?
@@ -308,3 +308,4 @@ You can see: the release checklist is fully ticked.
 - SPEC says the privacy page is spoken aloud. That needs a new fixed text and a change to the test line that lists all of them. May I?
 - Your commits show your email address in public on GitHub. GitHub can hide it for new commits. Is that all right as it is?
 - Before live mode: `READING_SIGNING_KEY` is not in your `.env.local`. The command is in `tasks/plan.md` under "Supabase setup". Will you run it?
+- Say it back: may the app speak these new sentences? "How much goes in one tank of 15 litres?", "What will you wear when you spray?", "How many days will you wait between the last spray and the harvest?", "Please ask the shopkeeper to go through this with you." Until you say yes they are only on the screen. SPEC also asks for an explanation in different words. Now the app plays the same sentence more slowly. Will you write or approve other words?

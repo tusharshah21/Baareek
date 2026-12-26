@@ -1,5 +1,6 @@
 import { clipFrom, SarvamError } from 'sarvam';
 import { answerQuestion } from '../../../server/ask.ts';
+import { checkBack, rightAnswer } from '../../../server/back.ts';
 import { isOtherSite, parseJson, timing } from '../../../server/request.ts';
 import { connectQuestion, isLive, MOST_FOR_ONE_QUESTION } from '../../../server/sarvam.ts';
 import { reserve } from '../../../server/spend.ts';
@@ -7,7 +8,7 @@ import { reserve } from '../../../server/spend.ts';
 const MOST_BYTES = 3_000_000;
 const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
 
-/** One question asked aloud about a checked label. The clip lives only in this request. */
+/** One question asked aloud about a checked label, or one answer said back (`back` in the body). The clip lives only in this request. */
 export async function POST(request: Request): Promise<Response> {
   if (isOtherSite(request)) return no('no answer', 403);
   if (!(Number(request.headers.get('content-length')) <= MOST_BYTES)) return no('not a recording', 413);
@@ -16,11 +17,14 @@ export async function POST(request: Request): Promise<Response> {
   if (!(clip instanceof Blob) || typeof about !== 'string') return no('not a recording', 400);
   if (mode !== (isLive() ? 'live' : 'practice')) return no('reload', 409);
 
-  const sarvam = connectQuestion();
+  const body = parseJson(about);
+  const isBack = typeof (body as { back?: unknown } | null)?.back === 'string';
+  const sarvam = connectQuestion(isBack ? rightAnswer(body) : {});
   const spend = await reserve(request, MOST_FOR_ONE_QUESTION, 'question');
   if ('refused' in spend) return no(spend.refused, 429);
   try {
-    const reply = await answerQuestion({ sarvam, clip: clipFrom(new Uint8Array(await clip.arrayBuffer())), body: parseJson(about) });
+    const question = { sarvam, clip: clipFrom(new Uint8Array(await clip.arrayBuffer())), body };
+    const reply = await (isBack ? checkBack(question) : answerQuestion(question));
     if (!reply) return no('no answer', 400);
     return Response.json(reply, { headers: { 'Cache-Control': 'no-store', 'Server-Timing': timing(sarvam, isLive()) } });
   } catch (error) {

@@ -9,7 +9,8 @@ const no = (problem: string, status: number): Response => Response.json({ proble
 /** The sound of words that label-core made from a checked label, or of a fixed safety text. */
 export async function POST(request: Request): Promise<Response> {
   if (isOtherSite(request)) return no('no answer', 403);
-  const speech = speechFor(await readJson(request));
+  const body = await readJson(request);
+  const speech = speechFor(body);
   if (!Array.isArray(speech)) return no(speech ?? 'nothing to say', 400);
 
   const sarvam = connectSound(speech);
@@ -18,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   if ('refused' in spend) return no(spend.refused, 429);
   try {
     // no-store: the sound stays in the page that asked for it (SPEC section 9).
-    const sound = await speak(sarvam, speech);
+    const sound = await speak(sarvam, speech, (body as { isSlow?: unknown }).isSlow === true);
     return new Response(sound, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'Server-Timing': timing(sarvam, isLive()) } });
   } catch (error) {
     if (!(error instanceof SarvamError)) throw error;

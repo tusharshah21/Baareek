@@ -7,6 +7,7 @@ export * from './numbers.ts';
 export * from './screens.ts';
 export * from './speech.ts';
 export * from './question.ts';
+export * from './recall.ts';
 export * from './rows.ts';
 export * from './strength.ts';
 export * from './text.ts';

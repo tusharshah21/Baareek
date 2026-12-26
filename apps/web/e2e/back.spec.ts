@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectGoodScreen } from './look.ts';
+import { press, title } from './steps.ts';
+
+test.use({ permissions: ['microphone'], launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+
+const GEAR = 'What will you wear when you spray?';
+const WAITING = 'How many days will you wait between the last spray and the harvest?';
+
+async function open(page: Page): Promise<void> {
+  await page.goto('/');
+  await press(page, 'Try a made-up label');
+  await press(page, 'Check that I understood');
+  await expect(title(page)).toHaveText(GEAR);
+}
+async function speak(page: Page): Promise<void> {
+  await press(page, 'Speak');
+  await expect(page.getByText('I am listening.')).toBeVisible();
+  await page.waitForTimeout(300);
+  await press(page, 'Stop, I am done');
+}
+const replyWith = (page: Page, next: object) => page.route('**/api/ask', (route) => route.fulfill({ json: next }));
+
+test('after the tank there are three questions, and the answer is not on the screen while one is asked', async ({ page }) => {
+  await page.goto('/');
+  await press(page, 'Try a made-up label');
+  await press(page, 'How much for my tank?');
+  await page.getByLabel('15 litres').check();
+  await press(page, 'Next');
+  await press(page, 'Yes, about that many');
+  await press(page, 'Check that I understood');
+  await expect(title(page)).toHaveText('How much goes in one tank of 15 litres?');
+  await expect(page.locator('main')).not.toContainText('6');
+  await expect(page.locator('.photo')).toHaveCount(0);
+  await expectGoodScreen(page);
+  await speak(page);
+  await expect(title(page)).toHaveText('Yes, that is right');
+  await expect(page.locator('main')).toContainText('Put 6 g of the product in one tank of 15 litres.');
+  await expectGoodScreen(page);
+  await press(page, 'Next');
+  await expect(title(page)).toHaveText(GEAR);
+  await speak(page);
+  await press(page, 'Next');
+  await expect(title(page)).toHaveText(WAITING);
+});
+
+test('a wrong answer is explained slowly, and after the second one the shopkeeper helps', async ({ page }) => {
+  await open(page);
+  await replyWith(page, { next: 'once more' });
+  const spoken = page.waitForRequest('**/api/speak');
+  await speak(page);
+  await expect(title(page)).toHaveText('Let us go through it once more');
+  expect((await spoken).postDataJSON()).toMatchObject({ say: 'gear', isSlow: true });
+  await expect(page.locator('main')).toContainText('Cover your skin, eyes, nose and mouth.');
+  await expectGoodScreen(page);
+  await press(page, 'Say it again');
+  await expect(title(page)).toHaveText(GEAR);
+  await speak(page);
+  await expect(title(page)).toHaveText('Please ask the shopkeeper to go through this with you.');
+  await expect(page.locator('main')).not.toContainText(/fail|wrong/i);
+  await expectGoodScreen(page);
+  await press(page, 'Next');
+  await expect(title(page)).toHaveText(WAITING);
+});
+
+test('an answer that was not heard or not checked does not count', async ({ page }) => {
+  await open(page);
+  await replyWith(page, { next: 'not heard' });
+  await speak(page);
+  await expect(page.getByText('I did not hear any words. Speak again.')).toBeVisible();
+  await page.unroute('**/api/ask');
+  await replyWith(page, { problem: 'busy' });
+  await speak(page);
+  await expect(page.getByRole('alert').filter({ hasText: 'press Emergency' })).toBeVisible();
+  await page.unroute('**/api/ask');
+  await replyWith(page, { next: 'once more' });
+  await speak(page);
+  await expect(title(page)).toHaveText('Let us go through it once more');
+});
+
+test('it never blocks emergency or the label, and every question can be skipped', async ({ page }) => {
+  await open(page);
+  await replyWith(page, { next: 'alarm', alarm: 'emergency' });
+  await speak(page);
+  await expect(title(page)).toHaveText('Emergency');
+  await expect(page.locator('main a[href="tel:112"]')).toBeVisible();
+  await press(page, 'Back');
+  await expect(title(page)).toHaveText(GEAR);
+  await press(page, 'Skip this question');
+  await expect(title(page)).toHaveText(WAITING);
+  await press(page, 'Skip this question');
+  await expect(title(page)).toHaveText('What the label says');
+});

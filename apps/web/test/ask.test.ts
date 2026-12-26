@@ -2,7 +2,9 @@ import { FIXED_TEXT } from 'label-core';
 import { clipFrom, PRISM_REPLY, Sarvam } from 'sarvam';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerQuestion } from '../server/ask.ts';
+import { checkBack, rightAnswer } from '../server/back.ts';
 import { openSample } from '../server/sample.ts';
+import { connectQuestion, MOST_FOR_ONE_QUESTION } from '../server/sarvam.ts';
 import { speechFor } from '../server/speak.ts';
 
 type Scores = { emergency?: number; distress?: number; harmful?: number; topic?: string; confidence?: number };
@@ -10,11 +12,11 @@ const CLIP = clipFrom(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1]));
 /** Answers like Sarvam. `direct` is Prism on the words, and `english` is Prism on the translation. */
 function sarvamThat({ hears, direct = {}, english = {}, says = '', support = 1, isDown = [], isSlow = false }: { hears: string; direct?: Scores; english?: Scores; says?: string; support?: number; isDown?: string[]; isSlow?: boolean }) {
   const sent: { path: string; body: unknown }[] = [];
-  const reply = (path: string, body: { state?: { a_farmer_said?: string } }): unknown => {
+  const reply = (path: string, body: { state?: { a_farmer_said?: string; points?: string[] } }): unknown => {
     if (path === '/speech-to-text') return { transcript: hears };
     if (path === '/translate') return { translated_text: 'in English' };
     if (path === '/v2/chat/completions') return { choices: [{ message: { content: says }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } };
-    if (!body.state?.a_farmer_said) return { answers: { s0: { noul: support }, s1: { noul: support } }, usage: { input_tokens: 1 } };
+    if (!body.state?.a_farmer_said || body.state.points) return { answers: Object.fromEntries(['s0', 's1', 's2', 's3', 's4', 's5'].map((name) => [name, { noul: support }])), usage: { input_tokens: 1 } };
     const { emergency = 0, distress = 0, harmful = 0, topic = 'dose', confidence = 0.9 } = body.state.a_farmer_said === 'in English' ? english : direct;
     return { ...PRISM_REPLY, answers: { emergency: { noul: emergency }, distress: { noul: distress }, harmful: { noul: harmful }, topic: { choice: topic, confidence } } };
   };
@@ -129,5 +131,71 @@ describe('simpler words from a model', () => {
     expect(await listen(reply, { draft: { text: 'Drink it.', support: 1 } })).toMatch(/^The label says: /);
     expect(await listen(reply, { draft: (await about()).sealed })).toMatch(/^The label says: /);
     expect(await listen(reply, { say: 'dose' })).toBe(DOSE);
+  });
+});
+
+describe('an answer said back', () => {
+  const TANK = { litres: 15, perAcre: 13.5 };
+  const bodyFor = async (back: string) => {
+    const { sealed, visit } = await about();
+    return { sealed, visit: { ...visit, tank: TANK }, back };
+  };
+  const say = async (back: string, setup: Parameters<typeof sarvamThat>[0], change = {}) => {
+    const { sarvam, sent } = sarvamThat(setup);
+    const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 100));
+    return { sent, sarvam, reply: await checkBack({ sarvam, clip: CLIP, body: { ...(await bodyFor(back)), ...change }, wait }) };
+  };
+  const claim = (number: number, unit: string) => JSON.stringify({ number, unit });
+
+  it('is right when code and the model agree', async () => {
+    expect((await say('waiting', { hears: 'two weeks', says: claim(2, 'week') })).reply).toEqual({ next: 'understood' });
+    expect((await say('tank', { hears: 'six grams in one tank', says: claim(6, 'g') })).reply).toEqual({ next: 'understood' });
+    expect((await say('gear', { hears: 'gloves, goggles, and a cloth on my face' })).reply).toEqual({ next: 'understood' });
+  });
+
+  it.each([
+    ['the number is wrong', 'waiting', { hears: '4 days', says: claim(4, 'day') }],
+    ['the model says the right number, but the person did not', 'waiting', { hears: '4 days', says: claim(14, 'day') }],
+    ['the meaning is unsure', 'waiting', { hears: 'harvest within 14 days', says: claim(14, 'day'), support: 0.5 }],
+    ['a piece of gear is missing', 'gear', { hears: 'a hat', support: 0.2 }],
+  ])('is explained once more when %s', async (_, back, setup) => {
+    expect((await say(back, setup)).reply).toEqual({ next: 'once more' });
+  });
+
+  it('opens the emergency card or the help lines first, and asks nothing else', async () => {
+    expect((await say('gear', { hears: 'a cloth on my face, but it got in my eyes', support: 1 })).reply).toEqual({ next: 'alarm', alarm: 'emergency' });
+    expect((await say('waiting', { hears: '14 days', direct: { distress: 0.4 } })).reply).toEqual({ next: 'alarm', alarm: 'distress' });
+    const { reply, sent } = await say('waiting', { hears: 'what is the antidote', direct: { topic: 'first_aid', confidence: 0.2 } });
+    expect(reply).toEqual({ next: 'alarm', alarm: 'emergency' });
+    expect(sent.map(({ path }) => path)).not.toContain('/v2/chat/completions');
+  });
+
+  it('is never called wrong when a check did not run', async () => {
+    expect((await say('waiting', { hears: '14 days', says: 'no JSON' })).reply).toEqual({ next: 'not checked' });
+    expect((await say('waiting', { hears: '14 days', isDown: ['/v2/systemone'] })).reply).toEqual({ next: 'not checked' });
+    expect((await say('waiting', { hears: '' })).reply).toEqual({ next: 'not heard' });
+  });
+
+  it('is refused before any call when the label does not support the question', async () => {
+    for (const [back, change] of [['dose', {}], ['toString', {}], ['tank', { visit: (await about()).visit }], ['gear', { language: 'hi' }]] as const) {
+      const { reply, sent } = await say(back, { hears: 'x' }, change);
+      expect([reply, sent]).toEqual([null, []]);
+    }
+  });
+
+  it('checks for danger also when the label is too old', async () => {
+    expect((await say('gear', { hears: 'I feel dizzy' }, { sealed: 'changed' })).reply).toEqual({ next: 'alarm', alarm: 'emergency' });
+    expect((await say('gear', { hears: 'gloves' }, { sealed: 'changed' })).reply).toEqual({ next: 'start again' });
+  });
+
+  it('costs less than the limit at its highest price', async () => {
+    const { sarvam } = await say('tank', { hears: 'छह ग्राम', says: claim(6, 'g') });
+    expect(sarvam.mostSpent).toBeGreaterThan(0);
+    expect(MOST_FOR_ONE_QUESTION).toBeLessThanOrEqual(5);
+  });
+
+  it.each(['tank', 'gear', 'waiting'])('is always right in practice: %s', async (back) => {
+    const body = await bodyFor(back);
+    expect(await checkBack({ sarvam: connectQuestion(rightAnswer(body)), clip: CLIP, body })).toEqual({ next: 'understood' });
   });
 });

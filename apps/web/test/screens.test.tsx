@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Amount } from '../app/amount.tsx';
 import { AlarmScreen, AnswerScreen, AskScreen } from '../app/ask.tsx';
+import { BackScreen } from '../app/back.tsx';
 import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
@@ -14,7 +15,7 @@ import { PrivacyScreen } from '../app/privacy.tsx';
 import { ProblemScreen, type Problem } from '../app/problem.tsx';
 import { ResultScreen } from '../app/result.tsx';
 import { TypeField } from '../app/row.tsx';
-import { NOTHING, type Data } from '../app/state.ts';
+import { NOTHING, type Back, type Data } from '../app/state.ts';
 import { Strength } from '../app/strength.tsx';
 import { TankAnswer, TankSize } from '../app/tank.tsx';
 
@@ -26,6 +27,8 @@ const TANK = { next: 'tank', text: '', needsHelp: false } as const;
 const amount = { ...TANK, kind: 'amount', working: { byArea: 5, byWater: 6, unit: 'g' } } as unknown as Parameters<typeof TankAnswer>[0]['reply'];
 const ask = { ...TANK, kind: 'ask', tanks: 13.5 } as unknown as Parameters<typeof TankAnswer>[0]['reply'];
 const result = { next: 'result', sentences: ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 'reentry', 'storage'].map((topic) => ({ topic, text: '', needsHelp: true })), colour: null, crop: '', pest: '' } as unknown as Parameters<typeof ResultScreen>[0]['result'];
+
+const back = (change: Partial<Back>): Back => ({ asks: [{ topic: 'tank', text: '' }], at: 0, result, tank: { litres: 15, perAcre: null }, now: 'ask', isSecond: false, note: null, ...change });
 
 const SCREENS: [string, ReactNode][] = [
   ['top', <TopBar key="1" />],
@@ -39,10 +42,11 @@ const SCREENS: [string, ReactNode][] = [
   ...(['ask.notHeard', 'ask.notChecked', 'ask.noAnswer'] as const).map((note): [string, ReactNode] => [note, <AskScreen key="1" result={result} note={note} go={nothing} onClip={nothing} isPractice={note === 'ask.noAnswer'} />]),
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
   ['privacy', <PrivacyScreen key="1" />],
+  ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} isPractice={at === 0} />]),
   ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],
-  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} />],
-  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} />],
+  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
+  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
   ...QUESTIONS.map((question): [string, ReactNode] => [question, <Confirm key="1" question={question} data={EMPTY} onDone={nothing} />]),
   ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
   ...PROBLEMS.flatMap((problem): [string, ReactNode][] => [

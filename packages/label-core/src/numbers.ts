@@ -35,7 +35,8 @@ const TELUGU_START = list(
 /** Everyday words that only look like Telugu numbers: symptoms, substance, method, meaning, banana, outdoors. */
 const TELUGU_HARMLESS = new Set(list('లక్షణం లక్షణాలు లక్షణాల పదార్థం పదార్థాలు పద్ధతి పద్ధతిలో అర్థం అరటి ఆరుబయట'));
 
-function mayHideNumber(word: string): boolean {
+/** True for a word that may be a number, a part, an order, a unit or a length of time. */
+export function mayHideNumber(word: string): boolean {
   if (ENGLISH.test(word) || ENGLISH_INSIDE.test(word) || ROMANISED.has(word) || LONE_LETTER.test(word)) return true;
   if ((ROMAN.test(word) && !NOT_ROMAN.has(word)) || UNITS.has(word) || (TIME_WORDS.get(word) ?? 'filler') !== 'filler') return true;
   if (HINDI.has(word) || HINDI_END.test(word) || word === 'ఓ' || /^(?:प्रति|ప్రతి)/.test(word)) return true;

@@ -1,5 +1,5 @@
 import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, keywordRisk, Speech, type Alarm, type FixedText, type Language, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
-import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, type Clip, type Sarvam } from 'sarvam';
+import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, type Clip, type Judgement, type Sarvam } from 'sarvam';
 import { seal } from './seal.ts';
 import { languageOf, settle } from './visit.ts';
 
@@ -33,21 +33,17 @@ async function simpler(sarvam: Sarvam, label: Speakable, language: ReviewedLangu
   }
 }
 
-type Question = { sarvam: Sarvam; clip: Clip; body: unknown; wait?: (ms: number) => Promise<void> };
-/** SPEC section 12. Emergency and distress first, then the topic, then words from label-core. The clip and the words are not kept or logged. */
-export async function answerQuestion({ sarvam, clip, body, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Question): Promise<AskReply | null> {
-  const language = languageOf(body);
-  const step = settle(body);
-  if (!language || (step?.next !== 'done' && step?.next !== 'start again')) return null;
-  const label = step.next === 'done' ? step.label : null;
-
-  const heard = await hear(sarvam, clip, null, { keyterms: label ? [...new Set(label.crops.map(({ crop }) => crop))] : [] });
+type Alarmed = { next: 'alarm'; alarm: NonNullable<Alarm> };
+type Listen = { sarvam: Sarvam; clip: Clip; how?: Parameters<typeof hear>[3]; /** The check that needs no model. */ risk?: (heard: string) => Risk; wait?: ((ms: number) => Promise<void>) | undefined };
+/** What was said, after the checks for emergency and distress. Every clip goes through this first. The clip and the words are not kept or logged. */
+export async function listenTo({ sarvam, clip, how, risk = keywordRisk, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Listen): Promise<Alarmed | { next: 'not heard' | 'not checked' } | { next: 'heard'; heard: string; judged: Judgement }> {
+  const heard = await hear(sarvam, clip, null, how);
   if (heard === '') return { next: 'not heard' };
 
-  const risks: Risk[] = [keywordRisk(heard)];
-  const add = <T extends Risk>(risk: T): T => {
-    risks.push(risk);
-    return risk;
+  const risks: Risk[] = [risk(heard)];
+  const add = <T extends Risk>(one: T): T => {
+    risks.push(one);
+    return one;
   };
   const from = toTranslate(heard);
   const checks = Promise.allSettled([judge(sarvam, heard).then(add), from ? toEnglish(sarvam, heard, from).then((english) => checkRisk(sarvam, english)).then(add) : null]);
@@ -59,9 +55,22 @@ export async function answerQuestion({ sarvam, clip, body, wait = (ms) => new Pr
   if (alarm) return { next: 'alarm', alarm };
   // A check that did not run might have found an emergency.
   if (judged.status === 'rejected' || second.status === 'rejected') return { next: 'not checked' };
+  return { next: 'heard', heard, judged: judged.value };
+}
 
+export type Question = { sarvam: Sarvam; clip: Clip; body: unknown; wait?: (ms: number) => Promise<void> };
+/** SPEC section 12. Emergency and distress first, then the topic, then words from label-core. */
+export async function answerQuestion({ sarvam, clip, body, wait }: Question): Promise<AskReply | null> {
+  const language = languageOf(body);
+  const step = settle(body);
+  if (!language || (step?.next !== 'done' && step?.next !== 'start again')) return null;
+  const label = step.next === 'done' ? step.label : null;
+
+  const said = await listenTo({ sarvam, clip, wait, how: { keyterms: label ? [...new Set(label.crops.map(({ crop }) => crop))] : [] } });
+  if (said.next !== 'heard') return said;
   if (!label) return { next: 'start again' };
-  const say = answerTo({ ...judged.value, heard, label });
+  const { heard, judged } = said;
+  const say = answerTo({ ...judged, heard, label });
   if (say === 'emergency') return { next: 'alarm', alarm: say };
   if (!say) return { next: 'no answer', heard };
   const words = say === 'storage' ? await simpler(sarvam, label, language) : { text: (isFixed(say) ? Speech.fixed(say, language) : Speech.answer({ label, row: 0, topic: say, language })).text };

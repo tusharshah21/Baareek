@@ -1,5 +1,6 @@
 'use client';
 
+import type { ScreenText } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import { useWords } from './language.tsx';
 import { stopSound } from './listen.tsx';
@@ -9,7 +10,7 @@ import { Icon } from './ui.tsx';
 const LONGEST = 29_000;
 
 /** One large button: tap to start, tap to stop. The clip goes to `onClip` and is kept nowhere. */
-export function Mic({ onClip }: { onClip: (clip: Blob) => void }) {
+export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) => void; /** What to say without a microphone. */ refused?: ScreenText }) {
   const { say } = useWords();
   const [state, setState] = useState<'ready' | 'asking' | 'listening' | 'refused'>('ready');
   const recorder = useRef<MediaRecorder | null>(null);
@@ -63,7 +64,7 @@ export function Mic({ onClip }: { onClip: (clip: Blob) => void }) {
       <p role="status">{state === 'listening' && say('ask.listening')}</p>
       {state === 'refused' && (
         <p role="alert" className="note">
-          {say('ask.refused')}
+          {say(refused)}
         </p>
       )}
     </>

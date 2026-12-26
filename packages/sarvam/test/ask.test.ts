@@ -4,6 +4,7 @@ import { Sarvam } from '../src/client.ts';
 import { clipFrom, hear } from '../src/saaras.ts';
 import { mockSarvam, PRISM_REPLY } from '../src/mock.ts';
 import { checkRisk, judge, support } from '../src/prism.ts';
+import { pullAmount, shows } from '../src/recall.ts';
 import { toEnglish } from '../src/translate.ts';
 import { reword } from '../src/words.ts';
 
@@ -133,5 +134,28 @@ describe('Sarvam 105B', () => {
   it('refuses an answer that was cut off', async () => {
     const reply = { choices: [{ message: { content: 'Keep it' }, finish_reason: 'length' }], usage: { prompt_tokens: 1, completion_tokens: 1 } };
     await expect(reword(setup({ '/v2/chat/completions': reply }).sarvam, 'x', 'en')).rejects.toMatchObject({ code: 'bad reply' });
+  });
+});
+
+describe('an answer said back', () => {
+  const words = (content: string) => ({ '/v2/chat/completions': { choices: [{ message: { content }, finish_reason: 'stop' }], usage: { prompt_tokens: 100, completion_tokens: 10 } } });
+
+  it('is pulled apart by Sarvam 105B, with the answer as data', async () => {
+    const { sarvam, sent } = setup(words('{"number": 14, "unit": "day"}'));
+    expect(await pullAmount(sarvam, 'How many days?', 'fourteen days')).toEqual({ number: 14, unit: 'day' });
+    const { messages, response_format } = body(sent[0]?.init) as { messages: { content: string }[]; response_format: { type: string } };
+    expect(response_format.type).toBe('json_schema');
+    expect(messages[0]?.content).not.toContain('fourteen');
+    expect(JSON.parse(messages[1]?.content ?? '')).toEqual({ question: 'How many days?', answer: 'fourteen days' });
+  });
+
+  it.each(['fourteen', '{"number": "14", "unit": "day"}', '{"number": 14, "unit": "spoon"}', '{"number": 14}', '{"number": 14, "unit": "day", "isRight": true}'])('is refused in another shape: %s', async (content) => {
+    await expect(pullAmount(setup(words(content)).sarvam, 'x', 'y')).rejects.toMatchObject({ code: 'bad reply' });
+  });
+
+  it('gets one score for each point, and 0 for a point without an answer', async () => {
+    const { sarvam, sent } = setup({ '/v2/systemone': { answers: { s0: { noul: 0.9 } }, usage: { input_tokens: 1 } } });
+    expect(await shows(sarvam, 'gloves', ['Cover the skin.', 'Cover the eyes.'])).toEqual([0.9, 0]);
+    expect(body(sent[0]?.init).state).toEqual({ a_farmer_said: 'gloves', points: ['Cover the skin.', 'Cover the eyes.'] });
   });
 });

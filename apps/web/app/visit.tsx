@@ -3,10 +3,12 @@
 import { offeredLanguages, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import type { AskReply } from '../server/ask.ts';
+import type { BackReply } from '../server/back.ts';
 import type { Read } from '../server/read.ts';
 import type { Sample } from '../server/sample.ts';
 import type { VisitReply } from '../server/visit.ts';
 import { AlarmScreen, AnswerScreen, AskScreen } from './ask.tsx';
+import { BackScreen, startBack } from './back.tsx';
 import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
@@ -19,7 +21,7 @@ import { PrivacyScreen } from './privacy.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
 import { ResultScreen } from './result.tsx';
 import { TypeField } from './row.tsx';
-import { NOTHING, type Answers, type Data, type Result, type Side, type Step } from './state.ts';
+import { NOTHING, type Answers, type Back, type Data, type Result, type Side, type Step } from './state.ts';
 import { Strength } from './strength.tsx';
 import { TankAnswer, TankSize } from './tank.tsx';
 import { TakePhoto } from './take.tsx';
@@ -178,6 +180,26 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     else go({ name: 'ask', result, note: ({ 'not heard': 'ask.notHeard', 'not checked': 'ask.notChecked', 'no answer': 'ask.noAnswer' } as const)[reply.next] });
   };
 
+  const sayBack = async (clip: Blob, back: Back) => {
+    setBusy('checking');
+    setOfflineAt(null);
+    const form = new FormData();
+    form.set('clip', clip);
+    form.set('about', JSON.stringify({ ...sent(data, back.tank), language, back: back.asks[back.at]?.topic }));
+    form.set('mode', isPractice ? 'practice' : 'live');
+    const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
+    if (reply === 'back') return;
+    if (!reply) setOfflineAt(at);
+    else if ('problem' in reply) {
+      if (reply.problem === 'reload') window.location.reload();
+      else go({ ...back, name: 'back', note: 'back.notChecked' });
+    } else if (reply.next === 'alarm') go({ name: 'alarm', alarm: reply.alarm });
+    else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
+    else if (reply.next === 'understood') go({ ...back, name: 'back', now: 'right' });
+    else if (reply.next === 'once more') go({ ...back, name: 'back', now: back.isSecond ? 'shopkeeper' : 'once more' });
+    else go({ ...back, name: 'back', note: reply.next === 'not heard' ? 'back.notHeard' : 'back.notChecked' });
+  };
+
   const answerStrength = (answer: StrengthAnswer, index: number) => {
     const strengths = [...data.strengths.slice(0, index), answer];
     if (index + 1 < (data.label?.pack.strengths.length ?? 0)) go({ name: 'strength', at: index + 1, note: null }, { strengths });
@@ -217,9 +239,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
             {busy !== 'checking' && <img className="photo" src={busy.url} alt={say('photo.yours')} />}
           </Screen>
         ) : (
-          <Heard key={at} value={{ ...sent(data, step.name === 'tank' ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
+          <Heard key={at} value={{ ...sent(data, 'tank' in step ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
             <div className="step">
-              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask') || question) && (
+              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && !(step.name === 'back' && step.now === 'ask')) || question) && (
                 <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
               )}
               {offlineAt === at && (
@@ -230,6 +252,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               {step.name === 'privacy' && <PrivacyScreen />}
               {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
+              {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}
               {step.name === 'alarm' && <AlarmScreen alarm={step.alarm} />}
               {step.name === 'start' && (
                 <Screen title={say('start.title')}>
@@ -287,6 +310,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   dose={step.result.sentences.find(({ topic }) => topic === 'dose')?.text ?? ''}
                   onTank={(tank) => void send({}, { tank, result: step.result })}
                   onChange={() => { go({ name: 'tank size', result: step.result }); }}
+                  onBack={() => { go({ name: 'back', ...startBack(step.result, step) }); }}
                 />
               )}
             </div>
