@@ -98,7 +98,7 @@ Strength check tests:
 
 You can see: one real label is read and one sentence is spoken from a single command, with the cost printed.
 
-- [ ] **5.1 Shared caller and Extract** | needed to submit | SPEC 4 (F2), 9, 10.1 | after: 4.1
+- [x] **5.1 Shared caller and Extract** | needed to submit | SPEC 4 (F2), 9, 10.1 | after: 4.1
   - Done when: key stays on the server; `402` stops; `429` and `503` retry with backoff; time and cost are recorded; a null field is judged by null, not confidence; `pnpm test:live` asks first and stops at ₹20.
   - Check: contract tests on saved, sanitised replies; then one approved live run.
 - [ ] **5.2 Clef and Bulbul** | needed to submit | SPEC 9 | after: 5.1
@@ -113,23 +113,58 @@ You can see: one real label is read and one sentence is spoken from a single com
 
 ## Phase 6: photo to checked label
 
-You can see: you photograph a pack, correct what is wrong, confirm it, and publish it.
+You can see: a shopkeeper photographs the dose table on a phone, types one crop row, confirms it, and reads the checked sentences. With an account, they publish the label for later customers.
 
-**No person has run the live journey end to end yet.** It must be done before Phase 6 is marked finished.
+**No person has run the live journey end to end yet.** It must be done before Phase 6 is marked finished (6.10).
 
-- [ ] **6.1 Database, storage and reviewer sign-in** | needed to submit | SPEC 8, 10.5, 16 | after: 4.6, your yes to the database
-  - Done when: the listed tables exist with row-level security; photos and audio are private with short-lived links; only a signed-in reviewer can publish.
-  - Check: tests as a stranger and as a reviewer; a stranger can read only published labels and change nothing.
-- [ ] **6.2 Take the photos** | needed to submit | SPEC 4 (F1), 7.1, 16 | after: 5.2
-  - Done when: up to 6 photos with spoken guidance to the dose table in English and then in the user's language; unclear and whole-page photos are sent back; location data is removed.
-  - Check: `pnpm test:e2e` with test images; you try it on a real phone.
-- [ ] **6.3 Read the label** | needed to submit | SPEC 4 (F2), 5 (R11), 8, 10.1, 10.2 | after: 4.4, 5.1, 6.2
-  - Done when: fields arrive with position; units printed only in the heading are read or left for the reviewer, never guessed; text in a photo never changes the app; upload size, rate and daily spend are limited.
-  - Check: `pnpm test:e2e` with mocks, including a photo that carries an instruction; then one approved live run.
-- [ ] **6.4 Confirm and publish** | needed to submit | SPEC 4 (F3, F9), 5 (R3), 7.2, 10.3 | after: 6.1, 6.3
-  - Done when: dose values are typed before the reading is shown (4.8); each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; every row is confirmed or marked "not confirmed", and a crop on a marked row gets the caution, never "not on the label"; the reviewer confirms that every printed crop is on the list and can add a missing one as "not confirmed"; brand and storage text are shown for confirmation; when a corrected strength rejects a row, water and waiting period are typed again too; asking about a crop that was not read gives the approved sentence in SPEC 10.2 and the caution; visit-only confirmation saves nothing.
-  - Check: `pnpm test:e2e` for the shopkeeper journey; `pnpm test:safety`.
-- [ ] **6.5 Find a label already checked** | makes it stronger | SPEC 4 (F9), 10.4 | after: 6.4
+Smallest version: English table, two photos (dose table, and the front of the pack if it is there), one crop row for this visit. Sound comes in 7.1. Not in Phase 6: more than two photos, reading a second language, dragging the box, barcodes, prepared audio, many shops.
+
+### Part A: now, with mocks. No account, no paid calls
+
+- [ ] **6.1 Rows marked "not confirmed" and a complete crop list** | needed to submit | SPEC 5 (R3), 10.2 | after: 5.4 | `gate.ts`, `speech.ts`, their tests
+  - Done when: publishing needs every row to be confirmed or marked "not confirmed", and a yes that every printed crop is on the list; a missing crop can be added by name, but only as "not confirmed"; asking about a marked crop gives the "no confirmed answer" sentence, and about a crop that is not on the list the "could not find" sentence.
+  - Done when: a row rejected late by a corrected strength needs water and waiting period typed again; brand and storage need an answer before they are spoken.
+  - Check: `pnpm test:safety`; `pnpm mutation`.
+- [ ] **6.2 The app opens on a phone** | needed to submit | SPEC 8, 14 | after: your yes to the packages | `apps/web`
+  - Done when: `pnpm dev` and `pnpm build` work; one start screen with one button; large targets, 7:1 contrast, no red, yellow, blue or green; `pnpm test:e2e` and `pnpm test:a11y` run in CI and block.
+  - Check: both commands, each seen to fail on a deliberate mistake first.
+- [ ] **6.3 Take the photo, and take it again** | needed to submit | SPEC 4 (F1), 7.1, 16 | after: 6.2
+  - Done when: the button opens the back camera or the gallery; the photo is turned upright, made small enough to send, and carries no location, proved by a test on the bytes; the person sees it before it is sent.
+  - Done when: each problem has one plain sentence and one large "Take the photo again" button: blurred, dark, wrong side, only partly read, no crop row found, no answer. A new photo clears the old reading and everything typed. "No credits", "daily limit" and "busy" do not blame the photo.
+  - Check: `pnpm test:e2e`, one test for each problem.
+- [ ] **6.4 Read the label on the server** | needed to submit | SPEC 5 (R11), 8, 10.1 | after: 6.3
+  - Done when: the key stays on the server; only JPEG or PNG under the size limit is accepted; calls are limited for each phone and each day; the reading is signed, so a changed reading is refused later; mock is the default, and a live call needs a setting that you turn on.
+  - Check: `pnpm test:e2e` with mocks, with a photo that carries an instruction, a file that is too large and a changed reading.
+- [ ] **6.5 Type the row from the photo** | needed to submit | SPEC 7.2, 10.2 | after: 6.4
+  - Done when: the person picks a crop, or taps "My crop is not here" and gets the approved sentence; types dose, basis, water and waiting period beside the photo, which they can enlarge; nothing the AI read about them is shown first; fields that differ are asked again; a blocked row gives the caution.
+  - Check: `pnpm test:e2e` for a match, a mismatch, a blank cell, words in a cell and a blocked row.
+- [ ] **6.6 Confirm the rest and show the result** | needed to submit | SPEC 5 (R3, R9, R10), 7.2 | after: 6.1, 6.5
+  - Done when: each critical field has Matches, Fix and Can't read; the re-entry period shows its unit; the server rebuilds the result through the real gate; the screen shows only sentences made by `label-core`, with the notice; closing or reloading loses it, and nothing is saved.
+  - Check: `pnpm test:e2e` for the whole visit; `pnpm test:safety`; `pnpm test:a11y`.
+
+**Checkpoint A:** the whole visit works on your phone with the made-up label. You look at it before Part B or C.
+
+### Part B: needs your Supabase account
+
+- [ ] **6.7 Tables, private photos and sign-in** | needed to submit | SPEC 8, 10.5, 16 | after: checkpoint A, your yes to the tables
+  - Done when: one SQL file makes `reviewers`, `labels`, `label_versions`, `label_photos` and `daily_spend`, all with row-level security; a stranger reads only published versions and changes nothing; a signed-in reviewer can read drafts but writes only through the server; photos are private, with links that last 5 minutes; the daily limit is kept in the database.
+  - Check: tests as a stranger, as a signed-in person who is not a reviewer, and as a reviewer.
+- [ ] **6.8 Check every row and publish** | needed to submit | SPEC 4 (F9), 7.2, 10.3 | after: 6.1, 6.7
+  - Done when: the reviewer types and confirms the rows they choose; the others stay "not confirmed"; they must say that every printed crop is on the list, and can add a missing one; the server publishes through `label-core`, with who, when and the photos; photos are saved only after a yes; a published label opens on another phone.
+  - Check: `pnpm test:e2e` for the shopkeeper journey; publishing as a stranger is refused.
+
+**Checkpoint B:** you publish the made-up label and open it on a second phone.
+
+### Part C: needs real photos
+
+- [ ] **6.9 Read your real pack** | needed to submit | SPEC 17, 18 | after: your photos, your yes to the cost. Can start before Part A
+  - Done when: the photo check and Extract have run once on each photo; every wrong cell is listed against the print; the clear or unclear limit and the photo size are checked again; real photos are reported apart from clean crops.
+  - Check: `pnpm test:live` after a yes, about ₹1.25 a photo with GST.
+- [ ] **6.10 A person runs the live journey** | needed to submit | SPEC 4 (F1 to F3) | after: 6.6, 6.9
+  - Done when: you, or a shopkeeper, finish it on a real phone with a real pack, from photo to checked sentences, and once through "Take the photo again"; what was confusing is written in NOTES.
+  - Check: a person does it. No program types the values.
+
+- [ ] **6.11 Find a label already checked** | makes it stronger | SPEC 4 (F9), 10.4 | after: 6.8
   - Done when: a barcode or a full match on brand, ingredient, strength and formulation finds it, and a person confirms; anything less is a new label.
   - Check: tests with similar names and different strengths.
 
@@ -137,7 +172,7 @@ You can see: you photograph a pack, correct what is wrong, confirm it, and publi
 
 You can see: a stranger opens the public link, tries a real checked label, hears it, gets a tank amount and can open the emergency screen offline.
 
-- [ ] **7.1 Hear the label** | needed to submit | SPEC 4 (F4), 5 (R1, R5, R9, R10), 7.1, 14 | after: 4.7, 5.2, 6.4
+- [ ] **7.1 Hear the label** | needed to submit | SPEC 4 (F4), 5 (R1, R5, R9, R10), 7.1, 14 | after: 4.7, 5.2, 6.6
   - Done when: language, then a summary of 20 seconds or less with danger level, gear and waiting period; the photo is underlined only on a confirmed box, otherwise the wider area is shown; the gear minimum is always spoken; the "reads the label" and AI voice notices show.
   - Check: `pnpm test:e2e`; `pnpm test:safety`; you listen to it.
 - [ ] **7.2 Tank calculator screen** | needed to submit | SPEC 4 (F7), 11 | after: 4.5, 7.1
@@ -182,7 +217,7 @@ You can see: you repeat the instructions and the app checks you understood.
 
 You can see: a checked label opens and speaks in flight mode.
 
-- [ ] **10.1 Signed offline pack** | makes it stronger | SPEC 4 (F10), 10.6 | after: 6.5, 7.1
+- [ ] **10.1 Signed offline pack** | makes it stronger | SPEC 4 (F10), 10.6 | after: 6.11, 7.1
   - Done when: checked labels, templates and emergency cards open offline; a changed pack or bad signature is refused.
   - Check: `pnpm test:e2e` with the network off and with a tampered pack.
 - [ ] **10.2 Offline audio** | makes it stronger | SPEC 4 (F10), 10.7 | after: 10.1, Sarvam's answer
@@ -204,7 +239,7 @@ You can see: every screen follows the label-like design and speaks.
 
 You can see: a public page shows what the app got right and wrong.
 
-- [ ] **12.1 Study A and the report page** | makes it stronger | SPEC 4 (F12), 18 | after: 6.4, your photos
+- [ ] **12.1 Study A and the report page** | makes it stronger | SPEC 4 (F12), 18 | after: 6.8, your photos
   - Done when: at least 30 products typed by two people; the page shows exact match per field, refused fields and wrong values before and after checking; failures are included; the strength tolerance is reviewed.
   - Check: the page is built from the saved results by one command.
 - [ ] **12.2 Study B** | makes it stronger | SPEC 18 | after: 9.1, 12.1, your participants
@@ -215,7 +250,7 @@ You can see: a public page shows what the app got right and wrong.
 
 You can see: a written list of what broke, and a test for each one.
 
-- [ ] **13.1 Attack the dose path** | makes it stronger | SPEC 5 (R2, R3, R4), 10.2, 11 | after: 6.4
+- [ ] **13.1 Attack the dose path** | makes it stronger | SPEC 5 (R2, R3, R4), 10.2, 11 | after: 6.8
   - Done when: a second model and new products are used against the row checks, strength check and calculator; every break has a failing test, then a fix.
   - Check: new tests pass; anything code cannot catch is listed in NOTES.
 - [ ] **13.2 Attack speech, photos and access** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
