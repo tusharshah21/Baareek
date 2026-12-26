@@ -9,7 +9,7 @@ You can see: `pnpm test` runs a made-up label from printed text to checked rows 
 - [x] **4.1 Workspace and code gates** | needed to submit | SPEC 8, 17; CONSTRAINTS | after: your yes to the tool list
   - Done when: pnpm workspace in strict TypeScript; types, lint, unit tests, coverage, both Stryker runs and import boundaries work from `pnpm check` and `pnpm test`; all task-end checks finish within 90 seconds.
   - Check: plant one violation per gate, see it fail, remove it, see it pass.
-- [ ] **4.2 Commit gates** | needed to submit | SPEC 20; CONSTRAINTS | after: 4.1
+- [x] **4.2 Commit gates** | needed to submit | SPEC 20; CONSTRAINTS | after: 4.1
   - Done when: gitleaks with a Sarvam rule, the floor guard and a block on `private/` run on every commit; CI repeats all gates.
   - Check: a fake Sarvam key, a file from `private/` and a skipped test are each refused.
 - [ ] **4.3 Read dose text into values** | needed to submit | SPEC 5 (R2), 10.2, 11 | after: 4.1

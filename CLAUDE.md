@@ -34,7 +34,7 @@ Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pas
 
 ## Commands
 Keep this list true as the project grows.
-- `pnpm install`: also turns on the commit checks in `.githooks`
+- `pnpm install`: also turns on the commit checks in `.githooks`, which need `gitleaks` (`winget install Gitleaks.Gitleaks`)
 - `pnpm test`: unit and contract tests, no network
 - `pnpm test:safety`: must pass before every commit that touches speech, questions or templates
 - `pnpm check`: types, lint, import boundaries, tests with coverage, safety suite and mutation scores
