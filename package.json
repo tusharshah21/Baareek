@@ -17,6 +17,7 @@
     "mutation:rest": "pnpm --filter label-core exec stryker run stryker.config.json --incremental && node scripts/mutation-per-file.mjs packages/label-core/reports/rest.json 80",
     "mutation": "pnpm mutation:dose && pnpm mutation:rest",
     "check": "pnpm typecheck && pnpm lint && pnpm boundaries && pnpm coverage && pnpm test:safety",
+    "demo:core": "node scripts/demo-core.mjs",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

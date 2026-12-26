@@ -39,6 +39,7 @@ Keep this list true as the project grows.
 - `pnpm test:safety`: must pass before every commit that touches speech, questions or templates
 - `pnpm check`: types, lint, import boundaries, tests with coverage, and the safety suite
 - `pnpm mutation`: all mutation scores, slow, also run by CI. `pnpm mutation:dose` and `pnpm mutation:rest` run one half
+- `pnpm demo:core`: prints the calculator examples, a rejected row and a blind entry mismatch
 
 Not built yet:
 - `pnpm dev`, `pnpm build` (Phase 6)
