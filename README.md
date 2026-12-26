@@ -26,7 +26,8 @@ These are separate surveys with different samples. They are not national rates a
 4. The app says the danger level, what to wear and how long to wait before harvest. Every other section can be heard too.
 5. A calculator gives the amount for one backpack sprayer tank, from the printed numbers only.
 6. You can ask a question aloud, or tap a common one.
-7. An emergency card with 112 and the National Poisons Information Centre is one tap away on every screen, also without internet after the first visit.
+7. "Check that I understood" asks up to three questions that you answer aloud, and explains once more, slowly, when an answer is not clear. A picture card shows the four key points.
+8. An emergency card with 112 and the National Poisons Information Centre is one tap away on every screen, also without internet after the first visit.
 
 There is also a made-up label, already filled in, for anyone without a pack: **Try a made-up label** on the first screen.
 
@@ -88,7 +89,7 @@ voice > Saaras: write down the words > emergency or distress? (keywords, Prism, 
 | Saaras (`saaras:v4`) | Writing down a spoken question |
 | Prism | Spotting an emergency, finding the topic, and checking that a reworded sentence is supported |
 | Translate (`sarvam-translate:v1`) | Only for a second check on emergencies. A translation is never shown or spoken |
-| Sarvam 105B (`sarvam-105b-conversations`) | Simpler words for the storage text only, never for a number |
+| Sarvam 105B (`sarvam-105b-conversations`) | Simpler words for the storage text, and finding the amount in an answer that you say back. Code checks that amount again |
 
 ## Safety rules
 
@@ -121,7 +122,8 @@ The confidence that Extract gives did not find the reading errors, so the app do
 ## Honest limits
 
 - No person has used the whole app with real calls yet, and it has not been tried on a real phone.
-- The question flow has only been run with made-up replies. Its accuracy and its speed are not known.
+- Asking aloud and saying it back have only been run with made-up replies. Their accuracy and their speed are not known.
+- The questions of "Check that I understood" can be read but not heard yet.
 - The app is in English. The Hindi and Telugu texts are drafts, and stay hidden until a native speaker has reviewed them.
 - The program that wrote the emergency keywords also wrote the test phrases. Passing them does not show how many real emergencies would be missed.
 - Checks find numbers that do not fit each other. If the reading and the person's typing are wrong in the same way, the app will say the wrong thing.

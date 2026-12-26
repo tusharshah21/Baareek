@@ -1,4 +1,4 @@
-import type { BlindField, RecallTopic, ScreenText, StrengthAnswer, Tank, Typing, Visit } from 'label-core';
+import type { BlindField, CardPoint, RecallTopic, ScreenText, StrengthAnswer, Tank, Typing, Visit } from 'label-core';
 import type { AskReply } from '../server/ask.ts';
 import type { Read } from '../server/read.ts';
 import type { VisitReply } from '../server/visit.ts';
@@ -39,6 +39,7 @@ export type Back = {
   asks: { topic: RecallTopic; text: string }[];
   at: number;
   result: Result;
+  card: CardPoint[];
   tank?: Tank;
   /** `ask` waits for an answer. The others show the right answer again. */
   now: 'ask' | 'right' | 'once more' | 'shopkeeper';
@@ -57,6 +58,7 @@ export type Step =
   | { name: 'ask'; result: Result; note: ScreenText | null }
   | { name: 'answer'; result: Result; answer: Answered }
   | ({ name: 'back' } & Back)
+  | { name: 'card'; result: Result; card: CardPoint[]; tank?: Tank }
   | { name: 'alarm'; alarm: Extract<AskReply, { next: 'alarm' }>['alarm'] }
   | ({ name: 'tank'; result: Result } & TankShown);
 

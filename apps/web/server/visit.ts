@@ -1,8 +1,8 @@
-import { checkRow, finishVisit, offeredLanguages, parseVisit, recallTopics, sentencesFor, tankFor, type RecallTopic, type ReviewedLanguage, type RowStep, type Sentence, type Speakable, type TankStep, type Visit } from 'label-core';
+import { cardFor, checkRow, finishVisit, offeredLanguages, parseVisit, recallTopics, sentencesFor, tankFor, type RecallTopic, type CardPoint, type ReviewedLanguage, type RowStep, type Sentence, type Speakable, type TankStep, type Visit } from 'label-core';
 import { openReading } from './read.ts';
 
 type Unfinished = RowStep | { next: 'missing'; fields: string[] } | { next: 'start again' };
-export type VisitReply = Unfinished | { next: 'result'; sentences: Sentence[]; colour: string | null; crop: string; pest: string; back: RecallTopic[] } | ({ next: 'tank'; /** What the person can say back (SPEC section 13). */ back: RecallTopic[] } & TankStep);
+export type VisitReply = Unfinished | ({ /** What the person can say back (SPEC section 13). */ back: RecallTopic[]; card: CardPoint[] } & ({ next: 'result'; sentences: Sentence[]; colour: string | null; crop: string; pest: string } | ({ next: 'tank' } & TankStep)));
 
 /** The language that the phone asks for, or English when it names none. Null for a language that nobody has reviewed (SPEC R12). */
 export function languageOf(body: unknown): ReviewedLanguage | null {
@@ -32,7 +32,7 @@ export function answerVisit(body: unknown): VisitReply | null {
   const { label, visit } = step;
   const [row] = label.rows;
   if (!row) throw new Error('A finished visit has one row.');
-  const back = recallTopics(label, visit.tank);
-  if (visit.tank) return { next: 'tank', back, ...tankFor(label, visit.tank, language) };
-  return { next: 'result', sentences: sentencesFor(label, language), colour: label.colour, crop: row.crop, pest: row.pest, back };
+  const more = { back: recallTopics(label, visit.tank), card: cardFor(label, visit.tank, language) };
+  if (visit.tank) return { next: 'tank', ...more, ...tankFor(label, visit.tank, language) };
+  return { next: 'result', sentences: sentencesFor(label, language), colour: label.colour, crop: row.crop, pest: row.pest, ...more };
 }

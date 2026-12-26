@@ -400,3 +400,9 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - Every answer is checked for emergency and distress before anything else. "A cloth on my face" no longer opens the emergency card here. A Hindi keyword also matched inside the word for cloth, for every question, and was narrowed.
 - The explanation is the same checked sentence at 0.8 of the usual speed. SPEC asks for different words. That needs new reviewed sentences, so it is a question for the owner. The questions are on the screen and cannot be heard yet, for the same reason.
 - Everything ran with mocks. No real voice, no real model and no person has tried it. In practice mode every answer counts as right, and the screen says so.
+
+## Phase 9.2: picture card (27 December 2026)
+
+- Four points from the confirmed row: danger, gear, amount, days before harvest. The amount is for one tank when the person came from the tank screen, and the printed dose otherwise. The large values come from the same confirmed fields as the sentences.
+- The gear minimum is always there. A missing value shows no number, and the "could not find" sentence with a call button.
+- The drawings are ink only. Nobody has tried the card with a person who does not read, which the plan asks for. So 9.2 stays open.

@@ -38,6 +38,9 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       <Button icon="yes" onClick={() => { go({ name: 'back', ...startBack(result) }); }}>
         {say('back.open')}
       </Button>
+      <Button icon="gallery" onClick={() => { go({ name: 'card', result, card: result.card }); }}>
+        {say('card.open')}
+      </Button>
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
         {say('result.another')}
       </Button>

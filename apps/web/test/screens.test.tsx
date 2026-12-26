@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Amount } from '../app/amount.tsx';
 import { AlarmScreen, AnswerScreen, AskScreen } from '../app/ask.tsx';
 import { BackScreen } from '../app/back.tsx';
+import { CardScreen } from '../app/card.tsx';
 import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
@@ -28,7 +29,7 @@ const amount = { ...TANK, kind: 'amount', working: { byArea: 5, byWater: 6, unit
 const ask = { ...TANK, kind: 'ask', tanks: 13.5 } as unknown as Parameters<typeof TankAnswer>[0]['reply'];
 const result = { next: 'result', sentences: ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 'reentry', 'storage'].map((topic) => ({ topic, text: '', needsHelp: true })), colour: null, crop: '', pest: '' } as unknown as Parameters<typeof ResultScreen>[0]['result'];
 
-const back = (change: Partial<Back>): Back => ({ asks: [{ topic: 'tank', text: '' }], at: 0, result, tank: { litres: 15, perAcre: null }, now: 'ask', isSecond: false, note: null, ...change });
+const back = (change: Partial<Back>): Back => ({ asks: [{ topic: 'tank', text: '' }], at: 0, result, tank: { litres: 15, perAcre: null }, card: [], now: 'ask', isSecond: false, note: null, ...change });
 
 const SCREENS: [string, ReactNode][] = [
   ['top', <TopBar key="1" />],
@@ -43,6 +44,7 @@ const SCREENS: [string, ReactNode][] = [
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
   ['privacy', <PrivacyScreen key="1" />],
   ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} isPractice={at === 0} />]),
+  ['card', <CardScreen key="1" result={result} card={(['danger', 'gear', 'tank', 'dose', 'waiting'] as const).map((topic) => ({ topic, big: null, text: '', needsHelp: true }))} go={nothing} />],
   ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],
   ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],

@@ -1,5 +1,6 @@
 export * from './blind.ts';
 export * from './calculator.ts';
+export * from './card.ts';
 export { asciiDigits } from './digits.ts';
 export * from './gate.ts';
 export * from './label.ts';

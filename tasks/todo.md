@@ -218,6 +218,7 @@ You can see: you repeat the instructions and the app checks you understood.
 - [ ] **9.2 Picture card** | makes it stronger | SPEC 7.1, 14 | after: 9.1
   - Done when: four key points from confirmed fields only, with the gear minimum.
   - Check: `pnpm test:e2e`; someone who does not read explains it back.
+  - Built on 27 December 2026. Open until someone who does not read has tried it.
 
 ## Phase 10: offline
 

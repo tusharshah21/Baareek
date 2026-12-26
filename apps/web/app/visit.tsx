@@ -9,6 +9,7 @@ import type { Sample } from '../server/sample.ts';
 import type { VisitReply } from '../server/visit.ts';
 import { AlarmScreen, AnswerScreen, AskScreen } from './ask.tsx';
 import { BackScreen, startBack } from './back.tsx';
+import { CardScreen } from './card.tsx';
 import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
@@ -241,7 +242,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
         ) : (
           <Heard key={at} value={{ ...sent(data, 'tank' in step ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
             <div className="step">
-              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && !(step.name === 'back' && step.now === 'ask')) || question) && (
+              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
                 <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
               )}
               {offlineAt === at && (
@@ -253,6 +254,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
               {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}
+              {step.name === 'card' && <CardScreen result={step.result} card={step.card} go={go} />}
               {step.name === 'alarm' && <AlarmScreen alarm={step.alarm} />}
               {step.name === 'start' && (
                 <Screen title={say('start.title')}>

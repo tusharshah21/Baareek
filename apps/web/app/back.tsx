@@ -9,16 +9,16 @@ import { Button, keep, Screen } from './ui.tsx';
 /** The questions that the server says this label supports, with the sentences that are already on the screen. */
 export function startBack(result: Result, shown?: TankShown): Back {
   const asks = (shown?.reply ?? result).back.map((topic) => ({ topic, text: (topic === 'tank' ? shown?.reply.text : result.sentences.find((one) => one.topic === topic)?.text) ?? '' }));
-  return { asks, at: 0, result, ...(shown && { tank: shown.tank }), now: 'ask', isSecond: false, note: null };
+  return { asks, at: 0, result, card: (shown?.reply ?? result).card, ...(shown && { tank: shown.tank }), now: 'ask', isSecond: false, note: null };
 }
 
 /** One question of "say it back". It never says that the person failed, and every step can be skipped. */
 export function BackScreen({ back, go, onClip, isPractice }: { back: Back; go: Go; onClip: (clip: Blob) => void; isPractice: boolean }) {
   const { say, fixed } = useWords();
-  const { asks, at, now, note, result, tank } = back;
+  const { asks, at, now, note, result, card, tank } = back;
   const ask = asks[at];
   if (!ask) return null;
-  const next = () => { go(at + 1 < asks.length ? { ...back, name: 'back', at: at + 1, now: 'ask', isSecond: false, note: null } : { name: 'result', result }); };
+  const next = () => { go(at + 1 < asks.length ? { ...back, name: 'back', at: at + 1, now: 'ask', isSecond: false, note: null } : { name: 'card', result, card, ...(tank && { tank }) }); };
   if (now === 'ask') {
     return (
       <Screen title={say(`back.${ask.topic}`, { litres: String(tank?.litres) })}>

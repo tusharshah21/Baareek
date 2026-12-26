@@ -437,3 +437,45 @@ form,
     pointer-events: none;
   }
 }
+
+/* The picture card: the drawing and the large value can be understood without reading the sentence. */
+.point {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.5rem var(--space);
+  align-items: center;
+  padding: 0.75rem;
+  border: var(--rule);
+  background: var(--white);
+}
+
+.point > * {
+  grid-column: 1 / -1;
+}
+
+.point > svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 6rem;
+  height: 6rem;
+}
+
+.point > h2 {
+  grid-column: 2;
+  font-size: 1.25rem;
+}
+
+.point > .big {
+  grid-column: 2;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.drawing {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}

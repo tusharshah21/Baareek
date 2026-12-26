@@ -255,6 +255,10 @@ export const SCREEN_TEXT = {
   'back.shop': t('Please ask the shopkeeper to go through this with you.', 'कृपया दुकानदार से कहें कि वे आपके साथ इसे देख लें।', 'దయచేసి దీన్ని మీతో కలిసి చూడమని దుకాణదారుని అడగండి.'),
   'back.leaveOut': t('Skip this question', 'यह सवाल छोड़ें', 'ఈ ప్రశ్నను వదిలేయండి'),
 
+  'card.open': t('Picture card', 'चित्र कार्ड', 'బొమ్మల కార్డు'),
+  'card.title': t('Four things to remember', 'चार बातें याद रखें', 'గుర్తుంచుకోవలసిన నాలుగు విషయాలు'),
+  'card.label': t('Back to the label', 'लेबल पर वापस', 'లేబుల్‌కు తిరిగి'),
+
   'result.title': t('What the label says', 'लेबल पर क्या लिखा है', 'లేబుల్ ఏమి చెబుతోంది'),
   'topic.product': t('Product', 'दवा', 'మందు'),
   'topic.danger': t('Danger', 'खतरा', 'ప్రమాదం'),

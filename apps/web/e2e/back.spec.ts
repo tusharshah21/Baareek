@@ -89,5 +89,22 @@ test('it never blocks emergency or the label, and every question can be skipped'
   await press(page, 'Skip this question');
   await expect(title(page)).toHaveText(WAITING);
   await press(page, 'Skip this question');
+  await expect(title(page)).toHaveText('Four things to remember');
+});
+
+test('the picture card has four points with the confirmed values, and each can be heard', async ({ page }) => {
+  await page.goto('/');
+  await press(page, 'Try a made-up label');
+  await press(page, 'Picture card');
+  await expect(title(page)).toHaveText('Four things to remember');
+  await expect(page.locator('.point')).toHaveCount(4);
+  await expect(page.locator('.point > svg')).toHaveCount(4);
+  await expect(page.locator('.big')).toHaveText([/^200\sto\s300\sg\sper hectare$/, /^14\sdays$/]);
+  await expect(page.locator('.point').nth(1)).toContainText('Cover your skin, eyes, nose and mouth.');
+  await expectGoodScreen(page);
+  const spoken = page.waitForRequest('**/api/speak');
+  await press(page, 'Listen: What to wear');
+  expect((await spoken).postDataJSON()).toMatchObject({ say: 'gear' });
+  await press(page, 'Back to the label');
   await expect(title(page)).toHaveText('What the label says');
 });
