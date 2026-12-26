@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { phonePhoto } from './photo.ts';
 import { expectGoodScreen } from './look.ts';
 import { press, title } from './steps.ts';
 
@@ -254,4 +255,69 @@ test('distress that comes after going back and opening Emergency is there when t
   await page.waitForTimeout(300);
   await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('main a[href="tel:14416"]').first()).toBeVisible();
+});
+
+/** Holds each reply until the test lets it go. */
+async function holdReplies(page: Page): Promise<((next: object) => void)[]> {
+  const releases: ((next: object) => void)[] = [];
+  await page.route('**/api/ask', async (route) => {
+    const next = await new Promise<object>((resolve) => { releases.push(resolve); });
+    await route.fulfill({ json: next }).catch(() => undefined);
+  });
+  return releases;
+}
+const goBack = (page: Page) => page.evaluate(() => { window.history.back(); });
+
+test('a new photo that is still being prepared does not cover an emergency', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.createImageBitmap.bind(window);
+    window.createImageBitmap = (async (...args: Parameters<typeof real>) => {
+      await new Promise((resolve) => { setTimeout(resolve, 1500); });
+      return real(...args);
+    }) as typeof window.createImageBitmap;
+  });
+  await toAsk(page);
+  const releases = await holdReplies(page);
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(1);
+  await goBack(page);
+  await expect(title(page)).toHaveText('What the label says');
+  await goBack(page);
+  await expect(page.getByRole('button', { name: 'Try a made-up label' })).toBeVisible();
+  await page.locator('input[capture]').setInputFiles(await phonePhoto(page));
+  releases[0]?.({ next: 'alarm', alarm: 'emergency' });
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+});
+
+test('two alarms from two questions are both on the screen', async ({ page }) => {
+  await toAsk(page);
+  const releases = await holdReplies(page);
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(1);
+  await goBack(page);
+  await press(page, 'Ask a question');
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(2);
+  releases[0]?.({ next: 'alarm', alarm: 'emergency' });
+  await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
+  releases[1]?.({ next: 'alarm', alarm: 'distress' });
+  await expect(page.locator('main a[href="tel:14416"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="tel:1800116117"]').first()).toBeVisible();
+});
+
+test('distress that waited under the card is played when the card is closed', async ({ page }) => {
+  await toAsk(page);
+  const releases = await holdReplies(page);
+  const asked: string[] = [];
+  page.on('request', (request) => { if (request.url().endsWith('/api/speak')) asked.push((request.postDataJSON() as { say: string }).say); });
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(1);
+  await page.locator('.top .emergency').click();
+  releases[0]?.({ next: 'alarm', alarm: 'distress' });
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
+  await expect.poll(() => asked).toEqual(['distress']);
 });

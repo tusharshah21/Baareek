@@ -83,8 +83,21 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   useEffect(() => {
     if (!isAuto) return undefined;
     // Never over the emergency card, or anything else that covers the screen.
-    const timer = setTimeout(() => { if (!document.querySelector('dialog[open]')) void press(); }, 0);
-    return () => { clearTimeout(timer); };
+    const timer = setTimeout(() => {
+      if (!document.querySelector('dialog[open]')) void press();
+      // Under an open card, an alarm waits until the card is closed. `close` does not bubble.
+      else if (say === 'emergency' || say === 'distress') document.addEventListener('close', onClose, true);
+    }, 0);
+    const onClose = () => {
+      if (document.querySelector('dialog[open]')) return;
+      document.removeEventListener('close', onClose, true);
+      // After the card has stopped its own sound.
+      setTimeout(() => { if (isHere.current) void press(); }, 0);
+    };
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('close', onClose, true);
+    };
     // Once, when the screen opens. `press` changes with each state.
   }, []);
 

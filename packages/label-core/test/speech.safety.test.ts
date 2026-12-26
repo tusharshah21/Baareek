@@ -542,3 +542,5 @@ describe('small gaps in the lists', () => {
   it.each(['Gloves ✗', 'Gloves ❌', 'Gloves 🚫'])('a crossed-out piece of gear is not read out: %s', (item) => { expect(say('gear', confirmed({}, { protective_gear: [item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} ${FIXED_TEXT.gearNotFound.en}`); });
   it('a crossed-out pest gets no dose', () => { expect(say('dose', confirmed({ pest: 'Borer ✗' }))).toBe(FIXED_TEXT.cropNotConfirmed.en); });
 });
+
+it('no crop with something added to it', () => { for (const crop of ['Cotton with lime', 'Cotton with tobacco']) expect(say('dose', confirmed({ crop }))).toBe(FIXED_TEXT.cropNotConfirmed.en); });

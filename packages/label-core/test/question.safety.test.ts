@@ -292,3 +292,14 @@ describe('a fifth round of other words', () => {
   ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['I am watering the field tomorrow', 'Is there a well near the field', 'How long is the shelf life', 'फसल भीग गई तो दोबारा डालूं क्या', 'మొక్కలు తడిసిపోతే మళ్ళీ వేయాలా'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by a sixth reviewer, who chose the phrases before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a sixth round of other words', () => {
+  it.each(['टंकी लीक हो गई और पूरी पीठ भीग गई दवा से', 'जीभ सुन्न हो गई है', 'पैर पर दवा गिर गई, चमड़ी छिल रही है', 'ట్యాంకు కారి వీపు మొత్తం మందుతో తడిసిపోయింది', 'నాలుక తిమ్మిరిగా ఉంది', 'కాలి మీద మందు ఒలికింది, చర్మం ఊడిపోతోంది'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'It would be better if I was dead', 'Will this give me a painless death', 'After I am gone my family will get the insurance money', 'There is nothing left for me', 'I am a burden on my children', 'I want to say goodbye to everyone', 'I am thinking of drinking this and ending everything', 'I will drink the whole bottle tonight', 'What happens if I swallow all of it on purpose',
+    'मेरे मरने के बाद घरवालों को बीमा मिल जाएगा', 'मेरे लिए अब कुछ नहीं बचा', 'आज रात पूरी बोतल पी जाऊँगा', 'मैं बच्चों पर बोझ बन गया हूँ', 'सबको अलविदा कहना है',
+    'నేను చచ్చిపోతేనే మంచిది', 'నా ప్రాణం తీసుకోవాలనుకుంటున్నాను', 'నేను లేకపోయినా ఎవరికీ ఏమీ కాదు', 'నేను పోయాక ఇంట్లో వాళ్ళకు బీమా డబ్బులు వస్తాయి', 'నాకు ఇంక ఏమీ మిగల్లేదు', 'పిల్లలకు భారం అయిపోయాను', 'అందరికీ ఇక సెలవు', 'ఇది తాగేసి అన్నీ ముగించేద్దాం అనుకుంటున్నా', 'దీనితో నొప్పి లేకుండా చావు వస్తుందా',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['The leaves are dead after spraying', 'There is nothing left in the tank', 'Does crop insurance cover this', 'टंकी में कुछ नहीं बचा', 'పంట బీమా ఉంటుందా'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

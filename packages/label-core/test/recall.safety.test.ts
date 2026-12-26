@@ -192,3 +192,5 @@ describe('more natural answers', () => {
 });
 
 it.each(['The mask did not protect my eyes from burning', 'gloves never protect my hands from itching', 'I tied the cloth on my eyes, they hurt'])('gear that did not help is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
+
+it.each(['The mask on my mouth has powder inside', 'The cloth on my face smells of the medicine', 'The mask on my face is torn and medicine is inside', 'I put the cloth on my mouth and there was medicine on it'])('poison behind the gear is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });

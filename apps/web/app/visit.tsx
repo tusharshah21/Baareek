@@ -1,6 +1,6 @@
 'use client';
 
-import { offeredLanguages, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
+import { offeredLanguages, type Alarm, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import type { AskReply } from '../server/ask.ts';
 import type { BackReply } from '../server/back.ts';
@@ -75,7 +75,19 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean } | null>(null);
   /** For a reply that comes when another screen is open. */
   const latest = useRef(go);
-  useEffect(() => { latest.current = go; }, [go]);
+  const open = useRef<Alarm>(null);
+  const alarm = step.name === 'alarm' ? step.alarm : null;
+  useEffect(() => {
+    latest.current = go;
+    open.current = alarm;
+  }, [go, alarm]);
+  /** Goes up with each alarm, so that what was started before it cannot cover it. */
+  const alarms = useRef(0);
+  /** Over whatever is open. An emergency and distress, from two questions, are both shown. */
+  const raise = (found: NonNullable<Alarm>) => {
+    alarms.current += 1;
+    latest.current({ name: 'alarm', alarm: open.current && open.current !== found ? 'both' : found });
+  };
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
@@ -110,8 +122,11 @@ function Flow({ isPractice }: { isPractice: boolean }) {
       note(response);
       const reply = (await response.json()) as T;
       if ((reply as { next?: string }).next !== 'alarm') return request.hasLeft ? 'back' : reply;
-      // An alarm ends whatever else runs, so no later reply can cover it.
-      if (running.current !== request) running.current.control.abort('back');
+      // An alarm ends whatever else runs, so no later reply can cover it. Another question goes on, because it can hold an alarm too.
+      if (running.current !== request) {
+        if (running.current.isQuestion) running.current.hasLeft = true;
+        else running.current.control.abort('back');
+      }
       setBusy(null);
       return reply;
     } catch {
@@ -123,12 +138,14 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   };
 
   const look = async (side: Side, file: File) => {
+    const before = alarms.current;
     const picture = await prepare(file);
+    if (before !== alarms.current) return;
     // A new photo of the table clears the old reading and everything that was typed.
     // The photo itself is for the doctor from now on, whether or not it can be read.
     const change = side === 'table' ? NOTHING : {};
-    const before = side === 'table' ? {} : data.taken;
-    go(picture ? { name: 'look', side, picture } : { name: 'problem', side, problem: 'not a photo', picture }, { ...change, taken: picture ? { ...before, [side]: picture.url } : data.taken });
+    const kept = side === 'table' ? {} : data.taken;
+    go(picture ? { name: 'look', side, picture } : { name: 'problem', side, problem: 'not a photo', picture }, { ...change, taken: picture ? { ...kept, [side]: picture.url } : data.taken });
   };
 
   const openSample = async () => {
@@ -200,7 +217,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     else if (!reply || 'problem' in reply) {
       if (reply?.problem === 'reload') window.location.reload();
       else go({ name: 'ask', result, note: 'ask.notChecked' });
-    } else if (reply.next === 'alarm') latest.current({ name: 'alarm', alarm: reply.alarm });
+    } else if (reply.next === 'alarm') raise(reply.alarm);
     else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
     else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else go({ name: 'ask', result, note: ({ 'not heard': 'ask.notHeard', 'not checked': 'ask.notChecked', 'no answer': 'ask.noAnswer' } as const)[reply.next] });
@@ -219,7 +236,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     else if (!reply || 'problem' in reply) {
       if (reply?.problem === 'reload') window.location.reload();
       else go({ ...back, name: 'back', note: 'back.notChecked' });
-    } else if (reply.next === 'alarm') latest.current({ name: 'alarm', alarm: reply.alarm });
+    } else if (reply.next === 'alarm') raise(reply.alarm);
     else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else if (reply.next === 'understood') go({ ...back, name: 'back', now: 'right' });
     else if (reply.next === 'once more') go({ ...back, name: 'back', now: back.isSecond ? 'shopkeeper' : 'once more' });
