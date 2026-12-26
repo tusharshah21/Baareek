@@ -8,16 +8,18 @@ type InEachLanguage = Record<Language, string>;
 export const HELPLINES = { emergency: '112', poisons: '1800 116 117', distress: '14416', farming: '1800-180-1551' } as const;
 const { emergency, poisons, distress, farming } = HELPLINES;
 
+const caution = {
+  en: 'I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.',
+  hi: 'मुझे इस लेबल के बारे में अभी पक्का नहीं है। इसे खतरनाक मानें, अपनी त्वचा, आँखें, नाक और मुँह ढकें, और दुकानदार से पूछें।',
+  te: 'ఈ లేబుల్ గురించి నాకు ఇంకా ఖచ్చితంగా తెలియదు. దీన్ని ప్రమాదకరంగా భావించండి. మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి. దుకాణదారుని అడగండి.',
+} as const;
+
 /**
  * Safety text. Ask the project owner before changing a word.
  * The Hindi and Telugu are drafts. Nobody hears them until a native speaker is recorded in REVIEWS.
  */
 export const FIXED_TEXT = {
-  caution: {
-    en: 'I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.',
-    hi: 'मुझे इस लेबल के बारे में अभी पक्का नहीं है। इसे खतरनाक मानें, अपनी त्वचा, आँखें, नाक और मुँह ढकें, और दुकानदार से पूछें।',
-    te: 'ఈ లేబుల్ గురించి నాకు ఇంకా ఖచ్చితంగా తెలియదు. దీన్ని ప్రమాదకరంగా భావించండి. మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి. దుకాణదారుని అడగండి.',
-  },
+  caution,
   emergency: {
     en: `This is an emergency. Call ${emergency} now. Call the National Poisons Information Centre on ${poisons}. Go to a hospital now. Take the bottle, packet or label with you.`,
     hi: `यह आपातकाल है। अभी ${emergency} पर फ़ोन करें। राष्ट्रीय विष सूचना केंद्र को ${poisons} पर फ़ोन करें। अभी अस्पताल जाएँ। बोतल, पैकेट या लेबल साथ ले जाएँ।`,
@@ -88,6 +90,11 @@ export const FIXED_TEXT = {
     en: 'Not checked by area.',
     hi: 'क्षेत्र के हिसाब से जाँचा नहीं गया।',
     te: 'విస్తీర్ణం ప్రకారం తనిఖీ చేయలేదు.',
+  },
+  /** Approved in English only. The other languages say the caution until this sentence is translated and reviewed. */
+  waitingWords: {
+    ...caution,
+    en: 'The label prints words here, not a number of days to wait before harvest. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer to read it to you before you harvest.',
   },
 } satisfies Record<string, InEachLanguage>;
 export type FixedText = keyof typeof FIXED_TEXT;

@@ -167,6 +167,6 @@ test('names the unread field apart from the ones that differ', () => {
 test('words in the waiting column are recorded, and never spoken as "not on this label"', () => {
   const { out } = demo(['1', ...RIGHT.slice(0, 3), 'wet treatment', ...ALL_MATCH], withLabel({ uses: [{ ...USE, waiting_period_text: 'Wet slurry treatment' }] }));
   assert.match(out, /Record: the waiting column has words, not days: wet treatment\./);
-  assert.match(out, CAUTION);
+  assert.match(out, /The label prints words here, not a number of days to wait before harvest\./);
   assert.doesNotMatch(out, /That is not on this label/);
 });

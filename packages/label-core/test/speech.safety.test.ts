@@ -39,7 +39,7 @@ describe('fixed text', () => {
   const names = Object.keys(FIXED_TEXT) as FixedText[];
 
   it('exists in English, Hindi and Telugu, each in its own script', () => {
-    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea']);
+    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea', 'waitingWords']);
     for (const name of names) {
       expect(FIXED_TEXT[name].en).toMatch(/[a-z]{3}/i);
       expect(FIXED_TEXT[name].hi).toMatch(/\p{Script=Devanagari}{3}/u);
@@ -67,6 +67,7 @@ describe('fixed text', () => {
     expect(FIXED_TEXT.mixing.en).toBe("I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.");
     expect(FIXED_TEXT.notice.en).toBe('This reads the label. It does not replace the label or an expert.');
     expect(FIXED_TEXT.expiry.en).toBe('Check the expiry date on your pack.');
+    expect(FIXED_TEXT.waitingWords.en).toBe('The label prints words here, not a number of days to wait before harvest. That does not mean it is safe to harvest at any time. Ask the shopkeeper or agriculture officer to read it to you before you harvest.');
     expect(FIXED_TEXT.gearMinimum.en).toBe('Cover your skin, eyes, nose and mouth.');
   });
 
@@ -358,7 +359,11 @@ describe('words in the waiting column that are not a number of days', () => {
     ['Wet slurry treatment', 'nothing printed'],
     ['-', 'safe to harvest at any time'],
   ])('never give "not on this label", and no word of them is spoken: read %j, typed %j', (waiting_period_text, waiting) => {
-    expect(say('waiting', confirmed({ waiting_period_text }, {}, { waiting }))).toBe(FIXED_TEXT.caution.en);
+    expect(say('waiting', confirmed({ waiting_period_text }, {}, { waiting }))).toBe(FIXED_TEXT.waitingWords.en);
+  });
+
+  it('give the caution in a language where the sentence is not approved yet', () => {
+    for (const language of ['hi', 'te'] as const) expect(say('waiting', confirmed({}, {}, { waiting: 'wet treatment' }), reviewed(language))).toBe(FIXED_TEXT.caution[language]);
   });
 
   it('do not change the other answers', () => {
