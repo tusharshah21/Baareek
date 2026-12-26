@@ -1,4 +1,4 @@
-import type { Row } from './label.ts';
+import { printed, type Row } from './label.ts';
 import { basisText, NOTHING_PRINTED, readAmounts, type Table } from './rows.ts';
 import { parseBasis, parseDose, parseTime, parseWater, type Basis, type Dose, type DoseUnit, type Time, type Water } from './values.ts';
 
@@ -41,8 +41,7 @@ function answers(row: Row, headings: Table['headings']): Record<BlindField, stri
 }
 
 /** Words printed where a number should be, such as "wet treatment". Null for a number, a dash, a blank or "nothing printed". */
-export const wordsIn = (text: string | null): string | null =>
-  text !== null && parseTime(text, null).why === 'no number' && !/^nothing printed$/i.test(text.trim()) ? text.trim() : null;
+export const wordsIn = (text: string | null): string | null => (parseTime(text, null).why === 'no number' ? printed(text) : null);
 
 const asRow = ({ dose, basis, water, waiting }: Typing): Row => ({
   ...NOT_READ,

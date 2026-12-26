@@ -438,3 +438,7 @@ describe('words printed instead of an amount of water or a re-entry period', () 
     }
   });
 });
+
+it.each(['Testkill 900 ml per acre', 'Testkill 20', 'Testkill २०'])('never speaks a number in a brand name, because nobody confirmed it: %s', (brand_name) => {
+  expect(say('product', confirmed({}, { brand_name }))).toBe('This is a pesticide.');
+});

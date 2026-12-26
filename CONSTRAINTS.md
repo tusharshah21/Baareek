@@ -72,7 +72,7 @@ CLAUDE.md asks for a yes before adding a dependency. This list is the request fo
 
 ## Exceptions
 
-Each one needs a reason, an owner and an expiry date within 90 days, and a yes from the project owner. A row allows one exact line to be removed from one exact test file, once. The floor guard keeps a fingerprint of each approved row, so a new or edited row allows nothing.
+Each one needs a reason, an owner and an expiry date within 90 days, and a yes from the project owner. A row allows one exact line to be removed from one exact test file, once. The floor guard keeps a fingerprint of each approved row, so a new or edited row allows nothing until its fingerprint is added to `scripts/floor-guard.mjs`. The guard cannot tell who added a fingerprint. Look at every change to that list.
 
 | Rule | Path | Exact line removed | Reason | Owner | Expires |
 |---|---|---|---|---|---|

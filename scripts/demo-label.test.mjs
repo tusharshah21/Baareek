@@ -171,3 +171,30 @@ test('words in the waiting column are recorded, and never spoken as "not on this
   assert.match(out, /The label prints words here, not a number of days to wait before harvest\./);
   assert.doesNotMatch(out, /That is not on this label/);
 });
+
+test('a strength that does not fit cannot be escaped by saying that it cannot be read', () => {
+  const label = withLabel({ uses: [{ ...USE, formulation_dose_text: '500-750' }] });
+  const typed = ['500-750 g', 'per hectare', '500 L', '14 days'];
+  const { out, status } = demo(['1', ...typed, ...typed, 'y', 'x', '500-750 g', 'per hectare', '500-750 g', 'per hectare', ...ALL_MATCH], label);
+  assert.match(out, CAUTION);
+  assert.doesNotMatch(out, /7\. Confirmed/);
+  assert.equal(status, 1);
+  const own = demo(['1', ...RIGHT, '50%', 'x', '200-300 g', 'per hectare', ...ALL_MATCH], withLabel({ active_ingredients: [{ name: 'Testin', strength_text: null }] }));
+  assert.match(own.out, CAUTION);
+});
+
+test('shows where the unit of the re-entry period comes from', () => {
+  const { out } = demo(['1', ...RIGHT, ...ALL_MATCH], withLabel({ heading_reentry_period: 'hours', uses: [{ ...USE, reentry_period_text: '2' }] }));
+  assert.match(out, /Re-entry period: 2 \(unit from the column heading: hours\)/);
+});
+
+test('asks again when "n" is typed for what is printed', () => {
+  const { out } = demo(['1', ...RIGHT, 'y', 'y', 'n', 'DANGER', 'y', 'y', 'y', 'y', 'y']);
+  assert.equal(out.split('Signal word:').length - 1, 2);
+  assert.match(out, /The label says: DANGER\./);
+});
+
+test('the live test also needs a person at the keyboard', () => {
+  const { out } = demo(['yes'], { script: 'test-live', args: [photo], env: { SARVAM_API_KEY: PLACEHOLDER } });
+  assert.match(out, /A person has to type at the keyboard\. Nothing was sent\./);
+});

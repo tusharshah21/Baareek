@@ -13,7 +13,7 @@ const row = ({ file = 'a.test.ts', line = OLD, expires = '2999-01-01' } = {}) =>
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 
 /** Runs the guard on a change from `before` to `after`, with `rows` in the table and `approved` rows known to the guard. */
-function guard({ before, after, rows = [row()], approved = rows }) {
+function guard({ before, after, gone = [], rows = [row()], approved = rows }) {
   const dir = mkdtempSync(join(tmpdir(), 'floor-guard-'));
   try {
     const git = (...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'core.autocrlf=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, stdio: 'pipe' });
@@ -27,6 +27,8 @@ function guard({ before, after, rows = [row()], approved = rows }) {
     git('add', '-A');
     git('commit', '-q', '-m', 'base');
     put({ ...after, 'CONSTRAINTS.md': ['## Exceptions', ...rows] });
+    for (const name of gone) rmSync(join(dir, name));
+    if (gone.length > 0) git('add', '-A');
     const { status, stderr } = spawnSync(process.execPath, ['scripts/floor-guard.mjs', '--base', 'main'], { cwd: dir, encoding: 'utf8' });
     return { status, stderr };
   } finally {
@@ -79,4 +81,16 @@ test('an expired exception allows nothing', () => {
 
 test('an exception does not cover a deleted test file or a skipped test', () => {
   blocks({ before: { 'a.test.ts': ['x', OLD] }, after: { 'a.test.ts': ['x', ['it', 'skip()'].join('.')] } }, 'test-made-easier');
+});
+
+test('blocks a test that is skipped on a condition, or runs alone', () => {
+  for (const how of ['skipIf(true)', 'runIf(false)', 'only']) {
+    blocks({ before: { 'a.test.ts': ['x'] }, after: { 'a.test.ts': ['x', ['it', `${how}('x', y);`].join('.')] } }, 'test-made-easier');
+  }
+});
+
+test('blocks a test file that is renamed so that it no longer runs', () => {
+  const { status, stderr } = guard({ before: { 'a.test.ts': ['x', OLD] }, after: { 'a.old.ts': ['x', OLD] }, gone: ['a.test.ts'], rows: [] });
+  assert.equal(status, 1);
+  assert.match(stderr, /\[test-deleted\]/);
 });

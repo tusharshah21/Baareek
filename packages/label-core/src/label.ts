@@ -79,3 +79,10 @@ export function parseLabel(input: unknown): { reading: Reading; headings: Headin
     },
   };
 }
+
+const NOTHING = /^nothing printed$|^not (?:mentioned|visible|printed)\.?$/i;
+/** Null for a blank, and for words that only say that nothing is printed. */
+export const printed = (text: string | null): string | null => (text?.trim() && !NOTHING.test(text.trim()) ? text.trim() : null);
+
+/** Also null for a dash, "none" or "nil". Those are answers for a pack, but in a table cell they are printed words. */
+export const statement = (text: string | null): string | null => (/^(?:none|nil|n\/?a|not (?:applicable|available|given)|\p{P}+)\.?$/iu.test(text?.trim() ?? '') ? null : printed(text));

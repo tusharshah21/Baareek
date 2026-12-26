@@ -27,6 +27,12 @@ export async function connect({ isMock, limit = LIMIT, usual, most, ask }) {
     const change = { [`${MOCK_JOB}/results`]: { ...EXTRACT_REPLY, result: { ...EXTRACT_REPLY.result, ...label } } };
     return new Sarvam({ key: 'mock', limit: LIMIT, fetch: mockSarvam(change).fetch, wait: () => Promise.resolve() });
   }
+  // Only a person may spend money or confirm a label. Piped answers could come from a program or an AI.
+  if (!process.stdin.isTTY) {
+    console.log('A person has to type at the keyboard. Nothing was sent.');
+    process.exitCode = 1;
+    return null;
+  }
   console.log(`This calls Sarvam. Usual cost ${rupees(usual)}, at most ${rupees(Math.min(most, limit))}, with GST. It stops before passing ${rupees(limit)}.`);
   if ((await ask('Type yes to spend it:'))?.toLowerCase() !== 'yes') {
     console.log('Nothing was sent.');

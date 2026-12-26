@@ -38,7 +38,8 @@ function template(label: Speakable, index: number | null, topic: Topic, language
   const wording = WORDING[language];
   switch (topic) {
     case 'product':
-      return wording.product(label.brand);
+      // Nobody confirms the brand, so a number in it is not spoken (SPEC R4).
+      return wording.product(label.brand && !/\p{Nd}/u.test(label.brand) ? label.brand : null);
     case 'danger': {
       const colour = COLOURS.find((one) => one === label.colour);
       const parts = [colour && wording.diamond(wording.colours[colour]), label.signalWord && wording.labelSays(endSentence(label.signalWord))];

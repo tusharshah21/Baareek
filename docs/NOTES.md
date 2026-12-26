@@ -299,3 +299,18 @@ The rules are in SPEC 10.2. Every saved result was replayed with the code before
 ## Merge of Phase 5 (26 December 2026)
 - **No person has run the live journey end to end yet.** It must be done before Phase 6 is marked finished. The project owner decided that it no longer blocks the merge.
 - "Not on this label" is gone from every answer. The owner approved a sentence for each topic, in English only (exceptions E7 to E10 and SPEC R1).
+
+### Review before the merge
+An independent reviewer read the full difference from main. Nothing critical. Fixed, each with a test that failed first:
+- Saying "I cannot read the strength" cleared a strength check that had failed, and the misread dose was then spoken.
+- The unit of a re-entry period came from a heading that the person never saw.
+- "Nothing printed", "none" or "not mentioned" was spoken as the label's own words, in place of the approved sentence.
+- A number in a brand name was spoken although nobody confirmed it.
+- `pnpm test:live` accepted a piped "yes". It now needs a person at the keyboard.
+- The floor guard missed conditional skips, tests that run alone and renamed test files.
+
+Not fixed, for Phase 6 or later:
+- Nobody confirms the brand and storage text yet (6.4).
+- When a corrected strength rejects a row late, water and waiting period are not typed a second time (6.4). They had already matched the reading once.
+- The strength check does not look at the formulation field, so grams for a liquid are not caught there (13.1).
+- The floor guard cannot tell who approved an exception. Only looking at the change can.

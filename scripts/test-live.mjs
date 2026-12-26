@@ -28,7 +28,7 @@ async function tryPhoto(sarvam, path) {
 }
 
 const { ask, close } = asker();
-const sarvam = await connect({ isMock: flags.mock, limit: Number(flags.limit), usual: photos.length * 1.25 + 0.1, most: photos.length * 2.73 + 0.1, ask });
+const sarvam = await connect({ isMock: flags.mock, limit: Number(flags.limit), usual: photos.length * 1.25 + 0.1, most: photos.length * 2.73 + 0.2, ask });
 if (sarvam) {
   try {
     for (const [title, group] of [['Clean crops from PDF', photos.filter(isClean)], ['Real photos', photos.filter((path) => !isClean(path))]]) {

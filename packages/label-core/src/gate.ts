@@ -1,5 +1,5 @@
 import { BlindRow, wordsIn } from './blind.ts';
-import type { Ingredient, Reading } from './label.ts';
+import { statement, type Ingredient, type Reading } from './label.ts';
 import { basisText, notRead, whyBlocked, type NotRead, type RowResult, type Table } from './rows.ts';
 import { checkStrength, isTechnical, isTechnicalAmount, withoutTechnical, type Check } from './strength.ts';
 import { parseDose, parseTime, type Dose, type Time } from './values.ts';
@@ -68,13 +68,18 @@ function settleStrengths(reading: Reading, strengths: StrengthAnswer[]): Ingredi
 const isSameDose = (a: Dose, b: Dose | null): boolean =>
   a.min === b?.min && a.max === b.max && a.unit === b.unit && basisText(a.basis) === basisText(b.basis);
 
-/** SPEC 10.2: the strength check on the dose a person typed. `isCorrected` when it is not what the AI read, or the AI read nothing usable. */
-export function checkTyped(from: CheckedReading, index: number, { dose }: BlindRow, strengths: StrengthAnswer[]): Check & { isCorrected: boolean } {
+/**
+ * SPEC 10.2: the strength check on the dose a person typed. `isCorrected` when it is not what the AI read, or the AI read nothing usable.
+ * `needsPerson` when no check could settle a corrected dose, or one that failed the check as the AI read it.
+ */
+export function checkTyped(from: CheckedReading, index: number, { dose }: BlindRow, strengths: StrengthAnswer[]): Check & { isCorrected: boolean; needsPerson: boolean } {
   const row = from.reading.uses[index];
-  if (!row) return { status: 'not checked', reason: 'This row is not in the reading.', isCorrected: true };
+  if (!row) return { status: 'not checked', reason: 'This row is not in the reading.', isCorrected: true, needsPerson: true };
   const { status, reason } = checkStrength(row, from.headings, settleStrengths(from.reading, strengths), dose);
   const read = parseDose(row.formulation_dose_text, { unit: from.headings.formulation, basis: row.area_basis }).value;
-  return { status, reason, isCorrected: !isSameDose(dose, read) };
+  const isCorrected = !isSameDose(dose, read);
+  const hasFailed = checkStrength(row, from.headings, from.reading.active_ingredients).status === 'failed';
+  return { status, reason, isCorrected, needsPerson: status === 'not checked' && (isCorrected || hasFailed) };
 }
 
 /** SPEC 10.2: the strength check again, with the strengths a person settled. It can reject a row but never clear one. */
@@ -117,7 +122,7 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
   );
   if (ingredients.length === 0 || strengths.length !== reading.active_ingredients.length) missing.push('ingredient strength');
   const formulation = settle('formulation', confirmation.formulation, reading.formulation);
-  const signalWord = settle('signal word', confirmation.signalWord, reading.signal_word);
+  const signalWord = statement(settle('signal word', confirmation.signalWord, reading.signal_word));
   const colour = settle('diamond colour', confirmation.colour, reading.triangle_colour);
   if (colour && !COLOURS.includes(colour)) missing.push('diamond colour');
   if (!confirmation.isGearListComplete) missing.push('the protective gear list');
@@ -134,8 +139,8 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
       missing.push(BLOCKED.area);
       return [];
     }
-    const { status, isCorrected } = checkTyped(from, index, blind, strengths);
-    if (status === 'failed' || (status === 'not checked' && isCorrected)) {
+    const { status, isCorrected, needsPerson } = checkTyped(from, index, blind, strengths);
+    if (status === 'failed' || needsPerson) {
       missing.push(status === 'failed' ? BLOCKED.strength : BLOCKED.person);
       return [];
     }
@@ -149,7 +154,8 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
     };
     const [crop, pest] = [name('crop'), name('pest')];
     const reentryText = settle('re-entry period', answers.reentry, row.reentry_period_text, isRejected);
-    const reentry = parseTime(reentryText, headings.reentry);
+    // A person who types it gives the unit too, because the heading is only what the AI read.
+    const reentry = parseTime(reentryText, answers.reentry.choice === 'fixed' ? null : headings.reentry);
     if (reentryText && reentry.why && reentry.why !== 'no number' && reentry.why !== 'dash only') missing.push('re-entry period');
     record.words.push({ ...blind.words, reentry: reentry.value ? null : (wordsIn(reentryText) ?? wordsIn(row.reentry_period_text)) });
     return { crop, pest, dose: blind.dose, water: blind.water, waiting: blind.waiting, reentry: reentry.value };
@@ -157,7 +163,17 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
 
   return {
     missing,
-    facts: { brand: reading.brand_name, ingredients, formulation, signalWord, colour, gear: reading.protective_gear, storage: reading.storage_disposal, rows, record },
+    facts: {
+      brand: statement(reading.brand_name),
+      ingredients,
+      formulation,
+      signalWord,
+      colour,
+      gear: reading.protective_gear.flatMap((item) => statement(item) ?? []),
+      storage: statement(reading.storage_disposal),
+      rows,
+      record,
+    },
   };
 }
 

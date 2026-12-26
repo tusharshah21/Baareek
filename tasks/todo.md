@@ -127,7 +127,7 @@ You can see: you photograph a pack, correct what is wrong, confirm it, and publi
   - Done when: fields arrive with position; units printed only in the heading are read or left for the reviewer, never guessed; text in a photo never changes the app; upload size, rate and daily spend are limited.
   - Check: `pnpm test:e2e` with mocks, including a photo that carries an instruction; then one approved live run.
 - [ ] **6.4 Confirm and publish** | needed to submit | SPEC 4 (F3, F9), 5 (R3), 7.2, 10.3 | after: 6.1, 6.3
-  - Done when: dose values are typed before the reading is shown (4.8); each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; every row is confirmed or marked "not confirmed", and a crop on a marked row gets the caution, never "not on the label"; the reviewer confirms that every printed crop is on the list and can add a missing one as "not confirmed"; asking about a crop that was not read gives the approved sentence in SPEC 10.2 and the caution; visit-only confirmation saves nothing.
+  - Done when: dose values are typed before the reading is shown (4.8); each critical field sits beside its crop; each check shows as passed, failed or not checked; rejected rows are empty; the box can be dragged; the gear list must be confirmed complete; every row is confirmed or marked "not confirmed", and a crop on a marked row gets the caution, never "not on the label"; the reviewer confirms that every printed crop is on the list and can add a missing one as "not confirmed"; brand and storage text are shown for confirmation; when a corrected strength rejects a row, water and waiting period are typed again too; asking about a crop that was not read gives the approved sentence in SPEC 10.2 and the caution; visit-only confirmation saves nothing.
   - Check: `pnpm test:e2e` for the shopkeeper journey; `pnpm test:safety`.
 - [ ] **6.5 Find a label already checked** | makes it stronger | SPEC 4 (F9), 10.4 | after: 6.4
   - Done when: a barcode or a full match on brand, ingredient, strength and formulation finds it, and a person confirms; anything less is a new label.
@@ -243,6 +243,7 @@ You can see: the release checklist is fully ticked.
 
 ## Later
 
+- Let the strength check use the formulation field, so grams for a liquid such as SC are not checked against it (13.1).
 - Test the checks on new products and real phone photos before trusting them.
 - Test crop, enlargement and instruction one at a time.
 - Compare each row's A.I. to formulation ratio with the rest of its table, to catch a misread inside the 15%.

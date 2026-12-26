@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { BLOCKED, BlindRow, Speakable, Speech, checkTable, checkTyped, forBlindEntry, isTechnical, isTechnicalAmount, namesOtherBasis, notRead, offeredLanguages, recheckStrength, shownName, wordsFrom } from '../packages/label-core/src/index.ts';
+import { BLOCKED, BlindRow, Speakable, Speech, checkTable, checkTyped, forBlindEntry, isTechnical, isTechnicalAmount, namesOtherBasis, notRead, offeredLanguages, parseTime, recheckStrength, shownName, wordsFrom } from '../packages/label-core/src/index.ts';
 import { SarvamError, checkPhoto, photoFrom, readLabel, speak } from '../packages/sarvam/src/index.ts';
 import { asker, connect, rupees, showCalls } from './live.mjs';
 
@@ -97,9 +97,9 @@ async function settleStrength(ask, from, index, typings, firstBlind) {
     again = ['dose', 'basis'];
   }
   const blind = await typeRow(ask, typings, reading(strengths), again);
-  const { status, isCorrected } = checkTyped(from, index, blind, strengths);
+  const { status, needsPerson } = checkTyped(from, index, blind, strengths);
   if (status === 'failed') throw new Blocked('The strength and the doses on this row still do not fit each other.');
-  if (status === 'not checked' && isCorrected) throw new Blocked('The typed dose differs from the reading, and no check could settle it. It needs a second person.');
+  if (needsPerson || (again.length > 0 && status !== 'passed')) throw new Blocked('No check could settle the typed dose. It needs a second person.');
   return { strengths, blind };
 }
 
@@ -109,9 +109,12 @@ async function confirm(ask, from, index, { strengths, blind }) {
   const { reading } = from;
   const isRejected = recheckStrength(from, strengths).checks[index].rejected;
   const row = reading.uses[index];
+  const reentryUnit = parseTime(row.reentry_period_text, null).why === 'unit missing' ? ` (unit from the column heading: ${from.headings.reentry ?? 'none'})` : '';
   const why = isRejected ? 'this row failed a check' : notRead(row).length > 0 ? 'a field on this row could not be read' : null;
   const settle = async (name, read, hide = false) => {
-    const text = await answer(ask, hide ? `${name}: ${why}, so type it from the photo, or x:` : `${name}: ${read ?? '(nothing read)'}`);
+    let text;
+    do text = await answer(ask, hide ? `${name}: ${why}, so type it from the photo, or x:` : `${name}: ${read ?? '(nothing read)'}`);
+    while (/^no?$/i.test(text));
     if (text.toLowerCase() === 'y') return { choice: 'matches' };
     return text.toLowerCase() === 'x' ? { choice: 'cannot read' } : { choice: 'fixed', text };
   };
@@ -126,7 +129,7 @@ async function confirm(ask, from, index, { strengths, blind }) {
         index,
         crop: await settle('Crop', row.crop, why !== null),
         pest: await settle('Pest', row.pest, why !== null),
-        reentry: await settle('Re-entry period', row.reentry_period_text, isRejected),
+        reentry: await settle('Re-entry period', row.reentry_period_text && row.reentry_period_text + reentryUnit, isRejected),
         blind,
       },
     ],
@@ -198,11 +201,6 @@ async function journey(sarvam, photo, name, ask) {
 if (positionals.length !== 1 || !['en', 'hi', 'te'].includes(flags.lang)) {
   console.log('Use: pnpm demo:label <image> [--lang en|hi|te] [--limit rupees] [--mock]');
   process.exit(2);
-}
-// Only a person may confirm a label. Piped answers could come from a program or an AI.
-if (!flags.mock && !process.stdin.isTTY) {
-  console.log('A person has to type at the keyboard. Nothing was sent.');
-  process.exit(1);
 }
 const { ask, close } = asker();
 let sarvam = null;

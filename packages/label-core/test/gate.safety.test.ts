@@ -559,3 +559,35 @@ it('keeps words printed for the re-entry period, even when the person cannot rea
   expect(reentryWords({ choice: 'cannot read' })).toBe('When dry');
   expect(reentryWords(fixed('24 hours'))).toBeNull();
 });
+
+describe('found in the review before the Phase 5 merge', () => {
+  const one = (change: object, pack: object = {}) => read({ uses: [{ ...use, ...change }], ...pack });
+  const visit = (from: CheckedReading, change: Partial<Confirmation> = {}, row: Partial<RowConfirmation> = {}) => Speakable.forVisit(from, confirm(from, [], { rows: [confirmRow(from, 0, row)], ...change }));
+
+  it.each([cannotRead, fixed('5 percent'), fixed('5')])('a strength check that failed is not cleared by a strength that cannot be checked: %j', (strength) => {
+    const from = one({ formulation_dose_text: '500' });
+    expect(from.checks[0]?.checks.strength.status).toBe('failed');
+    const names = { crop: fixed('Brinjal'), pest: fixed('Borer'), reentry: fixed('24 hours'), blind: typed(from, 0, { dose: '500 ml' }) };
+    expect(visit(from, { strengths: [strength] }, names)).toEqual({ speakable: null, missing: ['a second person'] });
+  });
+
+  it('a re-entry period that a person types needs its unit, whatever the heading says', () => {
+    expect(visit(one({ reentry_period_text: '2' }), {}, { reentry: fixed('2') }).missing).toEqual(['re-entry period']);
+    expect(visit(one({ reentry_period_text: '2' }), {}, { reentry: fixed('2 days') }).speakable?.rows[0]?.reentry).toMatchObject({ min: 2, unit: 'day' });
+  });
+
+  it.each(['nothing printed', 'Not mentioned', 'not visible', 'Not printed.', 'None', 'nil', 'N/A', 'NA', '-', ' – '])('%j is never kept as printed words', (text) => {
+    const from = one({}, { signal_word: null, storage_disposal: text, brand_name: text, protective_gear: [text] });
+    expect(visit(from, { signalWord: fixed(text) }).speakable).toMatchObject({ signalWord: null, storage: null, brand: null, gear: [] });
+  });
+
+  it('keeps the gear that is listed beside a "none"', () => {
+    expect(visit(one({}, { protective_gear: ['None', 'Gloves'] })).speakable?.gear).toEqual(['Gloves']);
+  });
+
+  it.each(['Not mentioned', 'not visible', 'not printed'])('%j from the AI is not called printed words', (text) => {
+    const from = one({ water_text: text, waiting_period_text: text, reentry_period_text: text });
+    const { speakable } = visit(from, {}, { blind: typed(from, 0, { water: 'nothing printed', waiting: 'nothing printed' }) });
+    expect(speakable?.record.words).toEqual([{ water: null, waiting: null, reentry: null }]);
+  });
+});
