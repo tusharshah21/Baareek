@@ -279,3 +279,19 @@ This is **clean print from one manufacturer**, so it is not real-world accuracy.
 2. Known limit: if both the AI and the person find no water printed, the water check has nothing to check.
 3. Strengths are never added up.
 4. For Phase 6, not built: a label can be published with some rows marked "not confirmed". SPEC 10.2 has the rule.
+
+## A blank cell costs one field (26 December 2026)
+The rules are in SPEC 10.2. Every saved result was replayed with the code before and after the change. No calls were made. All of it is clean print, not real-world accuracy.
+
+| Saved results | Rows read | Right rows rejected, before and after | Wrong rows rejected, before and after | Wrong rows that passed, before and after |
+|---|---|---|---|---|
+| Phase 1 | 55 | 38, 38 | 11, 11 | 0, 0 |
+| Retest | 50 | 28, 28 | 16, 16 | 0, 0 |
+| Phase 5 batch | 58 | 2, 2 | 16, 16 | 0, 0 |
+| 14-crop batch | 136 | 78, 36 | 20, 17 | 1, 3 |
+
+- **The two paddy rows on Rodazim Hindi are counted as passed.** The leaflet prints "wet treatment" in the waiting column and Extract returned a blank. The project owner accepted this, because the blank is the only error on those rows and the person still types that field twice.
+- The third is the known Lufosat Hindi weed name.
+- One more wrong row is no longer rejected, but it cannot pass on the AI's reading: Cartal Hindi, third row, with a misread pest. Its water and waiting period are blank, so the person has to type the crop and pest. It is counted in neither of the last two columns.
+- Pest names were compared with the images only for the 14-crop batch.
+- Gamely English went from 3 of 3 to 2 of 3 rows right: the same image was read as "500-1000" once and "500 1000" the next time. One run each cannot show whether that is chance or the new field description.
