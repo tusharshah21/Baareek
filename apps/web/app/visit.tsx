@@ -235,7 +235,16 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('clip', clip);
     form.set('about', JSON.stringify({ ...sent(data, back.tank), language, back: back.asks[back.at]?.topic }));
     form.set('mode', isPractice ? 'practice' : 'live');
-    const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
+    showBack(await ask<BackReply | { problem: string }>('/api/ask', form, 60), back);
+  };
+  const pickBack = async (pick: string, back: Back) => {
+    setBusy('checking');
+    setOfflineAt(null);
+    const body = JSON.stringify({ ...sent(data, back.tank), language, back: back.asks[back.at]?.topic, pick });
+    showBack(await ask<BackReply | { problem: string }>('/api/visit', body, 30), back);
+  };
+
+  const showBack = (reply: BackReply | { problem: string } | 'back' | null, back: Back) => {
     if (reply === 'back') return;
     if (!reply && !running.current?.hasReached) setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
@@ -304,7 +313,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               {step.name === 'privacy' && <PrivacyScreen isPractice={isPractice} />}
               {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
-              {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}
+              {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} onPick={(pick) => void pickBack(pick, step)} isPractice={isPractice} />}
               {step.name === 'card' && <CardScreen result={step.result} card={step.card} go={go} />}
               {/* A second alarm begins again, so that its sound is the only one. */}
               {step.name === 'alarm' && <AlarmScreen key={step.alarm} alarm={step.alarm} />}

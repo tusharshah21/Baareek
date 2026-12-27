@@ -557,3 +557,7 @@ Measured on the live site on 28 December 2026 with two requests that cost nothin
 - **Fixed, ours:** the reply about a photo waited until Supabase had counted the money. It now counts after the reply, as the sound and the questions already did. How much this saves on the live site is not measured.
 - **Fixed, ours:** the emergency sound waited up to half a second for the phone's own voice. Both now start together.
 - **Not changed:** Extract is asked every 5 seconds whether it is ready, so 5.4 seconds may be a job that was ready much sooner. Sarvam's documentation says "every few seconds". A test expects exactly 5 seconds, so this waits for the project owner.
+
+### Answers to tap in "Check that I understood"
+
+A person can tap an answer when they do not want to speak. The answers come only after "Choose an answer", so that they first think for themselves. `numbersToPick` in `recall.ts` makes two wrong numbers from the right one. A number from the printed range is never offered as wrong, and the place of the right one changes with the number. The phone does not know which one is right: the server says "understood" or "once more". No AI is called, so it is free. A wrong number is only on the screen, and no voice reads it.

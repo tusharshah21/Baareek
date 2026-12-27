@@ -135,3 +135,25 @@ test('playing the question again stops the recording, so it is never recorded', 
   await expect(page.getByText('I am listening.')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Speak', exact: true })).toBeVisible();
 });
+
+test('an answer can be tapped, wrong ones are there too, and none is marked', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: 'Only gloves and a cap' })).toHaveCount(0);
+  await press(page, 'Choose an answer');
+  await expectGoodScreen(page);
+  await press(page, 'Only gloves and a cap');
+  await expect(title(page)).toHaveText('Let us go through it once more');
+  await press(page, 'Say it again');
+  await press(page, 'Choose an answer');
+  await press(page, 'Cover my skin, eyes, nose and mouth, and wear what the label says');
+  await expect(title(page)).toHaveText('Yes, that is right');
+  await press(page, 'Next');
+  await expect(title(page)).toHaveText(WAITING);
+  await press(page, 'Choose an answer');
+  const answers = page.getByRole('button', { name: /^[0-9]+.days$/ });
+  await expect(answers).toHaveCount(3);
+  const looks = await answers.evaluateAll((all) => all.map((one) => one.outerHTML.replaceAll(/[0-9]+/g, '')));
+  expect(new Set(looks).size).toBe(1);
+  await press(page, 'Emergency');
+  await expect(page.getByRole('dialog', { name: 'Emergency' })).toBeVisible();
+});

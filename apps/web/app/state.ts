@@ -36,7 +36,7 @@ export type Answered = Omit<Extract<AskReply, { next: 'answer' }>, 'next' | 'hea
 export type TankShown = { tank: Tank; reply: Extract<VisitReply, { next: 'tank' }> };
 /** Say it back (SPEC section 13): the questions with their right answers, and how far the person is. */
 export type Back = {
-  asks: { topic: RecallTopic; text: string }[];
+  asks: { topic: RecallTopic; text: string; /** Answers to tap. Nothing says which one is right. */ picks?: string[] | undefined }[];
   at: number;
   result: Result;
   card: CardPoint[];

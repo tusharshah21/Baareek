@@ -1,4 +1,4 @@
-import { hasUnderstood, RECALL_TOPICS, recallOf, recallRisk, screenText, type Recall, type RecallTopic, type Tank } from 'label-core';
+import { hasUnderstood, picksFor, RECALL_TOPICS, recallOf, recallRisk, screenText, type Recall, type RecallTopic, type Tank } from 'label-core';
 import { PRISM_REPLY, pullAmount, SarvamError, shows } from 'sarvam';
 import { listenTo, type AskReply, type Question } from './ask.ts';
 import { languageOf, settle } from './visit.ts';
@@ -34,6 +34,19 @@ export async function checkBack({ sarvam, clip, body, wait }: Question): Promise
     if (!(error instanceof SarvamError)) throw error;
     return { next: 'not checked' };
   }
+}
+
+/** An answer that was tapped. Code decides alone, so nothing is sent to Sarvam. Null for words that were not offered. */
+export function checkPick(body: unknown): BackReply | null {
+  const step = settle(body);
+  const question = asked(body);
+  const language = languageOf(body);
+  if (question === 'start again') return { next: question };
+  if (!question || !language || step?.next !== 'done') return null;
+  const picks = picksFor(step.label, question.topic, question.tank, language.language);
+  const { pick } = body as { pick?: unknown };
+  if (!picks?.all.some((one) => one === pick)) return null;
+  return { next: pick === picks.right ? 'understood' : 'once more' };
 }
 
 /** For practice mode, where nobody listens: Sarvam's replies to a right answer. */

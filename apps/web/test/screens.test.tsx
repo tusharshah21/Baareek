@@ -47,7 +47,7 @@ const SCREENS: [string, ReactNode][] = [
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
   ['privacy', <PrivacyScreen key="1" isPractice />],
   ['privacy live', <PrivacyScreen key="1" isPractice={false} />],
-  ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} isPractice={at === 0} />]),
+  ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} onPick={nothing} isPractice={at === 0} />]),
   ['card', <CardScreen key="1" result={result} card={(['danger', 'gear', 'tank', 'dose', 'waiting'] as const).map((topic) => ({ topic, big: null, text: '', needsHelp: true }))} go={nothing} />],
   ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],

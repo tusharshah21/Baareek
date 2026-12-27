@@ -2,10 +2,11 @@ import { FIXED_TEXT } from 'label-core';
 import { clipFrom, PRISM_REPLY, Sarvam } from 'sarvam';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerQuestion } from '../server/ask.ts';
-import { checkBack, rightAnswer } from '../server/back.ts';
+import { checkBack, checkPick, rightAnswer } from '../server/back.ts';
 import { openSample } from '../server/sample.ts';
 import { connectQuestion, MOST_FOR_ONE_QUESTION } from '../server/sarvam.ts';
 import { speechFor } from '../server/speak.ts';
+import { answerVisit } from '../server/visit.ts';
 
 type Scores = { emergency?: number; distress?: number; harmful?: number; topic?: string; confidence?: number };
 const CLIP = clipFrom(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1]));
@@ -269,4 +270,29 @@ it('translates mixed letters from the language with the most of them', async () 
 
 it('does not wait for Saaras longer than for the checks', async () => {
   expect(await ask({ hears: 'He drank it', slow: '/speech-to-text' })).toEqual({ next: 'not checked' });
+});
+
+describe('an answer that was tapped', () => {
+  const bodyFor = async (change = {}) => {
+    const { sealed, visit } = await about();
+    return { sealed, visit: { ...visit, tank: { litres: 15, perAcre: 13.5 } }, back: 'waiting', ...change };
+  };
+
+  it('is judged by code, and only when it was offered', async () => {
+    expect(checkPick(await bodyFor({ pick: '14 days' }))).toEqual({ next: 'understood' });
+    expect(checkPick(await bodyFor({ pick: '28 days' }))).toEqual({ next: 'once more' });
+    expect(checkPick(await bodyFor({ pick: '15 days' }))).toBeNull();
+    expect(checkPick(await bodyFor({ back: 'tank', pick: '6 g' }))).toEqual({ next: 'understood' });
+    expect(checkPick(await bodyFor({ back: 'tank', pick: '3 g' }))).toEqual({ next: 'once more' });
+    expect(checkPick(await bodyFor({ back: 'dose', pick: '6 g' }))).toBeNull();
+    expect(checkPick(await bodyFor({ pick: '14 days', language: 'hi' }))).toBeNull();
+    expect(checkPick(await bodyFor({ pick: '14 days', sealed: 'changed' }))).toEqual({ next: 'start again' });
+  });
+
+  it('the phone gets the answers, and nothing that says which one is right', async () => {
+    const reply = answerVisit({ ...(await bodyFor()), back: undefined });
+    if (reply?.next !== 'tank') throw new Error('no tank');
+    expect(reply.picks).toEqual({ tank: ['1.5 g', '3 g', '6 g'], gear: expect.arrayContaining(['Only gloves and a cap']) as unknown, waiting: ['14 days', '28 days', '42 days'] });
+    expect(JSON.stringify(reply)).not.toMatch(/"right"/);
+  });
 });
