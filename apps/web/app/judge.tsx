@@ -14,15 +14,23 @@ export const workIn = (header: string | null): Work[] =>
     return product ? [{ product, seconds: Number(dur.replace('dur=', '')) / 1000, isPractice: desc.includes('practice') }] : [];
   });
 
-type Happened = { work: Work[]; note: (response: Response) => void };
+type Happened = { work: Work[]; note: (response: Response) => void; /** The app calls Sarvam. Only the made-up label is still practice. */ isLive?: boolean };
 export const WhatHappened = createContext<Happened>({ work: [], note: () => undefined });
+
+/** Above every screen in practice mode, and above the made-up label when the app is live. */
+export function MadeUp({ isPractice, hasLabel }: { isPractice: boolean; hasLabel: boolean }) {
+  const { say } = useWords();
+  return <p className="practice">{say(!isPractice ? 'judge.madeUp' : hasLabel ? 'practice.label' : 'practice.before')}</p>;
+}
 
 /** Which Sarvam product did each step, and how long it took (SPEC 7.3). */
 export function JudgePanel() {
   const { say } = useWords();
-  const { work } = useContext(WhatHappened);
+  const { work, isLive = false } = useContext(WhatHappened);
   if (work.length === 0) return null;
-  const used = PRODUCTS.map((product) => ({ product, steps: work.filter((step) => step.product === product) })).filter(({ steps }) => steps.length > 0);
+  // Nothing read the made-up label, so a live panel names only what was really called.
+  const shown = isLive ? work.filter(({ isPractice }) => !isPractice) : work;
+  const used = PRODUCTS.map((product) => ({ product, steps: shown.filter((step) => step.product === product) })).filter(({ steps }) => steps.length > 0);
   return (
     <section className="judge">
       <h2>{say('judge.title')}</h2>
@@ -33,8 +41,9 @@ export function JudgePanel() {
           </li>
         ))}
       </ul>
+      {isLive && shown.length < work.length && <p>{say('judge.notRead')}</p>}
       <p>{say('judge.code')}</p>
-      {work.every(({ isPractice }) => isPractice) && <p>{say('judge.practice')}</p>}
+      {!isLive && work.every(({ isPractice }) => isPractice) && <p>{say('judge.practice')}</p>}
     </section>
   );
 }

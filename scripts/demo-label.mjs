@@ -19,7 +19,7 @@ class Blocked extends Error {}
 const QUESTIONS = {
   dose: 'Dose of the product, with its unit, such as "200-300 ml":',
   basis: 'What that dose is for, such as "per hectare" or "per 10 litres":',
-  water: 'Water, such as "500 L", or "nothing printed":',
+  water: 'Water and its area, such as "500 L per hectare", or "nothing printed":',
   waiting: 'Days from the last spray to harvest, such as "14 days", or "nothing printed":',
 };
 /** For a field the AI could not read. They do not suggest that nothing is printed. */

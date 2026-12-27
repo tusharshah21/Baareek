@@ -19,12 +19,12 @@ export function asker() {
 }
 
 /** Null unless the person typed yes. A mock run costs nothing, so it does not ask. */
-export async function connect({ isMock, limit = LIMIT, usual, most, ask }) {
+export async function connect({ isMock, replies = {}, limit = LIMIT, usual, most, ask }) {
   if (isMock) {
     console.log('MOCK RUN: no network, no cost. The product and its values are made up.');
     // The tests change the made-up label through this. A live run never reads it.
     const label = JSON.parse(process.env.MOCK_LABEL ?? '{}');
-    const change = { [`${MOCK_JOB}/results`]: { ...EXTRACT_REPLY, result: { ...EXTRACT_REPLY.result, ...label } } };
+    const change = { [`${MOCK_JOB}/results`]: { ...EXTRACT_REPLY, result: { ...EXTRACT_REPLY.result, ...label } }, ...replies };
     return new Sarvam({ key: 'mock', limit: LIMIT, fetch: mockSarvam(change).fetch, wait: () => Promise.resolve() });
   }
   // Only a person may spend money or confirm a label. Piped answers could come from a program or an AI.

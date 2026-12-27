@@ -1,6 +1,7 @@
 import { calculateTank, isBackpack, type NoAmount, type Tank, type TankResult } from './calculator.ts';
 import { Speakable, type ConfirmedRow } from './gate.ts';
 import { numbersMatch } from './numbers.ts';
+import { screenText } from './screens.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
 import { brandToSay, gearToSay, isName, isStorage, keepsAll, signalToSay, storageToSay } from './voice.ts';
 import { spokenName } from './words.ts';
@@ -9,6 +10,8 @@ export const TOPICS = ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 
 export type Topic = (typeof TOPICS)[number];
 /** Words from a model, with the lowest support score of any sentence (SPEC section 12). */
 export type Draft = { text: string; support: number };
+
+export type SaidBack = `back.${'tank' | 'gear' | 'waiting' | 'shop'}`;
 
 /** Starting value from SPEC section 12. Tune it on the test set. */
 const LOWEST_SUPPORT = 0.9;
@@ -53,7 +56,7 @@ function template(label: Speakable, index: number | 'not confirmed' | null, topi
     }
     case 'storage': {
       const storage = storageToSay(label);
-      return storage ? wording.labelSays(endSentence(storage)) : FIXED_TEXT.noStorage[language];
+      return storage ? wording.labelSays(endSentence(storage)) : FIXED_TEXT[label.storage ? 'storageNotRead' : 'noStorage'][language];
     }
     default: {
       if (index === null) return FIXED_TEXT.cropNotFound[language];
@@ -75,7 +78,8 @@ function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Word
   const forUse = wording.forUse(spokenName('crop', row.crop, language), spokenName('pest', row.pest, language));
   if (topic === 'dose') return forUse + wording.dose(`${wording.range(dose)} ${wording.unit[dose.unit]}`, wording.per(dose.basis));
   const sentence = {
-    water: water && wording.water(wording.range(water), water.basis ? wording.per(water.basis) : ''),
+    // Litres without their area could be taken for one tank.
+    water: water?.basis && wording.water(wording.range(water), wording.per(water.basis)),
     waiting: waiting && wording.waiting(wording.time(waiting)),
     reentry: reentry && wording.reentry(wording.time(reentry)),
   }[topic];
@@ -107,6 +111,12 @@ export class Speech {
   static fixed(name: FixedText, reviewed: ReviewedLanguage): Speech {
     const language = checkedLanguage(reviewed);
     return new Speech(FIXED_TEXT[name][language], language);
+  }
+
+  /** The questions of "say it back", and what is said when an answer is not clear twice. The words that are on the screen. */
+  static back(name: SaidBack, reviewed: ReviewedLanguage, litres?: number): Speech {
+    const language = checkedLanguage(reviewed);
+    return new Speech(screenText(name, language, { litres: String(litres) }), language);
   }
 
   /** `row` comes from `Speakable.find`. The caution unless a person confirmed the label (R3). A model's words are used only if they pass every check (R4). */

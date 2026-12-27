@@ -6,8 +6,10 @@ import { answerVisit, type VisitReply } from './visit.ts';
 
 /*
  * THE REAL CHECKED LABEL GOES HERE (task 7.4).
- * A person makes it: they read a real pack in the app, check every value and save the reading and the visit as a file.
- * No program may type its values. Then openSample returns that file through answerVisit, with isMadeUp: false.
+ * A person makes it: they read a real pack in the app, check every value and press "Save this checked label as a file".
+ * No program may type its values. Then openSample opens that file with openFile from save.ts, with isMadeUp: false.
+ * First: it must refuse a file with isMadeUp, and when hasOtherRows is true it must not answer about a crop or pest that the file does not name.
+ * The file cannot hold their names, because only the AI read them.
  */
 
 const matches = { choice: 'matches' } as const;
@@ -27,10 +29,10 @@ export type Sample = { isMadeUp: boolean; label: Read; visit: FinishedVisit; res
 /** A label that is already filled in, for someone who has no pack. It goes through the same gate as every other label. */
 export async function openSample(body: unknown): Promise<{ sample: Sample | null; sarvam: Sarvam }> {
   const sarvam = pretend('table');
-  const table = await readPhoto({ sarvam, bytes: NO_PHOTO, side: 'table' });
+  const table = await readPhoto({ sarvam, bytes: NO_PHOTO, side: 'table', isMadeUp: true });
   if ('problem' in table) return { sample: null, sarvam };
   const second = pretend('front');
-  const label = await readPhoto({ sarvam: second, bytes: NO_PHOTO, side: 'front', before: table.sealed });
+  const label = await readPhoto({ sarvam: second, bytes: NO_PHOTO, side: 'front', before: table.sealed, isMadeUp: true });
   sarvam.calls.push(...second.calls);
   if ('problem' in label) return { sample: null, sarvam };
   const { language } = (body ?? {}) as { language?: unknown };

@@ -17,7 +17,9 @@ export async function POST(request: Request): Promise<Response> {
   const speech = speechFor(body);
   if (!Array.isArray(speech)) return no(speech ?? 'nothing to say', 400);
 
-  const { say, isSlow, language } = body as { say?: unknown; isSlow?: unknown; language?: unknown };
+  const { say, isSlow, language, asWords } = body as { say?: unknown; isSlow?: unknown; language?: unknown; asWords?: unknown };
+  // For a voice in another language than the screen. The same words, and nothing is paid.
+  if (asWords === true) return Response.json({ words: speech.map(({ text }) => text).join(' ') }, { headers: { 'Cache-Control': 'no-store' } });
   const card = say === 'emergency' || say === 'distress' ? `${say} ${String(language)} ${String(isSlow === true)}` : null;
   const ready = card && kept.get(card);
   if (ready) return new Response(ready, { headers: HEADERS });

@@ -613,3 +613,11 @@ describe('a blank water or waiting period costs one field, not the row', () => {
     expect(result(BLANK, [table([row()])])?.rejected).toBe(true);
   });
 });
+
+it('water with its own area is too little by that area, also beside a dose per litre', () => {
+  const row = { crop: 'Brinjal', pest: 'Borer', ai_dose_text: null, formulation_dose_text: '5 g', water_text: '10', area_basis: 'per 10 litres', waiting_period_text: '14', reentry_period_text: null };
+  const typed = (min: number, per: 'hectare' | 'acre') => whyBlocked(row, HEADINGS, { basis: { per: 'water', litres: 10 }, water: { min, max: min, basis: { per } } });
+  expect(typed(10, 'hectare')).toMatch(/^The water is too little/);
+  expect(typed(500, 'hectare')).toBeNull();
+  expect(typed(25, 'acre')).toBeNull();
+});

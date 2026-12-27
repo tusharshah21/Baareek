@@ -188,6 +188,8 @@ function isTooLittle({ min, basis }: Water, dose: Basis): boolean {
 export function whyBlocked(row: Row, headings: Table['headings'], typed: { basis: Basis; water: Water | null } | null): string | null {
   const read = parseDose(row.formulation_dose_text, { unit: headings.formulation, basis: row.area_basis }).value;
   const basis = typed?.basis ?? (read ? read.basis : parseBasis(row.area_basis));
+  // Also beside a dose per litre: "10 litres per hectare" would be the size of the mix, typed as the water for a field.
+  if (typed?.water?.basis && isTooLittle(typed.water, typed.water.basis)) return 'The water is too little for spraying a field. The printed area may be wrong.';
   if (basis?.per !== 'hectare' && basis?.per !== 'acre') return null;
   if ([row.water_text, row.ai_dose_text, row.formulation_dose_text].some(namesOtherBasis)) {
     return 'The dose is per area, but another value on this row is not. The printed area may be wrong.';

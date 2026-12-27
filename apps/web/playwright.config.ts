@@ -6,6 +6,8 @@ const url = 'http://localhost:3100';
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: true,
+  // On GitHub each failure is shown on the page of the run, which needs no sign-in.
+  reporter: process.env.GITHUB_ACTIONS ? [['github'], ['list']] : 'list',
   use: { ...devices['Pixel 7'], baseURL: url },
   webServer: {
     command: 'pnpm exec next build && pnpm exec next start -p 3100',

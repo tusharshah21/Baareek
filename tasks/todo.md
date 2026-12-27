@@ -150,7 +150,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 - [ ] **6.7 The daily limit in the database** | needed to submit | SPEC 8, 16 | after: 6.4, your account, your yes to the SQL
   - Done when: one SQL file makes only the `daily_spend` table and the function that adds to it; only the server can use them; the daily limit holds across server restarts. No sign-in, no reviewers and no photo storage.
   - Check: a test that two calls at the same moment cannot pass the limit together; a stranger can read and change nothing.
-  - Built on `phase-7-night` and tested against a fake. **Not tried on a real database.** Left open: you read `apps/web/server/daily_spend.sql`, run it, and run the checks at its end.
+  - Built and tested against a fake. A reviewer ran the SQL on Postgres 16: checks 1 and 2 pass, and 40 calls at the same moment let through exactly the 16 that fit. Left open: run it and its checks on Supabase.
 
 ### Part C: needs real photos
 
@@ -260,7 +260,7 @@ You can see: a written list of what broke, and a test for each one.
 - [ ] **13.1 Attack the dose path** | makes it stronger | SPEC 5 (R2, R3, R4), 10.2, 11 | after: 6.8
   - Done when: a second model and new products are used against the row checks, strength check and calculator; every break has a failing test, then a fix.
   - Check: new tests pass; anything code cannot catch is listed in NOTES.
-- [ ] **13.2 Attack speech, photos and access (partly: fifteen rounds with mocks, the last one found nothing serious, see `docs/NOTES.md`)** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
+- [ ] **13.2 Attack speech, photos and access (partly: sixteen rounds with mocks, see `docs/NOTES.md`)** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
   - Done when: instructions in photos and speech, double-dose tricks, stranger access, spending abuse and offline tampering are tried; every break has a test and a fix.
   - Check: `pnpm test:safety`; all three journeys pass again.
 
@@ -295,23 +295,24 @@ You can see: the release checklist is fully ticked.
 - Read waiting periods in weeks, after the owner decides how to say them.
 - Let a second person settle a row that one person corrected and no check could settle.
 - Tell a printed dash from a blank cell, because a lost dash rejects most right rows on some leaflets.
+- Read the privacy page aloud. Not now, by the project owner.
+- A checked Hindi list for gear, warning words and storage. Printed words such as "Rubber gloves" and "DANGER" stay in English inside the Hindi sentences.
 
-## Questions for the morning
+## Night
 
-- The summary is about 15 seconds when the label has everything. When the waiting period or the danger level was not found, the approved "could not find" sentences make it longer than 20 seconds. I did not cut safety text. Do you want shorter approved sentences for the summary?
-- Hindi and Telugu: 318 texts wait for a native speaker in `private/review-hi-te.csv`. Until a review is recorded, only English is offered, and there is no language screen to see. Who can read them?
-- Eleven Hindi and Telugu "could not find" texts are drafted in `UNREVIEWED` in `text.ts`, and in the review file. The app still says the caution there, because an old safety test asks for that. After the review, that test must change together with the texts. Is that all right?
-- Judge mode opens the made-up label. The place for your real checked label is marked in `apps/web/server/sample.ts`. The app cannot save a finished visit as a file yet, because nothing saves labels before 6.8. Shall I add a small "save this checked label as a file" step for you only?
-- Asking aloud is built with mocks. A live run on the test phrases is the next check. I would estimate it first and ask you. Shall I prepare it?
-- The keywords and test phrases for emergency and distress in Hindi and Telugu are my drafts. They only decide which card opens, but a native speaker should read them: `packages/label-core/src/question.ts` and `question.safety.test.ts`. Who can?
-- A question about something else gets the screen text "I can only answer questions about this label. Choose one below." It is not read aloud and it is not in the approved safety texts. Is the wording all right?
-- The SQL for the daily limit is ready to read: `apps/web/server/daily_spend.sql`. It has never run on a real database. Will you run it and tell me what its three checks say?
-- SPEC says the privacy page is spoken aloud. That needs a new fixed text and a change to the test line that lists all of them. May I?
+Long work, in this order. Mutation tests and the full browser run at the end.
+
+- [ ] Act on what the live test of the questions missed. A failing test for each missed phrase first. Needs the result of `pnpm test:live:questions`.
+- [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
+- [ ] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
+- [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
+- [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
+
+## Questions
+
+- Hindi voice: 76 texts wait for a native speaker in `private/review-hi-voice.csv`. Until a review is recorded nobody can choose or hear Hindi. Who reads them, and from what date may their name be recorded?
+- The emergency and distress keywords and test phrases in Hindi and Telugu are drafts too. They only decide which card opens, but the same reader should see `packages/label-core/src/question.ts` and `question.safety.test.ts`.
+- The live test of the emergency and question checks is ready: `pnpm test:live:questions`. It costs about ₹3.80 with GST and stops before ₹8. Approved on 27 December 2026. A person has to type yes at the keyboard, so it waits for you.
+- `daily_spend.sql` has to run on Supabase, with all three of its checks.
+- `READING_SIGNING_KEY` is not in `.env.local`. Live mode does not start without it. The command is in `tasks/plan.md` under "Supabase setup".
 - Your commits show your email address in public on GitHub. GitHub can hide it for new commits. Is that all right as it is?
-- Before live mode: `READING_SIGNING_KEY` is not in your `.env.local`. The command is in `tasks/plan.md` under "Supabase setup". Will you run it?
-- Say it back: may the app speak these new sentences? "How much goes in one tank of 15 litres?", "What will you wear when you spray?", "How many days will you wait between the last spray and the harvest?", "Please ask the shopkeeper to go through this with you." Until you say yes they are only on the screen. SPEC also asks for an explanation in different words. Now the app plays the same sentence more slowly. Will you write or approve other words?
-- A printed storage text that the app may not read out now gets "I could not find how to store this product". That is not exactly true, because it is printed. May I add a sentence such as "Storage instructions are printed on the label. Please ask someone to read them to you"?
-- For a dose per volume of water, such as grams per litre, the water sentence does not say "per hectare". An old safety test asks for the present words. May I change that line so that the sentence names the area?
-- A crop or pest name with a word that is not in the app's list gets no amount, only "ask someone". The other choice is to say the name as printed, but then a printed instruction could be read out as a name. I kept the strict one. Is that right?
-- When no safety sound can be made, may the phone's own voice read the emergency and distress cards? Now the text stays and the app says that sound failed.
-- When the label prints the confirmed crop in another form, such as "Tomatoes" or "Rice (transplanted)", a question about "tomato" or "rice" is refused, and a question without the crop is answered. The same happens when the confirmed crop has a second row for another pest and the question does not name the pest. It is the safe side, and my own test asks for it. Shall the app answer when no other row can be meant?

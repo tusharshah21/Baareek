@@ -108,7 +108,7 @@ export function finishVisit(from: CheckedReading, visit: FinishedVisit): Exclude
 }
 
 /** Sentences that tell the person to ask someone. The screen shows a call button beside them. */
-const ASKS_SOMEONE: FixedText[] = ['noDanger', 'gearNotFound', 'noStorage', 'noWater', 'waterWords', 'noWaiting', 'waitingWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed'];
+const ASKS_SOMEONE: FixedText[] = ['noDanger', 'gearNotFound', 'noStorage', 'storageNotRead', 'noWater', 'waterWords', 'noWaiting', 'waitingWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed'];
 
 export const asksSomeone = (words: string, { language }: ReviewedLanguage): boolean => ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language]));
 
@@ -121,7 +121,7 @@ export function sentencesFor(label: Speakable, language: ReviewedLanguage): Sent
   });
 }
 
-/** The parts of the summary that is played first: 20 seconds or less when the label has all of them (SPEC 7.1). */
+/** The parts of the summary that is played first: 20 seconds or less when the label has all of them (SPEC 7.1). It may be longer when something was not found. Safety text is never cut. */
 const SUMMARY: Topic[] = ['danger', 'gear', 'waiting'];
 /** What may be turned into sound for the one confirmed row: the summary, or one topic. */
 export function spokenFor(label: Speakable, what: Topic | 'summary', language: ReviewedLanguage): Speech[] {

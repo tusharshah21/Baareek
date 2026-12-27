@@ -32,11 +32,14 @@ export const SCREEN_TEXT = {
   'language.title': t('Choose your language', 'अपनी भाषा चुनें', 'మీ భాషను ఎంచుకోండి'),
   'language.name': t('English', 'हिन्दी', 'తెలుగు'),
 
+  'voice.title': t('Language of the voice', 'आवाज़ की भाषा', 'గొంతు భాష'),
+
   'listen.ready': t('Listen', 'सुनें', 'వినండి'),
   'listen.loading': t('One moment', 'एक पल रुकें', 'ఒక్క క్షణం'),
   'listen.playing': t('Pause', 'रोकें', 'ఆపండి'),
   'listen.paused': t('Go on', 'आगे सुनें', 'కొనసాగించండి'),
   'listen.ended': t('Listen again', 'फिर से सुनें', 'మళ్ళీ వినండి'),
+  'listen.phone': t("This is the phone's own voice.", 'यह फ़ोन की अपनी आवाज़ है।', 'ఇది ఫోన్ సొంత గొంతు.'),
   'listen.failed': t('I cannot play the sound now. Please read the text, or ask someone to read it to you.', 'अभी आवाज़ नहीं चल रही। कृपया लिखा हुआ पढ़ें, या किसी से पढ़वा लें।', 'ఇప్పుడు శబ్దం రావడం లేదు. దయచేసి రాసినది చదవండి, లేదా ఎవరినైనా చదివి వినిపించమనండి.'),
 
   'start.title': t('Read a pesticide label', 'कीटनाशक का लेबल पढ़ें', 'పురుగుమందు లేబుల్ చదవండి'),
@@ -131,6 +134,8 @@ export const SCREEN_TEXT = {
   'row.find': t('Find the row:', 'यह पंक्ति ढूँढें:', 'ఈ వరుసను వెతకండి:'),
   'row.chosen': t('the row you chose', 'जो पंक्ति आपने चुनी', 'మీరు ఎంచుకున్న వరుస'),
 
+  'row.water.area': t('That much water is for', 'इतना पानी इसके लिए है', 'అన్ని లీటర్ల నీరు దీనికి'),
+  'row.water.noArea': t('No area is printed', 'कोई क्षेत्र नहीं छपा है', 'విస్తీర్ణం ఏదీ ముద్రించి లేదు'),
   'basis.legend': t('The amount is for', 'यह मात्रा इसके लिए है', 'ఆ మోతాదు దీనికి'),
   'basis.hectare': t('One hectare (HA)', 'एक हेक्टेयर (HA)', 'ఒక హెక్టారు (HA)'),
   'basis.acre': t('One acre', 'एक एकड़', 'ఒక ఎకరం'),
@@ -225,6 +230,8 @@ export const SCREEN_TEXT = {
   'ask.heard': t('I heard: {words}', 'मैंने सुना: {words}', 'నేను విన్నది: {words}'),
   'ask.another': t('Ask something else', 'कुछ और पूछें', 'ఇంకొకటి అడగండి'),
 
+  'save.button': t('Save this checked label as a file', 'जाँचा हुआ यह लेबल फ़ाइल में रखें', 'తనిఖీ చేసిన ఈ లేబుల్‌ను ఫైల్‌గా ఉంచండి'),
+  'save.failed': t('I could not save the file.', 'फ़ाइल नहीं बन पाई।', 'ఫైల్ తయారు కాలేదు.'),
   'judge.open': t('Try a made-up label', 'एक बनावटी लेबल आज़माएँ', 'కల్పిత లేబుల్‌తో ప్రయత్నించండి'),
   'judge.title': t('What just happened', 'अभी क्या हुआ', 'ఇప్పుడు ఏమి జరిగింది'),
   'judge.clef': t('Clef checked that the photo is clear.', 'Clef ने देखा कि फ़ोटो साफ़ है।', 'ఫోటో స్పష్టంగా ఉందో లేదో Clef చూసింది.'),
@@ -237,6 +244,8 @@ export const SCREEN_TEXT = {
   'judge.seconds': t('{seconds} seconds.', '{seconds} सेकंड।', '{seconds} సెకన్లు.'),
   'judge.notReal': t('Practice, so there is no real time.', 'अभ्यास है, इसलिए असली समय नहीं है।', 'ఇది సాధన, కాబట్టి నిజమైన సమయం లేదు.'),
   'judge.code': t('Numbers come from code, and a person checks each one against the photo. No AI writes a number.', 'संख्याएँ कोड से आती हैं, और एक व्यक्ति हर संख्या को फ़ोटो से मिलाता है। कोई AI संख्या नहीं लिखता।', 'సంఖ్యలు కోడ్ నుండి వస్తాయి, ఒక వ్యక్తి ప్రతి సంఖ్యను ఫోటోతో పోల్చి చూస్తారు. ఏ AI కూడా సంఖ్యను రాయదు.'),
+  'judge.madeUp': t('Only this label is made up. The voice and the answers are real.', 'सिर्फ़ यह लेबल बनावटी है। आवाज़ और जवाब असली हैं।', 'ఈ లేబుల్ మాత్రమే కల్పితం. గొంతు, సమాధానాలు నిజమైనవి.'),
+  'judge.notRead': t('No AI read this label, because it is made up.', 'यह लेबल बनावटी है, इसलिए इसे किसी AI ने नहीं पढ़ा।', 'ఈ లేబుల్ కల్పితం, కాబట్టి ఏ AI దీన్ని చదవలేదు.'),
   'judge.practice': t('This is practice. No Sarvam product was called, and the times are not real.', 'यह अभ्यास है। Sarvam के किसी उत्पाद का इस्तेमाल नहीं हुआ, और समय असली नहीं है।', 'ఇది సాధన. ఏ Sarvam ఉత్పత్తినీ వాడలేదు, సమయాలు నిజమైనవి కావు.'),
 
   'back.open': t('Check that I understood', 'देखें कि मैं समझ गया या नहीं', 'నాకు అర్థమైందో లేదో చూడండి'),

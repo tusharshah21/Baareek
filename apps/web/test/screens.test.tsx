@@ -9,8 +9,8 @@ import { CardScreen } from '../app/card.tsx';
 import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
-import { JudgePanel, WhatHappened, workIn } from '../app/judge.tsx';
-import { ChooseLanguage, InLanguage } from '../app/language.tsx';
+import { JudgePanel, MadeUp, WhatHappened, workIn } from '../app/judge.tsx';
+import { ChooseLanguage, ChooseVoice, InLanguage, InVoice } from '../app/language.tsx';
 import { Pictures } from '../app/pictures.tsx';
 import { PrivacyScreen } from '../app/privacy.tsx';
 import { ProblemScreen, type Problem } from '../app/problem.tsx';
@@ -31,6 +31,7 @@ const result = { next: 'result', sentences: ['product', 'danger', 'gear', 'dose'
 
 const back = (change: Partial<Back>): Back => ({ asks: [{ topic: 'tank', text: '' }], at: 0, result, tank: { litres: 15, perAcre: null }, card: [], now: 'ask', isSecond: false, note: null, ...change });
 
+const MIXED = workIn('clef;dur=1;desc="practice", extract;dur=1;desc="practice", bulbul;dur=1200');
 const SCREENS: [string, ReactNode][] = [
   ['top', <TopBar key="1" />],
   ['crop', <ChooseCrop key="1" data={EMPTY} go={nothing} />],
@@ -38,8 +39,10 @@ const SCREENS: [string, ReactNode][] = [
   ['pictures', <Pictures key="1" pictures={{ table: 'x', front: 'y' }} first="table" isFixed />],
   ['strength', <Strength key="1" data={EMPTY} step={{ name: 'strength', at: 0, note: 'does not fit' }} onDone={nothing} />],
   ['amount', <Amount key="1" units={{ days: 'unit.days' }} canBeEmpty onDone={nothing} />],
-  ['result', <ResultScreen key="1" result={result} go={nothing} isPractice />],
+  ['result', <ResultScreen key="1" result={result} go={nothing} isPractice isMadeUp={false} />],
   ['judge', <WhatHappened key="1" value={{ work: workIn('clef;dur=1, extract;dur=1, saaras;dur=1, prism;dur=1, translate;dur=1, words;dur=1, bulbul;dur=1;desc="practice"'), note: nothing }}><JudgePanel /></WhatHappened>],
+  ['judge live', <WhatHappened key="1" value={{ work: MIXED, note: nothing, isLive: true }}><JudgePanel /></WhatHappened>],
+  ...[{ isPractice: true, hasLabel: false }, { isPractice: true, hasLabel: true }, { isPractice: false, hasLabel: true }].map((props, at): [string, ReactNode] => [`made up ${String(at)}`, <MadeUp key="1" {...props} />]),
   ...(['ask.notHeard', 'ask.notChecked', 'ask.noAnswer'] as const).map((note): [string, ReactNode] => [note, <AskScreen key="1" result={result} note={note} go={nothing} onClip={nothing} isPractice={note === 'ask.noAnswer'} />]),
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
   ['privacy', <PrivacyScreen key="1" />],
@@ -50,7 +53,7 @@ const SCREENS: [string, ReactNode][] = [
   ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
   ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
   ...QUESTIONS.map((question): [string, ReactNode] => [question, <Confirm key="1" question={question} data={EMPTY} onDone={nothing} />]),
-  ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
+  ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField basis="per 10 litres" key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
   ...PROBLEMS.flatMap((problem): [string, ReactNode][] => [
     [problem, <ProblemScreen key="1" problem={problem} onFile={nothing} onRetry={nothing} onSkip={null} />],
     [`${problem} (front)`, <ProblemScreen key="1" problem={problem} onFile={nothing} onRetry={nothing} onSkip={nothing} />],
@@ -73,5 +76,30 @@ describe.each<[Language, RegExp]>([['hi', /\p{Script=Devanagari}/u], ['te', /\p{
 it('the language screen shows each language in its own script, and only what it is given', () => {
   const page = (languages: Language[]) => renderToStaticMarkup(<ChooseLanguage languages={languages} onChoose={nothing} />);
   expect(page(['en', 'hi'])).toContain('हिन्दी');
+  expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
+});
+
+describe('judge mode when the app is live', () => {
+  const panel = (isLive: boolean, work = MIXED) => wordsOf(renderToStaticMarkup(<WhatHappened value={{ work, note: nothing, isLive }}><JudgePanel /></WhatHappened>));
+
+  it('says that only the label is made up, and shows the real times', () => {
+    expect(panel(true)).toContain('Bulbul made the voice. 1.2 seconds.');
+    expect(panel(true)).toContain('No AI read this label, because it is made up.');
+    expect(panel(true)).not.toMatch(/practice|Clef|Extract/i);
+    expect(panel(true, MIXED.slice(0, 2))).not.toMatch(/practice|No Sarvam product was called/i);
+    expect(panel(true, MIXED.slice(2))).not.toContain('made up');
+  });
+
+  it('says it above every screen too, and never calls a real voice practice', () => {
+    const words = (isPractice: boolean) => wordsOf(renderToStaticMarkup(<MadeUp isPractice={isPractice} hasLabel />));
+    expect(words(false)).toContain('Only this label is made up. The voice and the answers are real.');
+    expect(words(true)).toContain('Practice. This is a made-up label, not your photo.');
+  });
+});
+
+it('the voice is chosen apart from the screens, and there is no choice while only one is checked', () => {
+  const page = (voices: Language[]) => renderToStaticMarkup(<InVoice value={{ voice: 'hi', voices, choose: nothing }}><ChooseVoice /></InVoice>);
+  expect(page(['en'])).toBe('');
+  expect(wordsOf(page(['en', 'hi']))).toMatch(/Language of the voice.*English.*हिन्दी/);
   expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
 });

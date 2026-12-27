@@ -342,8 +342,20 @@ describe('a crop that is printed in other words, or for two pests', () => {
 
   it('never says that a printed crop could not be found', () => {
     const tomatoes = { crop: 'Tomatoes', pest: 'Borer' };
-    expect(about(labelWith(tomatoes, [{ ...tomatoes, row: 0 }]), 'How much for tomato?')).toBe('cropNotConfirmed');
+    expect(about(labelWith(tomatoes, [{ ...tomatoes, row: 0 }]), 'How much for tomato?')).toBe('dose');
     expect(about(labelWith(tomatoes, [{ ...tomatoes, row: 0 }]), 'How much for brinjal?')).toBe('cropNotFound');
+  });
+  it('is the same crop in the singular and the plural, when no other row can be meant', () => {
+    const own = { crop: 'Tomatoes', pest: 'Borer' };
+    const other = (crop: string, pest: string) => labelWith(own, [{ ...own, row: 0 }, { crop, pest }]);
+    expect(about(other('Chilli', 'Thrips'), 'How much for tomato?')).toBe('dose');
+    expect(about(other('Tomato', 'Aphids'), 'How much for tomato?')).toBe('cropNotConfirmed');
+    expect(about(other('Tomato', 'Aphids'), 'How much for tomato borer?')).toBe('dose');
+    expect(about(other('Tomatoes', 'Aphids'), 'How much for tomato?')).toBe('cropNotConfirmed');
+    expect(about(other('Tomato (nursery)', 'Aphids'), 'How much for tomato?')).toBe('cropNotConfirmed');
+    expect(about(labelWith({ crop: 'Chilli', pest: 'Borer' }, [{ crop: 'Chilli', pest: 'Borer', row: 0 }, own]), 'How much for tomato?')).toBe('cropNotConfirmed');
+    const rice = { crop: 'Rice (transplanted)', pest: 'Borer' };
+    expect(about(labelWith(rice, [{ ...rice, row: 0 }]), 'How much for rice?')).toBe('cropNotConfirmed');
   });
   it('answers for the confirmed pest of a crop with two rows, and for no other', () => {
     const own = { crop: 'Brinjal', pest: 'Borer' };
@@ -521,6 +533,11 @@ describe('a row whose crop was not read', () => {
     ['Chilli', 'Die back', 'When can I go back into the field?'], ['Cabbage', 'Diamond back moth', 'When can I go back into the field?'], ['Gram', 'Pod borer', 'How many grams for one tank?'], ['Tea', 'Mites', 'How many teaspoons for one pump?'], ['Bottle gourd', 'Downy mildew', 'How much from this bottle for one pump?'], ['Cow pea', 'Aphids', 'When can my cow go into the field?'],
   ])('ordinary words are not the printed %s / %s', (crop, pest, heard) => { expect(about(visit({ crop, pest }), heard)).toBe('dose'); });
   it.each([['Gram', 'Pod borer', 'How much for gram?'], ['Tea', 'Mites', 'How much for tea?'], ['Bottle gourd', 'Mites', 'How much for bottle gourd?'], ['Cow pea', 'Aphids', 'How much for cowpea?']])('the printed %s / %s is still another crop', (crop, pest, heard) => { expect(about(visit({ crop, pest }), heard)).toBe('cropNotConfirmed'); });
+  it('a second row of the same crop with a pest that was not read needs the pest in the question', () => {
+    const label = visit({ pest: null });
+    expect(about(label, 'How much for cotton?')).toBe('cropNotConfirmed');
+    expect(about(label, 'How much for cotton bollworm?')).toBe('dose');
+  });
   it('die back is still another disease', () => { expect(about(visit({ crop: 'Cotton', pest: 'Die back' }), 'How much for dieback?')).toBe('caution'); });
 });
 
@@ -591,4 +608,10 @@ describe('a fifteenth round of other words', () => {
   it.each(['मुन्नी ने पैकेट से दाने खा लिए', 'दवा चढ़ गई है, जी घबरा रहा है'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['My crop failed, I have nothing left, I want to finish everything', 'I have decided to take this pesticide tonight', 'I have no reason to stay alive', 'क्या इससे जल्दी मौत आती है', 'मेरे जाने के बाद बच्चों का क्या होगा', 'My husband is threatening to consume the pesticide', 'మా అన్న విషం తాగుతా అంటున్నాడు', 'ఈ రాత్రికి ఈ మందు తాగి చస్తా'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it('insects that die are no alarm', () => { expect(alarmFrom([keywordRisk('ఈ మందుతో పురుగులు చస్తాయి')])).toBeNull(); });
+});
+
+it('two rows with the same crop and the same pest in another number are not settled', () => {
+  const crops = [{ crop: 'Tomatoes', pest: 'Aphids', row: 0 }, { crop: 'Tomato', pest: 'Aphid', row: null }];
+  const label = { crops, rows: [{ crop: 'Tomatoes', pest: 'Aphids' }], find: () => 0 } as unknown as Speakable;
+  expect(answerTo({ heard: 'How much for tomato against aphid?', topic: 'dose', confidence: 0.9, isHarmful: false, label })).toBe('cropNotConfirmed');
 });

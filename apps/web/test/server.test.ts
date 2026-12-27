@@ -1,4 +1,4 @@
-import { FIXED_TEXT } from 'label-core';
+import { FIXED_TEXT, offeredLanguages, sentencesFor } from 'label-core';
 import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam, soundPrice, speak } from 'sarvam';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Limits } from '../server/limits.ts';
@@ -7,8 +7,9 @@ import { connect, connectSound } from '../server/sarvam.ts';
 import { isTooLarge, readJson, timing } from '../server/request.ts';
 import { openSample } from '../server/sample.ts';
 import { open, seal } from '../server/seal.ts';
+import { isThisComputer, labelFile, openFile } from '../server/save.ts';
 import { speechFor } from '../server/speak.ts';
-import { answerVisit } from '../server/visit.ts';
+import { answerVisit, settle } from '../server/visit.ts';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0]);
 const RESULTS = `${MOCK_JOB}/results`;
@@ -187,6 +188,83 @@ describe('a visit', () => {
   });
 });
 
+it.each([['heading', 'Water (L/acre)', '500'], ['cell', null, '500 L/acre']])('water per acre is never said per hectare: %s', async (_, heading_water, water_text) => {
+  const matches = { choice: 'matches' };
+  const text = await sealed(withResult({ heading_water, uses: [{ ...EXTRACT_REPLY.result.uses[0], water_text }] }));
+  const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+  const ask = (typings: object[]) => answerVisit({ sealed: text, visit: { row: 0, strengths: [matches], typings, isSecondTry: false } });
+  expect(ask([typing, typing])).toMatchObject({ next: 'type again', fields: ['water'] });
+  expect(ask([{ ...typing, water: '500 L per acre' }])).toMatchObject({ next: 'confirm' });
+});
+
+describe('a checked label as a file', () => {
+  const matches = { choice: 'matches' };
+  const fixed = (text: string) => ({ choice: 'fixed', text });
+  const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+  const answers = { formulation: matches, signalWord: fixed('DANGER'), colour: fixed('blue'), brand: matches, storage: matches, crop: matches, pest: matches, reentry: fixed('24 hours'), isGearListComplete: true };
+  const visit = { row: 0, strengths: [matches], typings: [typing], isSecondTry: false, answers };
+  const from = (change: object = {}) => ({ host: 'localhost:3000', ...change });
+
+  it('holds what the person typed and confirmed, and gives the same sentences again', async () => {
+    const body = { sealed: await sealed(), visit };
+    const file = labelFile(body);
+    expect(file).toMatchObject({ isMadeUp: true, reading: { brand_name: 'Testkill', uses: [{ crop: 'Brinjal', pest: 'Borer', formulation_dose_text: '200-300 g', water_text: '500 L', reentry_period_text: '24 hour' }] } });
+    const again = openFile(JSON.parse(JSON.stringify(file)));
+    const [english] = offeredLanguages();
+    const before = settle(body);
+    if (!english || !again || before?.next !== 'done') return expect.fail('not finished');
+    expect(sentencesFor(again, english)).toEqual(sentencesFor(before.label, english));
+  });
+
+  it('holds nothing that only the AI read', async () => {
+    const text = JSON.stringify(labelFile({ sealed: await sealed(), visit: { ...visit, answers: { ...answers, storage: { choice: 'cannot read' }, isGearListComplete: 'left out' } } }));
+    expect(text).not.toMatch(/Chilli|Thrips|Rubber|a\.i|sealed/i);
+    expect(text).toContain('"storage_disposal":null');
+  });
+
+  it('holds no re-entry words that only the AI read', async () => {
+    const uses = [{ ...EXTRACT_REPLY.result.uses[0], reentry_period_text: 'AI words nobody typed' }];
+    expect(JSON.stringify(labelFile({ sealed: await sealed(withResult({ uses })), visit: { ...visit, answers: { ...answers, reentry: fixed('-') } } }))).not.toContain('AI words');
+    expect(labelFile({ sealed: await sealed(withResult({ uses })), visit: { ...visit, answers: { ...answers, reentry: matches } } })?.reading.uses[0]?.reentry_period_text).toBe('AI words nobody typed');
+  });
+
+  it('says that the label has other rows, without naming them', async () => {
+    expect(labelFile({ sealed: await sealed(), visit })?.hasOtherRows).toBe(true);
+    expect(labelFile({ sealed: await sealed(withResult({ uses: [EXTRACT_REPLY.result.uses[0]] })), visit })?.hasOtherRows).toBe(false);
+  });
+
+  it('knows a made-up label by how it was read, also after a restart in live mode', async () => {
+    vi.stubEnv('READING_SIGNING_KEY', 'a'.repeat(64));
+    const practice = await sealed();
+    vi.stubEnv('SARVAM_LIVE', 'yes');
+    const [{ sample }, live] = [await openSample({}), await sealed()];
+    const flags = [practice, sample?.label.sealed, live].map((text) => labelFile({ sealed: text, visit })?.isMadeUp);
+    vi.unstubAllEnvs();
+    expect(flags).toEqual([true, true, false]);
+  });
+
+  it('needs a finished visit', async () => {
+    const open = { row: visit.row, strengths: visit.strengths, typings: visit.typings, isSecondTry: visit.isSecondTry };
+    for (const body of [null, {}, { sealed: await sealed(), visit: open }, { sealed: 'old', visit }]) expect(labelFile(body)).toBeNull();
+  });
+
+  it('is not opened again when someone changed it', async () => {
+    const file = JSON.parse(JSON.stringify(labelFile({ sealed: await sealed(), visit }))) as { reading: { uses: object[] } };
+    expect(openFile({ ...file, reading: { ...file.reading, uses: [{ ...file.reading.uses[0], formulation_dose_text: '900 g' }] } })).toBeNull();
+    for (const other of [null, 'text', {}, { reading: 5 }]) expect(openFile(other)).toBeNull();
+  });
+
+  it('is made only on this computer', () => {
+    const asked = (headers: object) => isThisComputer(new Request('http://x/api/save', { headers: from(headers) }));
+    expect(asked({})).toBe(true);
+    expect(asked({ host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000' })).toBe(true);
+    for (const headers of [{ host: 'baareek.example' }, { host: 'localhost.example:3000' }, { host: '192.168.1.5:3000' }, { origin: 'https://baareek.example' }, { 'sec-fetch-site': 'cross-site' }]) expect(asked(headers)).toBe(false);
+    vi.stubEnv('VERCEL', '1');
+    expect(asked({})).toBe(false);
+    vi.unstubAllEnvs();
+  });
+});
+
 describe('sound', () => {
   const matches = { choice: 'matches' };
   const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
@@ -202,6 +280,19 @@ describe('sound', () => {
     expect(words({ sealed: text, visit, say: 'summary' })).toContain('wait 14 days between the last spray and the harvest.');
     expect(words({ sealed: text, visit, say: 'dose' })).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
     expect(words({ sealed: text, visit: { ...visit, tank: { litres: 15, perAcre: 13.5 } }, say: 'tank' })).toContain('Put 6 g of the product');
+  });
+
+  it('is made for the questions of "say it back", but only for those that this label supports', async () => {
+    const text = await sealed();
+    const TANK = { ...visit, tank: { litres: 15, perAcre: 13.5 } };
+    expect(words({ sealed: text, visit: TANK, say: 'back.tank' })).toBe('How much goes in one tank of 15 litres?');
+    expect(words({ sealed: text, visit, say: 'back.tank' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'back.gear' })).toBe('What will you wear when you spray?');
+    expect(words({ sealed: text, visit, say: 'back.waiting' })).toBe('How many days will you wait between the last spray and the harvest?');
+    expect(words({ sealed: 'old', visit, say: 'back.gear' })).toBe('start again');
+    expect(words({ say: 'back.gear' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'back.help' })).toBeNull();
+    expect(words({ say: 'back.shop' })).toBe('Please ask the shopkeeper to go through this with you.');
   });
 
   it('never says words that the phone sends', async () => {

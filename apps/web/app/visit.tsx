@@ -1,6 +1,6 @@
 'use client';
 
-import { offeredLanguages, type Alarm, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
+import { offeredLanguages, screenLanguages, type Alarm, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import type { AskReply } from '../server/ask.ts';
 import type { BackReply } from '../server/back.ts';
@@ -14,8 +14,8 @@ import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.t
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
-import { WhatHappened, workIn } from './judge.tsx';
-import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
+import { MadeUp, WhatHappened, workIn } from './judge.tsx';
+import { ChooseLanguage, ChooseVoice, InLanguage, InVoice, useWords } from './language.tsx';
 import { EMERGENCY_OPENS, Heard, Opened } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { PrivacyScreen } from './privacy.tsx';
@@ -42,7 +42,8 @@ const sent = ({ label, row, strengths, typings, isSecondTry, answers }: Data, ta
 });
 
 /** Only reviewed languages (SPEC R12). With one, there is nothing to ask. */
-const OFFERED = offeredLanguages().map(({ language }) => language);
+const OFFERED = screenLanguages();
+const VOICES = offeredLanguages().map(({ language }) => language);
 
 /** Not while the emergency card is open: loading the page again would close it. */
 function reload(): void {
@@ -52,19 +53,22 @@ function reload(): void {
 
 export function Visit({ isPractice }: { isPractice: boolean }) {
   const [language, setLanguage] = useState<Language | null>(OFFERED.length === 1 ? (OFFERED[0] ?? null) : null);
+  const [voice, setVoice] = useState<Language | null>(null);
   useEffect(() => {
     if (language) document.documentElement.lang = language;
   }, [language]);
   return (
     <InLanguage value={language ?? OFFERED[0] ?? 'en'}>
-      {language ? (
-        <Flow isPractice={isPractice} />
-      ) : (
-        <>
-          <TopBar />
-          <ChooseLanguage languages={OFFERED} onChoose={setLanguage} />
-        </>
-      )}
+      <InVoice value={{ voice, voices: VOICES, choose: setVoice }}>
+        {language ? (
+          <Flow isPractice={isPractice} />
+        ) : (
+          <>
+            <TopBar />
+            <ChooseLanguage languages={OFFERED} onChoose={setLanguage} />
+          </>
+        )}
+      </InVoice>
     </InLanguage>
   );
 }
@@ -271,10 +275,10 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [field] = step.name === 'type' ? step.fields : [];
 
   return (
-    <WhatHappened value={{ work, note }}>
+    <WhatHappened value={{ work, note, isLive: !isPractice }}>
       <TakenPhotos value={Object.values(data.taken)}>
         <TopBar />
-        {(isPractice || data.isMadeUp) && <p className="practice">{say(data.label ? 'practice.label' : 'practice.before')}</p>}
+        {(isPractice || data.isMadeUp) && <MadeUp isPractice={isPractice} hasLabel={data.label !== null} />}
         {busy ? (
           <Screen title={say(busy === 'checking' ? 'common.checking' : 'reading.title')}>
             <p className="large" role="status">
@@ -308,6 +312,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                 <Screen title={say('start.title')}>
                   <p className="large">{say('start.help')}</p>
                   <TakePhoto label="photo.table" onFile={again} />
+                  <ChooseVoice />
                   <Button icon="next" onClick={() => void openSample()}>
                     {say('judge.open')}
                   </Button>
@@ -349,9 +354,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                 </Screen>
               )}
               {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
-              {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
+              {step.name === 'type' && field && <TypeField field={field} basis={data.typed.basis ?? data.typings.at(-1)?.basis} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
               {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
-              {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} />}
+              {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} isMadeUp={data.isMadeUp} />}
               {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
               {step.name === 'tank' && (
                 <TankAnswer

@@ -1,8 +1,9 @@
 import { checkTable, isTechnical, shownName, withFront, wordsFrom, type CheckedReading } from 'label-core';
 import { checkPhoto, photoFrom, readLabel, SarvamError, type LabelReading, type Sarvam, type SarvamFailure } from 'sarvam';
+import { isLive, type Side } from './sarvam.ts';
 import { open, seal } from './seal.ts';
 
-export type Side = 'table' | 'front';
+export type { Side };
 /** What the phone may see before anyone has typed the row: no dose, water, waiting or re-entry value. */
 export type Read = {
   sealed: string;
@@ -18,7 +19,7 @@ export type Read = {
     storage: string | null;
   };
 };
-type Stored = CheckedReading & Pick<LabelReading, 'boxes'>;
+type Stored = CheckedReading & Pick<LabelReading, 'boxes'> & { /** Read by the mocks, and not from a photo. */ isMadeUp: boolean };
 
 const PROBLEMS: Record<SarvamFailure, string> = {
   'no credits': 'no credits',
@@ -36,9 +37,9 @@ export function openReading(sealed: string): Stored | null {
   return value?.reading && value.checks ? (value as Stored) : null;
 }
 
-type Ask = { sarvam: Sarvam; bytes: Uint8Array<ArrayBuffer>; side: Side; before?: string };
+type Ask = { sarvam: Sarvam; bytes: Uint8Array<ArrayBuffer>; side: Side; before?: string; isMadeUp?: boolean };
 /** Checks that the photo is clear, reads it, and seals the reading. Nobody has confirmed any of it yet. */
-export async function readPhoto({ sarvam, bytes, side, before }: Ask): Promise<Read | { problem: string }> {
+export async function readPhoto({ sarvam, bytes, side, before, isMadeUp = !isLive() }: Ask): Promise<Read | { problem: string }> {
   const table = side === 'front' ? openReading(before ?? '') : null;
   if (side === 'front' && !table) return { problem: 'start again' };
   try {
@@ -49,7 +50,7 @@ export async function readPhoto({ sarvam, bytes, side, before }: Ask): Promise<R
     if (seen.side === 'other') return { problem: 'wrong side' };
     const read = await readLabel(sarvam, photo, 'en');
     if (side === 'table' && read.reading.uses.length === 0) return { problem: seen.side === 'front_label' ? 'wrong side' : 'no rows' };
-    return answer({ ...(table ? withFront(table, read) : read), boxes: (table ?? read).boxes });
+    return answer({ ...(table ? withFront(table, read) : read), boxes: (table ?? read).boxes }, isMadeUp || table?.isMadeUp === true);
   } catch (error) {
     if (!(error instanceof SarvamError)) throw error;
     // Never the photo, the reading or the key.
@@ -58,9 +59,9 @@ export async function readPhoto({ sarvam, bytes, side, before }: Ask): Promise<R
   }
 }
 
-function answer({ reading, headings, boxes }: LabelReading): Read {
+function answer({ reading, headings, boxes }: LabelReading, isMadeUp: boolean): Read {
   const { rows: checks } = checkTable({ rows: reading.uses, headings, boxes, ingredients: reading.active_ingredients }, [], wordsFrom());
-  const stored: Stored = { reading, headings, boxes, checks };
+  const stored: Stored = { reading, headings, boxes, checks, isMadeUp };
   return {
     sealed: seal(stored),
     rows: reading.uses.map(({ crop, pest }, index) => ({ crop, pest, isBlocked: checks[index]?.blocked !== null })),

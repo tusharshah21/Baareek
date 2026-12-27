@@ -10,7 +10,7 @@ const { emergency, poisons, distress, farming } = HELPLINES;
 
 const caution = {
   en: 'I am not sure about this label yet. Treat it as dangerous, cover your skin, eyes, nose and mouth, and ask the shopkeeper.',
-  hi: 'मुझे इस लेबल के बारे में अभी पक्का नहीं है। इसे खतरनाक मानें, अपनी त्वचा, आँखें, नाक और मुँह ढकें, और दुकानदार से पूछें।',
+  hi: 'इस लेबल के बारे में अभी पक्का नहीं है। इसे खतरनाक मानें। त्वचा, आँखें, नाक और मुँह ढकें। दुकानदार से पूछें।',
   te: 'ఈ లేబుల్ గురించి నాకు ఇంకా ఖచ్చితంగా తెలియదు. దీన్ని ప్రమాదకరంగా భావించండి. మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి. దుకాణదారుని అడగండి.',
 } as const;
 
@@ -22,27 +22,27 @@ export const FIXED_TEXT = {
   caution,
   emergency: {
     en: `This is an emergency. Call ${emergency} now. Call the National Poisons Information Centre on ${poisons}. Go to a hospital now. Take the bottle, packet or label with you.`,
-    hi: `यह आपातकाल है। अभी ${emergency} पर फ़ोन करें। राष्ट्रीय विष सूचना केंद्र को ${poisons} पर फ़ोन करें। अभी अस्पताल जाएँ। बोतल, पैकेट या लेबल साथ ले जाएँ।`,
+    hi: `यह इमरजेंसी है। अभी ${emergency} पर फ़ोन करें। ज़हर की राष्ट्रीय हेल्पलाइन ${poisons} पर फ़ोन करें। अभी अस्पताल जाएँ। दवा की बोतल, पैकेट या लेबल साथ ले जाएँ।`,
     te: `ఇది అత్యవసర పరిస్థితి. వెంటనే ${emergency} కు ఫోన్ చేయండి. జాతీయ విష సమాచార కేంద్రానికి ${poisons} కు ఫోన్ చేయండి. వెంటనే ఆసుపత్రికి వెళ్ళండి. సీసా, ప్యాకెట్ లేదా లేబుల్ వెంట తీసుకెళ్ళండి.`,
   },
   distress: {
     en: `I am sorry you are going through this. You are not alone. Please talk to someone now. Call Tele MANAS on ${distress}, at any time. If you are in danger right now, call ${emergency}. Stay with someone you trust.`,
-    hi: `मुझे दुख है कि आप इस तकलीफ़ से गुज़र रहे हैं। आप अकेले नहीं हैं। कृपया अभी किसी से बात करें। टेली मानस को ${distress} पर किसी भी समय फ़ोन करें। अगर आप अभी खतरे में हैं, तो ${emergency} पर फ़ोन करें। किसी भरोसेमंद व्यक्ति के साथ रहें।`,
+    hi: `आप पर जो बीत रही है, उसका मुझे दुख है। आप अकेले नहीं हैं। अभी किसी से बात करें। टेली मानस को ${distress} पर फ़ोन करें, दिन हो या रात। अगर अभी जान का खतरा है, तो ${emergency} पर फ़ोन करें। किसी भरोसे वाले इंसान के साथ रहें।`,
     te: `మీరు ఈ బాధను అనుభవిస్తున్నందుకు నాకు బాధగా ఉంది. మీరు ఒంటరిగా లేరు. దయచేసి ఇప్పుడే ఎవరితోనైనా మాట్లాడండి. టెలీ మానస్ ${distress} కు ఎప్పుడైనా ఫోన్ చేయండి. మీరు ఇప్పుడే ప్రమాదంలో ఉంటే, ${emergency} కు ఫోన్ చేయండి. మీరు నమ్మే వ్యక్తితో ఉండండి.`,
   },
   mixing: {
     en: "I can't tell you to mix products. Please ask the shopkeeper or agriculture officer.",
-    hi: 'दवाइयों को आपस में मिलाने की सलाह यहाँ नहीं दी जा सकती। कृपया दुकानदार या कृषि अधिकारी से पूछें।',
+    hi: 'दवाएँ आपस में मिलाने की सलाह यहाँ नहीं दी जा सकती। दुकानदार या कृषि अधिकारी से पूछें।',
     te: 'మందులను కలపమని నేను చెప్పలేను. దయచేసి దుకాణదారుని లేదా వ్యవసాయ అధికారిని అడగండి.',
   },
   ranking: {
     en: "I can't say which product is more dangerous, or how much is harmful. Treat every pesticide as dangerous.",
-    hi: 'यहाँ यह नहीं बताया जा सकता कि कौन सी दवा ज़्यादा खतरनाक है या कितनी मात्रा नुकसान करती है। हर कीटनाशक को खतरनाक मानें।',
+    hi: 'कौन सी दवा ज़्यादा खतरनाक है, या कितनी मात्रा नुकसान करती है, यह यहाँ नहीं बताया जा सकता। हर कीटनाशक को खतरनाक मानें।',
     te: 'ఏది ఎక్కువ ప్రమాదకరమో, ఎంత మోతాదు హాని చేస్తుందో నేను చెప్పలేను. ప్రతి పురుగుమందును ప్రమాదకరంగా భావించండి.',
   },
   gearMinimum: {
     en: 'Cover your skin, eyes, nose and mouth.',
-    hi: 'अपनी त्वचा, आँखें, नाक और मुँह ढकें।',
+    hi: 'त्वचा, आँखें, नाक और मुँह ढकें।',
     te: 'మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి.',
   },
   notice: {
@@ -57,7 +57,7 @@ export const FIXED_TEXT = {
   },
   expiry: {
     en: 'Check the expiry date on your pack.',
-    hi: 'अपने पैक पर एक्सपायरी की तारीख देखें।',
+    hi: 'पैक पर एक्सपायरी की तारीख ज़रूर देखें।',
     te: 'మీ ప్యాక్‌పై గడువు తేదీని చూడండి.',
   },
   /** No topic says this any more (SPEC R1). The safety tests look for it. */
@@ -68,12 +68,12 @@ export const FIXED_TEXT = {
   },
   noAmount: {
     en: "I can't work out an amount for your tank. Use the measure supplied with the pack, or ask the shopkeeper.",
-    hi: 'आपकी टंकी के लिए मात्रा नहीं निकाली जा सकी। पैक के साथ मिले माप का इस्तेमाल करें, या दुकानदार से पूछें।',
+    hi: 'आपकी टंकी की मात्रा नहीं निकल पाई। पैक के साथ आए नाप से डालें, या दुकानदार से पूछें।',
     te: 'మీ ట్యాంకుకు మోతాదు లెక్కించలేకపోయాను. ప్యాక్‌తో వచ్చిన కొలతను వాడండి, లేదా దుకాణదారుని అడగండి.',
   },
   differentWater: {
     en: "The label asks for a different amount of water than you use, so I can't give an amount. Please ask the shopkeeper.",
-    hi: 'लेबल पर पानी की मात्रा आपके इस्तेमाल से अलग है, इसलिए दवा की मात्रा नहीं बताई जा सकती। कृपया दुकानदार से पूछें।',
+    hi: 'लेबल पर पानी की मात्रा आपके पानी से अलग है। इसलिए दवा की मात्रा नहीं बताई जा सकती। दुकानदार से पूछें।',
     te: 'లేబుల్‌లో ఉన్న నీటి పరిమాణం మీరు వాడే దానికి భిన్నంగా ఉంది, కాబట్టి మోతాదు చెప్పలేను. దయచేసి దుకాణదారుని అడగండి.',
   },
   backpackOnly: {
@@ -114,6 +114,10 @@ export const FIXED_TEXT = {
     ...caution,
     en: 'I could not find how to store this product. Keep it locked away from children, food and animals. Ask the shopkeeper how to store it and what to do with the empty pack.',
   },
+  storageNotRead: {
+    ...caution,
+    en: "Storage instructions are printed on the label, but I can't read them out. Keep it locked away from children, food and animals. Ask the shopkeeper to read them to you.",
+  },
   noWater: {
     ...caution,
     en: 'I could not find how much water to use. Do not guess, and do not spray it without water unless an expert tells you to. Ask the shopkeeper or agriculture officer.',
@@ -144,15 +148,15 @@ export type FixedText = keyof typeof FIXED_TEXT;
 /** Drafts for the texts above that still say the caution in Hindi and Telugu. The app never uses these. Move one into FIXED_TEXT only after a native speaker has approved it. */
 export const UNREVIEWED: Partial<Record<FixedText, Record<'hi' | 'te', string>>> = {
   waitingWords: {
-    hi: 'लेबल पर यहाँ शब्द लिखे हैं, कटाई से पहले रुकने के दिनों की संख्या नहीं। इसका मतलब यह नहीं कि कभी भी कटाई करना सुरक्षित है। कटाई से पहले दुकानदार या कृषि अधिकारी से इसे पढ़वा लें।',
+    hi: 'लेबल पर यहाँ दिन नहीं, शब्द छपे हैं। इसका मतलब यह नहीं कि जब चाहें कटाई कर लें। कटाई से पहले दुकानदार या कृषि अधिकारी से यह पढ़वा लें।',
     te: 'లేబుల్‌పై ఇక్కడ పదాలు ఉన్నాయి, కోతకు ముందు ఎన్ని రోజులు ఆగాలో సంఖ్య లేదు. అంటే ఎప్పుడైనా కోయడం సురక్షితం అని కాదు. కోతకు ముందు దుకాణదారుని లేదా వ్యవసాయ అధికారిని చదివి వినిపించమని అడగండి.',
   },
   noWaiting: {
-    hi: `इस इस्तेमाल के लिए कटाई से पहले कितने दिन रुकना है, यह इस लेबल पर मुझे नहीं मिला। इसका मतलब यह नहीं कि कभी भी कटाई करना सुरक्षित है। कटाई से पहले दुकानदार या कृषि अधिकारी से पूछें। आप किसान कॉल सेंटर को ${farming} पर भी फ़ोन कर सकते हैं।`,
+    hi: `कटाई से पहले कितने दिन रुकना है, यह मुझे इस लेबल पर नहीं मिला। इसका मतलब यह नहीं कि जब चाहें कटाई कर लें। पहले दुकानदार या कृषि अधिकारी से पूछें। किसान कॉल सेंटर को ${farming} पर भी फ़ोन कर सकते हैं।`,
     te: `ఈ వాడకానికి కోతకు ముందు ఎన్ని రోజులు ఆగాలో ఈ లేబుల్‌పై నాకు కనిపించలేదు. అంటే ఎప్పుడైనా కోయడం సురక్షితం అని కాదు. కోతకు ముందు దుకాణదారుని లేదా వ్యవసాయ అధికారిని అడగండి. కిసాన్ కాల్ సెంటర్‌కు ${farming} లో కూడా ఫోన్ చేయవచ్చు.`,
   },
   noDanger: {
-    hi: 'यह कितना खतरनाक है, यह मुझे नहीं मिला। इसका मतलब यह नहीं कि यह सुरक्षित है। इसे खतरनाक मानें, और अपनी त्वचा, आँखें, नाक और मुँह ढकें। दुकानदार से पूछें कि यह कितना खतरनाक है।',
+    hi: 'यह दवा कितनी खतरनाक है, यह मुझे नहीं मिला। इसका मतलब यह नहीं कि यह सुरक्षित है। इसे खतरनाक मानें। त्वचा, आँखें, नाक और मुँह ढकें। दुकानदार से पूछें कि यह कितनी खतरनाक है।',
     te: 'ఇది ఎంత ప్రమాదకరమో నాకు కనిపించలేదు. అంటే ఇది సురక్షితం అని కాదు. దీన్ని ప్రమాదకరంగా భావించండి. మీ చర్మం, కళ్ళు, ముక్కు, నోరు కప్పుకోండి. ఇది ఎంత ప్రమాదకరమో దుకాణదారుని అడగండి.',
   },
   gearNotFound: {
@@ -160,27 +164,31 @@ export const UNREVIEWED: Partial<Record<FixedText, Record<'hi' | 'te', string>>>
     te: 'రక్షణ సామగ్రి పూర్తి జాబితా నాకు కనిపించలేదు. ఇంకా ఏమి ధరించాలో దుకాణదారుని అడగండి.',
   },
   noStorage: {
-    hi: 'इस दवा को कैसे रखना है, यह मुझे नहीं मिला। इसे ताले में, बच्चों, खाने की चीज़ों और जानवरों से दूर रखें। इसे कैसे रखना है और खाली पैक का क्या करना है, यह दुकानदार से पूछें।',
+    hi: 'यह दवा कैसे रखनी है, यह मुझे नहीं मिला। इसे ताले में रखें, बच्चों, खाने और जानवरों से दूर। इसे कैसे रखें और खाली पैक का क्या करें, यह दुकानदार से पूछें।',
     te: 'ఈ మందును ఎలా నిల్వ చేయాలో నాకు కనిపించలేదు. దీన్ని పిల్లలకు, ఆహారానికి, జంతువులకు దూరంగా తాళం వేసి ఉంచండి. ఎలా నిల్వ చేయాలో, ఖాళీ ప్యాక్‌ను ఏమి చేయాలో దుకాణదారుని అడగండి.',
   },
+  storageNotRead: {
+    hi: 'इसे कैसे रखना है, यह लेबल पर छपा है, पर यहाँ पढ़कर नहीं सुनाया जा सकता। इसे ताले में रखें, बच्चों, खाने और जानवरों से दूर। दुकानदार से इसे पढ़वा लें।',
+    te: 'నిల్వ సూచనలు లేబుల్‌పై ముద్రించి ఉన్నాయి, కానీ నేను వాటిని చదివి వినిపించలేను. దీన్ని పిల్లలకు, ఆహారానికి, జంతువులకు దూరంగా తాళం వేసి ఉంచండి. వాటిని చదివి వినిపించమని దుకాణదారుని అడగండి.',
+  },
   noWater: {
-    hi: 'कितना पानी लेना है, यह मुझे नहीं मिला। अंदाज़ा न लगाएँ, और जब तक कोई विशेषज्ञ न कहे, बिना पानी के छिड़काव न करें। दुकानदार या कृषि अधिकारी से पूछें।',
+    hi: 'कितना पानी लेना है, यह मुझे नहीं मिला। अंदाज़े से न मिलाएँ। जब तक कोई जानकार न कहे, बिना पानी के छिड़काव न करें। दुकानदार या कृषि अधिकारी से पूछें।',
     te: 'ఎంత నీరు వాడాలో నాకు కనిపించలేదు. ఊహించి వాడవద్దు. నిపుణుడు చెబితే తప్ప నీరు లేకుండా పిచికారీ చేయవద్దు. దుకాణదారుని లేదా వ్యవసాయ అధికారిని అడగండి.',
   },
   waterWords: {
-    hi: 'लेबल पर यहाँ शब्द लिखे हैं, पानी की मात्रा नहीं। अंदाज़ा न लगाएँ। दवा मिलाने से पहले दुकानदार या कृषि अधिकारी से इसे पढ़वा लें।',
+    hi: 'लेबल पर यहाँ पानी की मात्रा नहीं, शब्द छपे हैं। अंदाज़े से न मिलाएँ। मिलाने से पहले दुकानदार या कृषि अधिकारी से यह पढ़वा लें।',
     te: 'లేబుల్‌పై ఇక్కడ పదాలు ఉన్నాయి, నీటి పరిమాణం లేదు. ఊహించి వాడవద్దు. మందు కలపడానికి ముందు దుకాణదారుని లేదా వ్యవసాయ అధికారిని చదివి వినిపించమని అడగండి.',
   },
   noReentry: {
-    hi: 'छिड़काव के बाद खेत से कितनी देर दूर रहना है, यह मुझे नहीं मिला। इसका मतलब यह नहीं कि तुरंत वापस जाना सुरक्षित है। किसी के भी वापस जाने से पहले दुकानदार या कृषि अधिकारी से पूछें।',
+    hi: 'छिड़काव के बाद खेत से कितनी देर दूर रहना है, यह मुझे नहीं मिला। इसका मतलब यह नहीं कि तुरंत खेत में जाना सुरक्षित है। किसी के भी खेत में जाने से पहले दुकानदार या कृषि अधिकारी से पूछें।',
     te: 'పిచికారీ తర్వాత పొలానికి ఎంతసేపు దూరంగా ఉండాలో నాకు కనిపించలేదు. అంటే వెంటనే తిరిగి వెళ్ళడం సురక్షితం అని కాదు. ఎవరైనా తిరిగి వెళ్ళే ముందు దుకాణదారుని లేదా వ్యవసాయ అధికారిని అడగండి.',
   },
   reentryWords: {
-    hi: 'लेबल पर यहाँ शब्द लिखे हैं, खेत से कितने घंटे या दिन दूर रहना है यह नहीं। इसका मतलब यह नहीं कि तुरंत वापस जाना सुरक्षित है। किसी के भी वापस जाने से पहले दुकानदार या कृषि अधिकारी से इसे पढ़वा लें।',
+    hi: 'लेबल पर यहाँ घंटे या दिन नहीं, शब्द छपे हैं। इसका मतलब यह नहीं कि तुरंत खेत में जाना सुरक्षित है। किसी के भी खेत में जाने से पहले दुकानदार या कृषि अधिकारी से यह पढ़वा लें।',
     te: 'లేబుల్‌పై ఇక్కడ పదాలు ఉన్నాయి, పొలానికి ఎన్ని గంటలు లేదా రోజులు దూరంగా ఉండాలో లేదు. అంటే వెంటనే తిరిగి వెళ్ళడం సురక్షితం అని కాదు. ఎవరైనా తిరిగి వెళ్ళే ముందు దుకాణదారుని లేదా వ్యవసాయ అధికారిని చదివి వినిపించమని అడగండి.',
   },
   cropNotFound: {
-    hi: `इस लेबल में से जो पढ़ा गया, उसमें वह फ़सल मुझे नहीं मिली। हो सकता है वह लेबल पर छपी हो। ${caution.hi}`,
+    hi: `वह फ़सल मुझे इस लेबल में नहीं मिली। हो सकता है वह लेबल पर छपी हो। ${caution.hi}`,
     te: `ఈ లేబుల్‌లో చదివిన దానిలో ఆ పంట నాకు కనిపించలేదు. అది లేబుల్‌పై ముద్రించి ఉండవచ్చు. ${caution.te}`,
   },
   cropNotConfirmed: {
@@ -190,10 +198,10 @@ export const UNREVIEWED: Partial<Record<FixedText, Record<'hi' | 'te', string>>>
 };
 
 /** Who checked a language, when, and which parts (SPEC R12). */
-export type LanguageReview = { language: Language; reviewer: string; date: string; emergency: boolean; distress: boolean; templates: boolean };
-/** Add a row only after a native speaker has read every text above and every sentence in WORDING. */
+export type LanguageReview = { language: Language; reviewer: string; date: string; emergency: boolean; distress: boolean; templates: boolean; /** Also every text in SCREEN_TEXT. Without it the language is only a voice. */ screens?: boolean };
+/** Add a row only after a native speaker has read every text above, every sentence in WORDING, the crop and pest names in words.ts, and `back.tank`, `back.gear`, `back.waiting` and `back.shop` in SCREEN_TEXT, which are spoken too. */
 const REVIEWS: LanguageReview[] = [
-  { language: 'en', reviewer: 'Tushar Shah', date: '2026-12-26', emergency: true, distress: true, templates: true },
+  { language: 'en', reviewer: 'Tushar Shah', date: '2026-12-26', emergency: true, distress: true, templates: true, screens: true },
 ];
 
 /** A language that may be used. Only a full review can make one, so an unreviewed language cannot be spoken. */
@@ -216,8 +224,10 @@ export class ReviewedLanguage {
   }
 }
 
-/** The languages a user may see. */
+/** The languages a user may hear. Every spoken text has been checked. */
 export const offeredLanguages = (reviews = REVIEWS): ReviewedLanguage[] => reviews.flatMap((review) => ReviewedLanguage.from(review) ?? []);
+/** The languages of the screens, a part of those above. */
+export const screenLanguages = (reviews = REVIEWS): Language[] => offeredLanguages(reviews.filter(({ screens }) => screens)).map(({ language }) => language);
 
 type Colour = 'red' | 'yellow' | 'blue' | 'green';
 type Wording = {
@@ -270,14 +280,14 @@ export const WORDING: Record<Language, Wording> = {
     range: joinRange('से'),
     unit: { ml: 'मिलीलीटर', g: 'ग्राम' },
     time: (time) => `${joinRange('से')(time)} ${time.unit === 'day' ? 'दिन' : 'घंटे'}`,
-    per: perArea({ hectare: 'प्रति हेक्टेयर', acre: 'प्रति एकड़' }, (litres) => `प्रति ${litres} लीटर पानी`, (kg) => `प्रति ${kg} किलो बीज`),
+    per: perArea({ hectare: 'एक हेक्टेयर के लिए', acre: 'एक एकड़ के लिए' }, (litres) => `${litres} लीटर पानी के लिए`, (kg) => `${kg} किलो बीज के लिए`),
     forUse: (crop, pest) => `${crop} में ${pest} के लिए: `,
     product: (brand) => `यह ${brand ?? 'कीटनाशक'} है।`,
     dose: (amount, per) => `${per} ${amount} दवा।`,
     water: (litres, per) => `${per}${per && ' '}${litres} लीटर पानी में मिलाएँ।`,
-    waiting: (time) => `आखिरी छिड़काव और कटाई के बीच ${time} रुकें।`,
-    reentry: (time) => `खेत में वापस जाने से पहले ${time} रुकें।`,
-    colours: { red: 'लाल: अत्यधिक विषैला', yellow: 'पीला: बहुत विषैला', blue: 'नीला: मध्यम विषैला', green: 'हरा: थोड़ा विषैला' },
+    waiting: (time) => `आखिरी छिड़काव के ${time} बाद ही कटाई करें।`,
+    reentry: (time) => `छिड़काव के ${time} बाद ही खेत में वापस जाएँ।`,
+    colours: { red: 'लाल है, यानी सबसे ज़्यादा ज़हरीली दवा', yellow: 'पीला है, यानी बहुत ज़हरीली दवा', blue: 'नीला है, यानी मध्यम ज़हरीली दवा', green: 'हरा है, यानी थोड़ी ज़हरीली दवा' },
     diamond: (colour) => `लेबल पर बने निशान का रंग ${colour}।`,
     labelSays: (text) => `लेबल पर लिखा है: ${text}`,
     labelAlsoSays: (text) => `लेबल पर यह भी लिखा है: ${text}`,

@@ -120,3 +120,31 @@ test('Fix it puts the cursor in the box', async ({ page }) => {
   await press(page, 'Fix it');
   await expect(page.getByLabel('Type what is printed')).toBeFocused();
 });
+
+test('what a person can do next is directly under the main Listen button, before the sections', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await confirmAll(page);
+  await expect(title(page)).toHaveText('What the label says');
+  const names = (await page.locator('main button').allInnerTexts()).slice(0, 5);
+  expect(names).toEqual(['Listen', 'Ask a question', 'How much for my tank?', 'Check that I understood', 'Picture card']);
+  const [last, first] = [await page.getByRole('button', { name: 'Picture card' }).boundingBox(), await page.locator('.fact').first().boundingBox()];
+  expect(first?.y).toBeGreaterThan(last?.y ?? Infinity);
+});
+
+test('a label that a person checked can be saved as a file on this computer, and the made-up one of judge mode cannot', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await confirmAll(page);
+  const saved = page.waitForEvent('download');
+  await press(page, 'Save this checked label as a file');
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe('checked-label.json');
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk as Uint8Array);
+  expect(JSON.parse(chunks.map((chunk) => new TextDecoder().decode(chunk)).join(''))).toMatchObject({ isMadeUp: true, reading: { uses: [{ crop: 'Brinjal', formulation_dose_text: '200-300 g' }] } });
+  await page.goto('/');
+  await press(page, 'Try a made-up label');
+  await expect(page.getByRole('button', { name: 'Picture card' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save this checked label as a file' })).toHaveCount(0);
+});

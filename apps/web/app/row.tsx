@@ -28,12 +28,40 @@ function Basis({ onDone }: { onDone: (text: string) => void }) {
   );
 }
 
-type Props = { field: BlindField; row: { crop: string | null; pest: string | null }; note: 'again' | 'not read' | null; onDone: (typed: Partial<Typing>) => void; onCannot: () => void };
+const AREAS = { hectare: 'basis.hectare', acre: 'basis.acre', none: 'row.water.noArea' } as const;
+
+/** The water can be printed for another area than the dose, so its area is always asked and never filled in. */
+function WaterArea({ onDone }: { onDone: (area: keyof typeof AREAS) => void }) {
+  const { say } = useWords();
+  const [area, setArea] = useState<keyof typeof AREAS | null>(null);
+  const finish = (): string | null => {
+    if (!area) return say('basis.choose');
+    onDone(area);
+    return null;
+  };
+  return (
+    <Ask onNext={finish}>
+      <Choices legend={say('row.water.area')} options={AREAS} value={area} onChange={setArea} />
+    </Ask>
+  );
+}
+
+type Props = { field: BlindField; /** The basis of the dose that the person typed. */ basis: string | undefined; row: { crop: string | null; pest: string | null }; note: 'again' | 'not read' | null; onDone: (typed: Partial<Typing>) => void; onCannot: () => void };
 
 /** One value of the row, typed from the photo. Nothing the AI read about it is shown (SPEC 10.2). */
-export function TypeField({ field, row, note, onDone, onCannot }: Props) {
+export function TypeField({ field, basis, row, note, onDone, onCannot }: Props) {
   const { say } = useWords();
   const done = (text: string) => { onDone({ [field]: text }); };
+  const [litres, setLitres] = useState<string | null>(null);
+  const water = (text: string) => {
+    if (text.endsWith(' L')) setLitres(text);
+    else done(text);
+  };
+  const waterFor = (area: keyof typeof AREAS) => {
+    if (area !== 'none') done(`${litres ?? ''} per ${area}`);
+    // Beside a dose per litre, litres without an area are kept without one. Beside a dose per area they would take that area, so they are left out.
+    else done(/(?:water|seed)$/.test(basis ?? '') ? (litres ?? '') : 'nothing printed');
+  };
   return (
     <Screen title={say(`row.${field}`)}>
       {note === 'again' && <p className="note">{say('row.again')}</p>}
@@ -43,7 +71,7 @@ export function TypeField({ field, row, note, onDone, onCannot }: Props) {
       </p>
       {field === 'dose' && <Amount units={DOSE_UNITS} canBeEmpty={false} onDone={done} />}
       {field === 'basis' && <Basis onDone={done} />}
-      {field === 'water' && <Amount units={{ L: 'unit.litres' }} canBeEmpty onDone={done} />}
+      {field === 'water' && (litres === null ? <Amount units={{ L: 'unit.litres' }} canBeEmpty onDone={water} /> : <WaterArea onDone={waterFor} />)}
       {field === 'waiting' && <Amount units={{ days: 'unit.days' }} canBeEmpty onDone={done} />}
       <Button icon="no" onClick={onCannot}>
         {say('common.cannotRead')}

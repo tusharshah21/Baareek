@@ -340,3 +340,20 @@ describe('parseTime', () => {
     expect(parseTime(text, heading)).toEqual({ value: null, why });
   });
 });
+
+describe('an area in the heading of the water', () => {
+  it.each([
+    ['Water (L/acre)', { per: 'acre' }],
+    ['ltr./ha.', { per: 'hectare' }],
+    ['Litre', { per: 'hectare' }],
+    ['L (acre/ha)', null],
+  ])('%s', (unit, basis) => {
+    expect(parseWater('500', { unit, basis: 'HA' }).value?.basis).toEqual(basis);
+  });
+  it('a heading that cannot be read names no area', () => {
+    expect(parseWater('500 L', { unit: '1२ acre', basis: 'HA' }).value?.basis).toEqual({ per: 'hectare' });
+  });
+  it('gives way to the area in the cell', () => {
+    expect(parseWater('500 L/ha', { unit: 'L/acre', basis: null }).value?.basis).toEqual({ per: 'hectare' });
+  });
+});

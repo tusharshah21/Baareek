@@ -19,6 +19,7 @@ async function speak(page: Page): Promise<void> {
   await page.waitForTimeout(300);
   await press(page, 'Stop, I am done');
 }
+const asksFor = (say: string) => (request: { url: () => string; postDataJSON: () => unknown }) => request.url().endsWith('/api/speak') && (request.postDataJSON() as { say: string }).say === say;
 const replyWith = (page: Page, next: object) => page.route('**/api/ask', (route) => route.fulfill({ json: next }));
 
 test('after the tank there are three questions, and the answer is not on the screen while one is asked', async ({ page }) => {
@@ -47,7 +48,7 @@ test('after the tank there are three questions, and the answer is not on the scr
 test('a wrong answer is explained slowly, and after the second one the shopkeeper helps', async ({ page }) => {
   await open(page);
   await replyWith(page, { next: 'once more' });
-  const spoken = page.waitForRequest('**/api/speak');
+  const spoken = page.waitForRequest(asksFor('gear'));
   await speak(page);
   await expect(title(page)).toHaveText('Let us go through it once more');
   expect((await spoken).postDataJSON()).toMatchObject({ say: 'gear', isSlow: true });
@@ -102,9 +103,35 @@ test('the picture card has four points with the confirmed values, and each can b
   await expect(page.locator('.big')).toHaveText([/^200\sto\s300\sg\sper hectare$/, /^14\sdays$/]);
   await expect(page.locator('.point').nth(1)).toContainText('Cover your skin, eyes, nose and mouth.');
   await expectGoodScreen(page);
-  const spoken = page.waitForRequest('**/api/speak');
+  const spoken = page.waitForRequest(asksFor('gear'));
   await press(page, 'Listen: What to wear');
   expect((await spoken).postDataJSON()).toMatchObject({ say: 'gear' });
   await press(page, 'Back to the label');
   await expect(title(page)).toHaveText('What the label says');
+});
+
+test('the question is heard, and after two unclear answers so is the sentence about the shopkeeper', async ({ page }) => {
+  await page.goto('/');
+  await press(page, 'Try a made-up label');
+  const question = page.waitForRequest(asksFor('back.gear'));
+  await press(page, 'Check that I understood');
+  await question;
+  await replyWith(page, { next: 'once more' });
+  await speak(page);
+  await press(page, 'Say it again');
+  const shop = page.waitForRequest(asksFor('back.shop'));
+  await speak(page);
+  await shop;
+  await expect(page.getByRole('button', { name: /: Please ask the shopkeeper/ })).toBeVisible();
+});
+
+test('playing the question again stops the recording, so it is never recorded', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
+  await press(page, 'Speak');
+  await expect(page.getByText('I am listening.')).toBeVisible();
+  await page.getByRole('button', { name: /What will you wear/ }).click();
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
+  await expect(page.getByText('I am listening.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Speak', exact: true })).toBeVisible();
 });

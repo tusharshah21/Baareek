@@ -3,7 +3,7 @@
 import type { ScreenText } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import { useWords } from './language.tsx';
-import { EMERGENCY_OPENS, stopSound } from './listen.tsx';
+import { EMERGENCY_OPENS, SOUND_STARTS, stopSound } from './listen.tsx';
 import { Icon } from './ui.tsx';
 
 /** Saaras takes clips of up to 30 seconds. */
@@ -14,7 +14,7 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
   const { say } = useWords();
   const [state, setState] = useState<'ready' | 'asking' | 'listening' | 'refused'>('ready');
   const recorder = useRef<MediaRecorder | null>(null);
-  /** Goes up when the person leaves or opens Emergency. A clip from before that is thrown away. */
+  /** Goes up when the person leaves, opens Emergency or plays a sound. A clip from before that is thrown away. */
   const drops = useRef(0);
 
   useEffect(() => {
@@ -25,10 +25,10 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
     };
     // Also when the person goes to another app: nobody expects to be recorded there.
     const onHidden = () => { if (document.hidden) drop(); };
-    window.addEventListener(EMERGENCY_OPENS, drop);
+    for (const name of [EMERGENCY_OPENS, SOUND_STARTS]) window.addEventListener(name, drop);
     document.addEventListener('visibilitychange', onHidden);
     return () => {
-      window.removeEventListener(EMERGENCY_OPENS, drop);
+      for (const name of [EMERGENCY_OPENS, SOUND_STARTS]) window.removeEventListener(name, drop);
       document.removeEventListener('visibilitychange', onHidden);
       drop();
     };

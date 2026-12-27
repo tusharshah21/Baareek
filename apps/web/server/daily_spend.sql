@@ -1,6 +1,6 @@
 -- The daily limit in rupees, for every copy of the server together (task 6.7).
 -- Read it, then paste it into the Supabase SQL Editor and run it once. It makes one table and one function, and nothing else.
--- NOT TRIED ON A REAL DATABASE YET. The checks at the end show whether it works.
+-- A reviewer ran it on Postgres 16: checks 1 and 2 pass. NOT RUN ON SUPABASE YET, so run the checks at the end there too.
 
 create table public.daily_spend (
   day date primary key,

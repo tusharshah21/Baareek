@@ -27,6 +27,7 @@ export function BackScreen({ back, go, onClip, isPractice }: { back: Back; go: G
             {say(note)}
           </p>
         )}
+        <Listen key={at} say={`back.${ask.topic}`} about={say(`back.${ask.topic}`, { litres: String(tank?.litres) })} isAuto />
         <p className="large">{say('back.help')}</p>
         <Mic onClip={onClip} refused="back.refused" />
         <p>{say(isPractice ? 'back.practice' : 'ask.privacy')}</p>
@@ -40,8 +41,9 @@ export function BackScreen({ back, go, onClip, isPractice }: { back: Back; go: G
   return (
     <Screen title={say(now === 'right' ? 'back.right' : now === 'once more' ? 'back.once' : 'back.shop')}>
       {isOnceMore && <p>{say('back.slowly')}</p>}
+      {now === 'shopkeeper' && <Listen say="back.shop" about={say('back.shop')} isAuto />}
       <p className="large">{keep(ask.text)}</p>
-      <Listen say={ask.topic} isAuto={now !== 'right'} isSlow={now !== 'right'} />
+      <Listen say={ask.topic} isAuto={isOnceMore} isSlow={now !== 'right'} {...(now === 'shopkeeper' && { about: ask.text })} />
       <p>{fixed('aiVoice')}</p>
       {isOnceMore ? (
         <Button icon="mic" isMain onClick={() => { go({ ...back, name: 'back', now: 'ask', isSecond: true, note: null }); }}>
