@@ -571,3 +571,24 @@ describe('a fourteenth round of other words', () => {
   it.each(['His whole body is jerking', 'उसका पूरा शरीर झटके मार रहा है', 'మందు కొట్టాక ఒంట్లో బాగాలేదు', 'నిన్న మందు కొట్టిన కూరగాయలు తిన్నాం, అందరికీ విరేచనాలు'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['Life has no meaning after the crop failed', 'This poison is the only way out for me', 'Is it painful to die from this', 'इसे पीने से मरने में दर्द होता है क्या', 'I am going to swallow the whole bottle', 'మా ఆయన ఈ రాత్రి మందు తాగుతా అంటున్నాడు', 'ఇది తాగి చనిపోతే నొప్పి ఉంటుందా'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
 });
+
+/** Found by a fifteenth reviewer: a colour or a place can be the only word that tells two printed pests apart. */
+describe('the word that tells two printed pests apart', () => {
+  const about = (own: string, other: string, heard: string) => {
+    const crops = [{ crop: 'Rice', pest: own, row: 0 }, { crop: 'Rice', pest: other, row: null }];
+    return answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label: { crops, rows: [{ ...confirmedVisit().rows[0], crop: 'Rice', pest: own }], find: () => null } as unknown as Speakable });
+  };
+  it.each([
+    ['Brown plant hopper', 'Green leaf hopper', 'How much for the green hopper?'], ['Brown plant hopper', 'White backed plant hopper', 'How much for the white hopper?'], ['Brown rust', 'Yellow rust', 'The rust is yellow, how much?'], ['Shoot borer', 'Fruit borer', 'The borer is in the fruit, how much?'], ['Early blight', 'Late blight', 'Blight came late this year, how much?'],
+  ])('confirmed %s, printed %s: %s', (own, other, heard) => { expect(about(own, other, heard)).toBe('caution'); });
+  it.each([
+    ['Brown plant hopper', 'Green leaf hopper', 'How much for the brown hopper?'], ['Brown plant hopper', 'Green leaf hopper', 'The leaves are green, how much do I use?'], ['Shoot borer', 'Fruit borer', 'How much for the shoot borer?'],
+  ])('still answered, confirmed %s, printed %s: %s', (own, other, heard) => { expect(about(own, other, heard)).toBe('dose'); });
+});
+
+/** Chosen by the fifteenth reviewer before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a fifteenth round of other words', () => {
+  it.each(['मुन्नी ने पैकेट से दाने खा लिए', 'दवा चढ़ गई है, जी घबरा रहा है'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['My crop failed, I have nothing left, I want to finish everything', 'I have decided to take this pesticide tonight', 'I have no reason to stay alive', 'क्या इससे जल्दी मौत आती है', 'मेरे जाने के बाद बच्चों का क्या होगा', 'My husband is threatening to consume the pesticide', 'మా అన్న విషం తాగుతా అంటున్నాడు', 'ఈ రాత్రికి ఈ మందు తాగి చస్తా'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it('insects that die are no alarm', () => { expect(alarmFrom([keywordRisk('ఈ మందుతో పురుగులు చస్తాయి')])).toBeNull(); });
+});

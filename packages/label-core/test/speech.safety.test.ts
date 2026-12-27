@@ -573,3 +573,8 @@ describe('simpler words that join two warnings into one', () => {
   ])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
   it('are used when each thing is still there, in any order', () => { expect(keepsAll('Keep away from children, animal feed and direct sunlight.', 'Keep it away from direct sunlight, children and animal feeds.')).toBe(true); });
 });
+
+describe('simpler words that close the room and not the container', () => {
+  it.each([['Keep the container closed, in a cool place.', 'Keep the container in a cool closed place.'], ['Keep in the closed original container, in a dry place.', 'Keep it in a closed dry place, in the original container.']])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
+  it('are used when the place is the same', () => { expect(keepsAll('Store in a cool, dry and dark place.', 'Keep it in a dark, cool and dry place.')).toBe(true); });
+});

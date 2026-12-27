@@ -594,3 +594,22 @@ test('going forward to an answer does not play it again by itself', async ({ pag
   await page.waitForTimeout(1500);
   expect(await plays()).toBe(before + 1);
 });
+
+test('with both alarms, the kind words follow also when the emergency words are played again', async ({ page }) => {
+  await toAsk(page);
+  await replyWith(page, { next: 'alarm', alarm: 'both' });
+  let release: () => void = () => undefined;
+  let distress = 0;
+  await page.route('**/api/speak', async (route) => {
+    if ((route.request().postDataJSON() as { say: string }).say === 'distress' && (distress += 1) === 1) await new Promise<void>((resolve) => { release = resolve; });
+    await route.continue().catch(() => null);
+  });
+  await speak(page);
+  const main = page.locator('main');
+  await expect.poll(() => distress, { timeout: 15_000 }).toBe(1);
+  await main.getByRole('button', { name: 'Listen again' }).click();
+  await expect(main.getByRole('button', { name: 'Pause' })).toHaveCount(1);
+  release();
+  await expect.poll(() => distress, { timeout: 15_000 }).toBe(2);
+  await expect(main.getByRole('button', { name: 'Pause' })).toHaveCount(1);
+});

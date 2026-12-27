@@ -67,14 +67,14 @@ export function AnswerScreen({ result, answer, go }: { result: Result; answer: A
 /** Opened by a question that sounds like an emergency or distress. It says nothing about the product (SPEC R6, R7). */
 export function AlarmScreen({ alarm }: { alarm: Extract<Step, { name: 'alarm' }>['alarm'] }) {
   const { say } = useWords();
-  /** With both, the kind words follow as soon as the emergency words have ended. */
-  const [isNext, setIsNext] = useState(false);
+  /** With both, the kind words follow each time the emergency words have ended. */
+  const [ends, setEnds] = useState(0);
   return (
     <Screen title={say(alarm === 'distress' ? 'emergency.talkTitle' : 'emergency.button')}>
-      {alarm !== 'distress' && <EmergencyCard isAuto onEnd={() => { setIsNext(true); }} />}
+      {alarm !== 'distress' && <EmergencyCard isAuto onEnd={() => { setEnds((times) => times + 1); }} />}
       {alarm === 'emergency' && <Talk />}
       {alarm === 'both' && <h2>{say('emergency.talkTitle')}</h2>}
-      {alarm !== 'emergency' && <DistressCard key={String(isNext)} isAuto={alarm === 'distress' || isNext} />}
+      {alarm !== 'emergency' && <DistressCard key={ends} isAuto={alarm === 'distress' || ends > 0} />}
       <Button icon="again" onClick={() => { window.history.back(); }}>
         {say('common.back')}
       </Button>

@@ -260,7 +260,7 @@ You can see: a written list of what broke, and a test for each one.
 - [ ] **13.1 Attack the dose path** | makes it stronger | SPEC 5 (R2, R3, R4), 10.2, 11 | after: 6.8
   - Done when: a second model and new products are used against the row checks, strength check and calculator; every break has a failing test, then a fix.
   - Check: new tests pass; anything code cannot catch is listed in NOTES.
-- [ ] **13.2 Attack speech, photos and access** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
+- [ ] **13.2 Attack speech, photos and access (partly: fourteen rounds with mocks, see `docs/NOTES.md`)** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
   - Done when: instructions in photos and speech, double-dose tricks, stranger access, spending abuse and offline tampering are tried; every break has a test and a fix.
   - Check: `pnpm test:safety`; all three journeys pass again.
 
