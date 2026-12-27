@@ -1,4 +1,4 @@
-import { phoneOf } from './request.ts';
+import { logTime, phoneOf } from './request.ts';
 import { isLive, limits, RUPEES_PER_DAY } from './sarvam.ts';
 
 /** From Supabase, and only for the server. Null when neither is set. */
@@ -14,6 +14,7 @@ const NEAR = /^(?:localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.
 
 /** The day it was added to, or null when that would pass the limit. See daily_spend.sql. */
 async function addSpend({ url, secret }: { url: string; secret: string }, amount: number, day?: string): Promise<string | null> {
+  const started = performance.now();
   const response = await fetch(`${url}/rest/v1/rpc/add_spend`, {
     method: 'POST',
     // A secret key goes in this header only: https://supabase.com/docs/guides/api/api-keys
@@ -21,7 +22,7 @@ async function addSpend({ url, secret }: { url: string; secret: string }, amount
     body: JSON.stringify({ amount, most: RUPEES_PER_DAY, ...(day && { on_day: day }) }),
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
-  });
+  }).finally(() => { logTime('Supabase', started); });
   if (!response.ok) throw new SpendError(`Supabase said ${String(response.status)}.`);
   const reply: unknown = await response.json();
   return typeof reply === 'string' ? reply : null;

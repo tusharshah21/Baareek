@@ -112,3 +112,23 @@ test('a sound that arrives after Emergency was opened does not play', async ({ p
   await page.waitForTimeout(300);
   await expect(summary(page)).toHaveText('Go on');
 });
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`while the sound is on its way, the button moves (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await toResult(page);
+    let answer = () => {};
+    const late = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/api/speak', async (route) => { await late; await route.continue(); }, { times: 1 });
+    const moving = () => summary(page).evaluate((button) => button.getAnimations({ subtree: true }).filter(({ playState }) => playState === 'running').length);
+    expect(await moving()).toBe(0);
+    await summary(page).click();
+    await expect(summary(page)).toHaveText('One moment');
+    await expect(summary(page)).toHaveAttribute('aria-busy', 'true');
+    expect(await moving()).toBeGreaterThan(0);
+    await expectGoodScreen(page);
+    answer();
+    await expect(summary(page)).toHaveText('Pause');
+    expect(await moving()).toBe(0);
+  });
+}

@@ -18,6 +18,7 @@ const ICONS = {
   sound: 'M4 9h4l5-4v14l-5-4H4Z M16 9a4 4 0 0 1 0 6 M18.5 6a8 8 0 0 1 0 12',
   stop: 'M6 6h12v12H6Z',
   talk: 'M3 4h18v13H10l-5 4v-4H3Z M8 9h8 M8 12.5h5',
+  wait: 'M12 3a9 9 0 1 1-9 9',
   tank: 'M7 7h10v14H7Z M10 7V3h4v4 M7 13h10',
   yes: 'M4 13l5 5L20 6',
   zoom: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z M15 15l6 6 M10 7v6 M7 10h6',
@@ -26,7 +27,7 @@ export type IconName = keyof typeof ICONS;
 
 export function Icon({ name }: { name: IconName }) {
   return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={name === 'wait' ? 'icon wait' : 'icon'} viewBox="0 0 24 24" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
   );

@@ -519,6 +519,14 @@ One new reviewer, mocks only. One critical, three serious and four small finding
 
 ### The public link (27 December 2026)
 
-- https://baareek.vercel.app is online in practice mode. The one error in the console of the first page was a missing icon for the tab (`/favicon.ico`, 404). It was harmless, and the app has an icon now.
+- https://baareek.vercel.app is online, first in practice mode and then in live mode with Supabase. Bulbul works there. The one error in the console of the first page was a missing icon for the tab (`/favicon.ico`, 404). It was harmless, and the app has an icon now.
 - The start says in one line what the app does. "Find the English table..." moved below the buttons, so that every button is on the screen at 360 by 640. The new Hindi and Telugu words are drafts.
 - The image for shared links is drawn with `private/make-preview.mjs`. It shows no product, number or photo.
+
+### How long the first sound takes (27 December 2026)
+
+- Measured by the project owner on the live site: about 10 seconds from Listen to sound, and 4.1 of them in Bulbul. The server ran in Washington (`iad1`, from the `x-vercel-id` header), while the phone and the database are in India.
+- `apps/web/vercel.json` now sets Mumbai (`bom1`). The free plan allows one region, and any one: https://vercel.com/docs/functions/configuring-functions/region.
+- In live mode the log of Vercel has one line for each call to Supabase, and one for each sound, question or photo: `Time: sound, bulbul 4100 ms, whole 4600 ms, 800 KB, server awake 2 s` (an example, not a measurement). No words, key or address. A server that is awake for only a few seconds had just started.
+- Supabase and Bulbul still run one after the other. Bulbul is paid, so it must wait for the yes of the daily limit. Giving back the unused money already happens after the reply.
+- Probably slow too, not measured yet: the sound is WAV, about 44 KB for each second, and the page plays it only when all of it has arrived. The summary of the made-up label has 268 characters, so it is probably about 800 KB. MP3 would be much smaller. It is on the night list.

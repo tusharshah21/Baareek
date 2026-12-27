@@ -95,6 +95,29 @@ main {
   stroke-linecap: round;
 }
 
+/* The app is working: a ring that turns, or one that fades for a person who asked for less movement. */
+.wait {
+  animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wait {
+    animation: fade 1.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 0.3;
+  }
+}
+
 .button,
 .emergency {
   display: flex;

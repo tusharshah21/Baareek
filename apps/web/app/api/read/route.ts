@@ -1,4 +1,4 @@
-import { isOtherSite, isTooLarge, timing } from '../../../server/request.ts';
+import { isOtherSite, isTooLarge, logTime, timing } from '../../../server/request.ts';
 import { readPhoto } from '../../../server/read.ts';
 import { connect, isLive, MOST_FOR_ONE_PHOTO } from '../../../server/sarvam.ts';
 import { reserve } from '../../../server/spend.ts';
@@ -9,6 +9,7 @@ const MOST_BYTES = 4_400_000;
 const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
 
 export async function POST(request: Request): Promise<Response> {
+  const started = performance.now();
   if (isOtherSite(request)) return no('no answer', 403);
   if (isTooLarge(request, MOST_BYTES)) return no('not a photo', 413);
   const form = await request.formData().catch(() => null);
@@ -28,6 +29,7 @@ export async function POST(request: Request): Promise<Response> {
     spent = isLive() ? sarvam.spent : 0;
     return Response.json(reply, { status: 'problem' in reply ? 422 : 200, headers: { 'Cache-Control': 'no-store', 'Server-Timing': timing(sarvam, isLive()) } });
   } finally {
+    logTime('photo', started, sarvam, photo.size);
     await spend.finish(spent);
   }
 }

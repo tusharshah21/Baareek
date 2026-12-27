@@ -2,7 +2,7 @@
 
 The small print, out loud.
 
-**Try it: https://baareek.vercel.app** It is in practice mode for now: it uses a made-up label, does not read your photo, and plays a tone in place of a voice.
+**Try it: https://baareek.vercel.app** It is in live mode: Sarvam reads your photo and makes the voice. **No pack? Try a made-up label** shows an example that nothing has read, with the real voice. A daily limit in rupees stops the spending.
 
 Baareek reads the label on a pesticide pack from a photo, says the important parts aloud, and answers questions from that label only. A person checks every important value against the photo before the app says it.
 
@@ -57,7 +57,7 @@ For real calls to Sarvam, which cost money, put these in `.env.local` in the mai
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Keep the daily limit in a database. Live mode on Vercel does not start without them |
 | `RUPEES_PER_DAY` (50), `PHOTOS_PER_HOUR` (20), `SOUNDS_PER_HOUR` (60), `QUESTIONS_PER_HOUR` (60) | Limits. The numbers in brackets are used when nothing is set |
 
-The microphone works only on https or on localhost. The app is online in practice mode at https://baareek.vercel.app. The steps, and what live mode still needs, are in `tasks/plan.md`.
+The microphone works only on https or on localhost. The app is online in live mode at https://baareek.vercel.app. The steps are in `tasks/plan.md`.
 
 | Command | What it does |
 |---|---|
@@ -137,7 +137,8 @@ The confidence that Extract gives did not find the reading errors, so the app do
 - Checks find numbers that do not fit each other. If the reading and the person's typing are wrong in the same way, the app will say the wrong thing.
 - The calculator is for backpack sprayers of 5 to 25 litres.
 - Nobody has listened to the voice clips for mistakes yet.
-- The SQL for the daily limit was run on a real Postgres 16, not yet on Supabase.
+- On the live site only the made-up label and its voice have been tried. The first sound took about 10 seconds, and Bulbul itself 4.1 of them.
+- The daily limit runs on Supabase. Two of its three checks were run, on Postgres 16. No result of the checks on Supabase is written down yet.
 - The helpline numbers come from official pages, and have not been test-dialled.
 - This reads the label. It does not replace the label or an expert.
 

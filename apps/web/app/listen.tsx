@@ -163,8 +163,8 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
   const label = words(state === 'failed' ? 'listen.ready' : `listen.${state}`);
   return (
     <>
-      <button ref={button} type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${label}: ${about}`} onClick={() => void press()}>
-        <Icon name={state === 'playing' ? 'pause' : 'sound'} />
+      <button ref={button} type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${label}: ${about}`} aria-busy={state === 'loading'} onClick={() => void press()}>
+        <Icon name={state === 'playing' ? 'pause' : state === 'loading' ? 'wait' : 'sound'} />
         <span>{label}</span>
       </button>
       {heard && (

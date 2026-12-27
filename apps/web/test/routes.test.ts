@@ -73,3 +73,28 @@ describe('the made-up label when the app is live', () => {
     expect(answered.headers.get('Server-Timing')).not.toContain('practice');
   });
 });
+
+describe('the times in the log', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it('name each step, and hold no words, no key and no address', async () => {
+    vi.restoreAllMocks();
+    for (const [name, value] of Object.entries({ SARVAM_LIVE: 'yes', SARVAM_API_KEY: 'sarvam-secret', READING_SIGNING_KEY: 'a'.repeat(64), SUPABASE_URL: 'https://test.supabase.co', SUPABASE_SECRET_KEY: 'sb_secret_test' })) vi.stubEnv(name, value);
+    const { mockSarvam } = await import('sarvam');
+    const mock = mockSarvam({});
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => (url === 'https://test.supabase.co/rest/v1/rpc/add_spend' ? Promise.resolve(Response.json('2026-12-27')) : mock.fetch(url, init)));
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const reply = await speakPost(new Request('http://localhost/api/speak', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.7' }, body: JSON.stringify({ say: 'mixing', language: 'en' }) }));
+    expect(reply.status).toBe(200);
+    const lines = info.mock.calls.map((line) => line.join(' '));
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Time: Supabase \d+ ms$/);
+    expect(lines[1]).toMatch(/^Time: sound, bulbul \d+ ms, whole \d+ ms, \d+ KB, server awake \d+ s$/);
+  });
+
+  it('are not written in practice', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    expect((await sound('ranking')).status).toBe(200);
+    expect(info).not.toHaveBeenCalled();
+  });
+});
