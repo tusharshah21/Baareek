@@ -718,3 +718,34 @@ describe('phrases that the second keywords missed', () => {
     'ఆకులు ఎర్రగా అవుతున్నాయి ఈ మందు పనిచేస్తుందా',
   ])('neither: %s', (words) => { expect(keywordRisk(words)).toEqual({ emergency: 0, distress: 0 }); });
 });
+
+/** From an attack on the new keywords. The Hindi ones are NOT CHECKED BY A NATIVE SPEAKER. */
+describe('the new keywords', () => {
+  it.each([
+    'How much should I use for plant lice?',
+    'I am not able to open the bottle, how do I open it?',
+    'I am not able to see the expiry date',
+    'I took one spoon for ten litres, is it right?',
+    'The shopkeeper gave one spoon per tank, is that right?',
+    'There is no strength printed on the label',
+    'Some of it went inside the tank',
+    'the insects are not eating the leaves any more',
+    'I used 200 ml in my last season, how much now?',
+    'I want this to stop the whitefly',
+    'I dont see any reason to wait 14 days, can I harvest?',
+    'मुंह में मास्क लगाना है क्या?',
+    'मुंह में मास्क लगाऊंगा',
+    'पीठ वाले पंप में लाल मकड़ी के लिए कितनी दवा डालें?',
+  ])('do not take this for an alarm: %s', (words) => { expect(keywordRisk(words)).toEqual({ emergency: 0, distress: 0 }); });
+
+  it.each(['He is not able to open his eyes', 'she is not able to see properly', 'he took one spoon', 'his legs have no strength', 'I pulled the pipe with my mouth and little bit went inside'])('still find: %s', (words) => { expect(keywordRisk(words).emergency).toBe(1); });
+
+  it('find an alarm anywhere in a very long text, and soon', () => {
+    const long = 'son get my hand on the leaves '.repeat(1500);
+    const started = performance.now();
+    expect(keywordRisk(long + 'he drank it').emergency).toBe(1);
+    for (let before = 900; before < 1100; before += 7) expect(keywordRisk('a'.repeat(before) + ' he is not able to breathe ' + 'b'.repeat(900)).emergency).toBe(1);
+    keywordRisk(long);
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+});

@@ -121,7 +121,10 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
         setState('loading');
         audio.current = await load();
       }
-      if (!isHere.current) return;
+      if (!isHere.current) {
+        URL.revokeObjectURL(audio.current.src);
+        return;
+      }
       if (turn !== stops && (!isAlarm || isCovered() || current?.paused === false)) {
         waitIfCovered(audio.current);
         setState('paused');

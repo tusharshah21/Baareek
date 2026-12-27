@@ -307,3 +307,15 @@ it('about another crop, a saved label with more rows says that it was not confir
     expect(reply).toMatchObject({ next: 'answer', say: hasOtherRows ? 'cropNotConfirmed' : 'cropNotFound' });
   }
 });
+
+it('a saved label with more rows gives the values only when the question names its pest', async () => {
+  const { sealed, visit } = await about();
+  const { labelFile } = await import('../server/save.ts');
+  const { sample } = await openSample({ language: 'en' }, { ...labelFile({ sealed, visit }), isMadeUp: false, hasOtherRows: true });
+  const say = async (hears: string, topic: string) => (await answerQuestion({ sarvam: sarvamThat({ hears, direct: { topic, confidence: 0.9 } }).sarvam, clip: CLIP, body: { sealed: sample?.label.sealed, visit: sample?.visit } }) as { say?: string }).say;
+  for (const topic of ['dose', 'water', 'waiting', 'reentry', 'crop']) {
+    expect(await say('how is it for the semilooper on brinjal', topic), topic).toBe('cropNotConfirmed');
+    expect(await say('how is it for the borer on brinjal', topic), topic).toBe(topic === 'crop' ? 'dose' : topic);
+  }
+  expect(await say('what should I wear', 'gear')).toBe('gear');
+});

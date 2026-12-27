@@ -30,6 +30,9 @@ function Basis({ onDone }: { onDone: (text: string) => void }) {
 
 const AREAS = { hectare: 'basis.hectare', acre: 'basis.acre', none: 'row.water.noArea' } as const;
 
+/** The box that had the focus goes away. */
+const focusFirst = (part: HTMLElement | null) => { part?.querySelector('input')?.focus(); };
+
 /** The water can be printed for another area than the dose, so its area is always asked and never filled in. */
 function WaterArea({ onDone }: { onDone: (area: keyof typeof AREAS) => void }) {
   const { say } = useWords();
@@ -41,7 +44,9 @@ function WaterArea({ onDone }: { onDone: (area: keyof typeof AREAS) => void }) {
   };
   return (
     <Ask onNext={finish}>
-      <Choices legend={say('row.water.area')} options={AREAS} value={area} onChange={setArea} />
+      <div ref={focusFirst}>
+        <Choices legend={say('row.water.area')} options={AREAS} value={area} onChange={setArea} />
+      </div>
     </Ask>
   );
 }

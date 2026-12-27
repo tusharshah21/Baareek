@@ -317,6 +317,7 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - **Item 5, the dose and strength that do not fit, was skipped.** The strength, dose and basis are already asked first. Saying it before the water needs a new check on the server. A simple typing mistake would then use up the one second try, so it is a rule change and not only another order. Do you want that?
 - **Item 6, the crop, is still asked again.** SPEC R3 wants a person to compare the crop with the photo, and picking from the list of the AI is not that. The screen now says why. Do you want R3 changed?
 - **When a person has saved a real checked label:** the button on the start screen says "No pack? Try a made-up label". What should it say then?
+- **Is a saved label too strict?** When the pack prints more rows, it gives the dose only to a question that names the confirmed pest. "How much should I use?" gets "not confirmed". The file cannot name the other pests, because only the AI read them. A judge may find that odd.
 - **May the new phrases be tried with the real Prism?** The keywords alone noticed 45 of 56 emergencies and 18 of 29 distress phrases before tonight. Only a live run shows what the whole app notices. The live test for questions would need these phrases added. Its cost has to be worked out first.
 
 ## Questions

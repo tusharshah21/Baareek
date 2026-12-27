@@ -259,7 +259,8 @@ describe('answers to tap', () => {
     [6, false, [1.5, 3, 6]],
     [7, false, [3.5, 7, 14]],
     [8, false, [8, 16, 24]],
-    [1.25, false, [0.63, 1.25, 2.5]],
+    [1.5, false, [0.8, 1.5, 3]],
+    [0.1, false, [0.1, 1, 2]],
     [14, true, [14, 28, 42]],
     [7, true, [3, 7, 14]],
     [21, true, [5, 10, 21]],
@@ -271,14 +272,32 @@ describe('answers to tap', () => {
   it('never offers a number from the printed range as a wrong one', () => {
     expect(numbersToPick(10, 5, true)).toEqual([10, 11, 20]);
     expect(numbersToPick(10, 6, true)).toEqual([5, 10, 20]);
+    expect(numbersToPick(4, 4, false, 8.1)).toEqual([2, 4, 9]);
+    expect(numbersToPick(2, 2, false, 6.15)).toEqual([2, 7, 8]);
+  });
+
+  it('never offers an amount for the tank that the printed dose allows', () => {
+    // 200 to 300 g per hectare in 500 litres: for 10 litres of water that is 4 to 6 g.
+    expect(numbersToPick(4, 4, false, 8)).toEqual([2, 4, 9]);
+    for (const litres of [5, 10, 12, 15, 16, 20]) {
+      const picks = picksFor(label, 'tank', { litres, perAcre: (TANK.perAcre * TANK.litres) / litres }, 'en');
+      const allowed = picks?.all.filter((pick) => pick !== picks.right && Number.parseFloat(pick) >= (litres * 200) / 500 && Number.parseFloat(pick) <= (litres * 300) / 500);
+      expect(picks?.all).toHaveLength(3);
+      expect(allowed).toEqual([]);
+    }
   });
 
   it('are made from the confirmed label, and code knows which one is right', () => {
     expect(picksFor(label, 'tank', TANK, 'en')).toEqual({ all: ['1.5 g', '3 g', '6 g'], right: '6 g' });
     expect(picksFor(label, 'waiting', undefined, 'en')).toEqual({ all: ['14 days', '28 days', '42 days'], right: '14 days' });
     const gear = picksFor(label, 'gear', undefined, 'en');
-    expect(gear?.all).toEqual(['My normal clothes are enough', 'Cover my skin, eyes, nose and mouth, and wear what the label says', 'Only gloves and a cap']);
-    expect(gear?.right).toBe(gear?.all[1]);
+    expect(gear?.right).toBe('Cover my skin, eyes, nose and mouth, and wear what the label says');
+    expect(gear?.all.toSorted()).toEqual([gear?.right, 'My normal clothes are enough', 'Only gloves and a cap']);
+  });
+
+  it('do not always have the right gear at the same place', () => {
+    const placeOn = (one: Speakable) => { const gear = picksFor(one, 'gear', undefined, 'en'); return gear?.all.indexOf(gear.right); };
+    expect(placeOn(label)).not.toBe(placeOn(confirmedVisit({ isGearListComplete: 'left out' })));
   });
 
   it('says one day, not one days', () => {

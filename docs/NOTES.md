@@ -584,3 +584,23 @@ It is built and tested, but no saved label exists yet: a person has to make one.
 ### Hindi
 
 `private/review-hi-voice.csv` has no marks in its 76 rows. Hindi stays off.
+
+### Attack round on the changes of 27 December and this night
+
+Two AI reviewers read the code and one of them ran it without a network. Neither is a real user. What they found is fixed, and each fix has a test, except where it says so.
+
+| Found | Now |
+|---|---|
+| A tank amount inside the printed range was offered as a wrong answer to tap (200 to 400 g per hectare, 10 litres: "8 g") | No amount that the printed dose allows is offered as wrong |
+| A double tap on "Choose an answer" sent the first answer, and for 14 days that was the right one | The answers are a step of their own, which takes no tap for 400 ms |
+| A saved label with a changed crop, pest, colour, word, strength or re-entry on one side still opened as real | Every field must be the same on both sides. A change on both sides cannot be seen without a signature |
+| A saved label gave the dose for a pest that the pack prints in another row | When the pack prints more rows, dose, water, waiting and re-entry are given only when the question names the confirmed pest. That refuses many honest questions too |
+| A row whose crop the AI could not read did not count as another row | It counts |
+| New keywords of this night sent plain questions to the emergency or distress card, such as "plant lice" and "I want this to stop the whitefly" | Narrower words, with 14 such questions as tests |
+| The keyword check took 15 seconds for 50,000 characters | A long text is read in pieces that overlap |
+| On a phone on its side with large text the photo covered the whole question | There the photo scrolls away |
+| The focus was lost after "Choose an answer" and after the litres of water | It goes to the new part |
+| A photo that was ready late pulled the person back from a later screen | It is dropped |
+| The privacy page said in practice mode that the photo goes to Sarvam, never named the typed values, and promised to forget an internet address within a day | All three say what the code does |
+| The right answer about the gear was always the middle one | Its place depends on the label |
+| A sound that arrived after the person left stayed in memory, and a failed service worker gave an error | Fixed, no test |

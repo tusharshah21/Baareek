@@ -270,3 +270,44 @@ test('there is a way back to the list from "My crop is not here"', async ({ page
   await press(page, 'Back');
   await expect(title(page)).toHaveText('Which crop will you spray?');
 });
+
+test('the question about the area of the water gets the focus', async ({ page }) => {
+  await toRow(page);
+  await typeAmount(page, 'How much of the product?', '200', '300', 'g (gram)');
+  await page.getByLabel('One hectare (HA)').check();
+  await press(page, 'Next');
+  await typeAmount(page, 'How much water?', '500', '', undefined, null);
+  await expect(page.getByLabel('One hectare (HA)')).toBeFocused();
+  await expect(page.getByLabel('One hectare (HA)')).not.toBeChecked();
+});
+
+test('on a phone on its side with large text, the photo does not stay over the question', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await toRow(page);
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const last = page.getByRole('button', { name: 'Next', exact: true });
+  await last.scrollIntoViewIfNeeded();
+  const photo = await page.locator('.pictures').boundingBox();
+  expect((photo?.y ?? 0) + (photo?.height ?? 999)).toBeLessThanOrEqual(180);
+});
+
+test('a photo that is ready only after the person went on does not pull them back', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.createImageBitmap.bind(window);
+    let count = 0;
+    Object.assign(window, { createImageBitmap: async (file: Blob) => {
+      count += 1;
+      if (count > 1) await new Promise((resolve) => setTimeout(resolve, 1500));
+      return real(file);
+    } });
+  });
+  await page.goto('/');
+  await toPhoto(page);
+  await press(page, 'Yes, use this photo');
+  await expect(title(page)).toHaveText('Now the front of the pack');
+  await toPhoto(page);
+  await press(page, 'I do not have the front');
+  await expect(title(page)).toHaveText('Which crop will you spray?');
+  await page.waitForTimeout(2000);
+  await expect(title(page)).toHaveText('Which crop will you spray?');
+});

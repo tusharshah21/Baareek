@@ -14,6 +14,9 @@ export function startBack(result: Result, shown?: TankShown): Back {
   return { asks, at: 0, result, card: (shown?.reply ?? result).card, ...(shown && { tank: shown.tank }), now: 'ask', isSecond: false, note: null };
 }
 
+/** The button that had the focus goes away. Not to the first answer: a second Enter would choose it. */
+const takeFocus = (group: HTMLElement | null) => { group?.focus(); };
+
 /** One question of "say it back". It never says that the person failed, and every step can be skipped. */
 export function BackScreen({ back, go, onClip, onPick, isPractice }: { back: Back; go: Go; onClip: (clip: Blob) => void; onPick: (pick: string) => void; isPractice: boolean }) {
   const { say, fixed } = useWords();
@@ -40,11 +43,16 @@ export function BackScreen({ back, go, onClip, onPick, isPractice }: { back: Bac
             {say('back.pick')}
           </Button>
         )}
-        {pickingAt === at && ask.picks?.map((pick) => (
-          <Button key={pick} icon="talk" onClick={() => { onPick(pick); }}>
-            {keep(pick)}
-          </Button>
-        ))}
+        {pickingAt === at && ask.picks && (
+          // A step of its own, so that the second of two quick taps does not choose an answer.
+          <div ref={takeFocus} tabIndex={-1} role="group" aria-label={say('back.pick')} className="step choices">
+            {ask.picks.map((pick) => (
+              <Button key={pick} icon="talk" onClick={() => { onPick(pick); }}>
+                {keep(pick)}
+              </Button>
+            ))}
+          </div>
+        )}
         <Button icon="next" onClick={next}>
           {say('back.leaveOut')}
         </Button>

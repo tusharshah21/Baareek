@@ -3,9 +3,9 @@
 import { useWords } from './language.tsx';
 import { Button, Screen } from './ui.tsx';
 
-const TEXTS = ['name', 'photo', 'voice', 'words', 'madeUp', 'sarvam', 'phone', 'address'] as const;
-/** Nothing is sent in practice mode, so the page says that first, and leaves out what only a live app does. */
-const PRACTICE = ['practice', 'name', 'photo', 'voice', 'sarvam', 'phone', 'address'] as const;
+const TEXTS = ['name', 'photo', 'typed', 'voice', 'words', 'madeUp', 'sarvam', 'phone', 'address'] as const;
+/** In practice mode the photo and the voice go to our server only, so the page says that first, and leaves out what only a live app does. */
+const PRACTICE = ['practice', 'name', 'practicePhoto', 'typed', 'practiceVoice', 'sarvam', 'phone', 'address'] as const;
 
 /** SPEC section 16, in plain words. */
 export function PrivacyScreen({ isPractice }: { isPractice: boolean }) {

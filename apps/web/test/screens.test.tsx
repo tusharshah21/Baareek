@@ -108,6 +108,9 @@ it('the voice is chosen apart from the screens, and there is no choice while onl
 it('the privacy page says what goes to Sarvam when the app is live, and speaks of practice only in practice', () => {
   const words = (isPractice: boolean) => wordsOf(renderToStaticMarkup(<PrivacyScreen isPractice={isPractice} />));
   expect(words(true)).toContain('In practice mode nothing goes to Sarvam.');
+  expect(words(true)).not.toMatch(/to Sarvam, whose/);
+  expect(words(true)).toContain('your voice goes only to our server.');
+  for (const isPractice of [true, false]) expect(words(isPractice)).toContain('What you type and choose goes to our server');
   expect(words(false)).not.toMatch(/practice/i);
   expect(words(false)).toContain('The words that the app reads aloud go to Sarvam, whose AI makes the voice.');
   expect(words(false)).toContain('The made-up label has no photo to send. Its words and your questions about it go to Sarvam in the same way.');

@@ -83,6 +83,8 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [work, setWork] = useState<ReturnType<typeof workIn>>([]);
   const note = (response: Response) => { setWork((before) => [...before, ...workIn(response.headers.get('Server-Timing'))]); };
   const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean; /** The server was there, so a missing answer is not a lost connection. */ hasReached: boolean } | null>(null);
+  const shown = useRef(step);
+  useEffect(() => { shown.current = step; }, [step]);
   /** Goes up with each alarm, so that what was started before it cannot cover it. */
   const alarms = useRef(0);
   const raise = (alarm: NonNullable<Alarm>) => {
@@ -92,7 +94,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     // Back during a request stops it, so a late answer cannot move the person forward.
     const onBack = () => {
       if (running.current?.isQuestion) onEmergency();
@@ -145,7 +147,8 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const look = async (side: Side, file: File) => {
     const before = alarms.current;
     const picture = await prepare(file);
-    if (before !== alarms.current) return;
+    // A large photo takes a while on a slow phone. By then the person can be on another screen.
+    if (before !== alarms.current || shown.current !== step) return;
     // A new photo of the table clears the old reading and everything that was typed.
     // The photo itself is for the doctor from now on, whether or not it can be read.
     const change = side === 'table' ? NOTHING : {};
