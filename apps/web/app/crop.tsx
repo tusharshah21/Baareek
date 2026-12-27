@@ -45,7 +45,7 @@ export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
 }
 
 /** The approved words for a crop that was not read, or for a row that nobody can confirm. */
-export function CannotSay({ title, text, onFile, onBack }: { title: ScreenText; text: 'cropNotFound' | 'caution'; onFile: (file: File) => void; onBack?: () => void }) {
+export function CannotSay({ title, text, onFile, onBack }: { title: ScreenText; text: 'cropNotFound' | 'cropNotConfirmed' | 'caution'; onFile: (file: File) => void; onBack?: () => void }) {
   const { say, fixed } = useWords();
   return (
     <Screen title={say(title)}>

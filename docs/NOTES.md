@@ -561,3 +561,25 @@ Measured on the live site on 28 December 2026 with two requests that cost nothin
 ### Answers to tap in "Check that I understood"
 
 A person can tap an answer when they do not want to speak. The answers come only after "Choose an answer", so that they first think for themselves. `numbersToPick` in `recall.ts` makes two wrong numbers from the right one. A number from the printed range is never offered as wrong, and the place of the right one changes with the number. The phone does not know which one is right: the server says "understood" or "once more". No AI is called, so it is free. A wrong number is only on the screen, and no voice reads it.
+
+### New emergency and distress phrases
+
+An AI that had not seen the keyword lists wrote 125 phrases: 56 emergencies, 29 of distress and 40 harmless questions, in English, Hindi, Telugu and Hindi in Latin letters. No person said them, and no native speaker checked them.
+
+| | Noticed by the keywords alone, before | After |
+|---|---|---|
+| Emergency | 45 of 56 | 56 of 56 |
+| Distress | 18 of 29 | 29 of 29 |
+| Harmless, but called an alarm | 2 of 40 | 2 of 40 |
+
+- **"After" proves little:** the lists were changed to fit these phrases. The first column is the honest number for words that nobody planned for.
+- Prism is the second check, and it was not run, because it costs money. So the number for the whole app is not known. It can only be higher than the keywords alone.
+- The two false alarms stay: "can I drink water in between" and "what should I do if it falls on the skin". Both open the emergency card, which is the safe side.
+
+### Opening a saved label in judge mode
+
+It is built and tested, but no saved label exists yet: a person has to make one. `openSample` opens it only when the file says that it is not made up and all its parts agree. Otherwise the made-up label opens. If the pack prints more crops, a question about another crop gets "not confirmed" and never "not on this label". A pest that is in no word list is not noticed. Its answer still begins with the confirmed crop and pest, as for every other label.
+
+### Hindi
+
+`private/review-hi-voice.csv` has no marks in its 76 rows. Hindi stays off.

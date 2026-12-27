@@ -37,7 +37,8 @@ export function labelFile(body: unknown): LabelFile | null {
   if (!reading) return null;
   const { formulation, signal_word: signalWord, triangle_colour: colour, brand_name: brand, storage_disposal: storage } = reading;
   const answers = { formulation: fixed(formulation), signalWord: fixed(signalWord), colour: fixed(colour), brand: fixed(brand), storage: fixed(storage), crop: fixed(row.crop), pest: fixed(row.pest), reentry: fixed(reentry), isGearListComplete: visit.answers.isGearListComplete };
-  const file = { savedOn: new Date().toISOString().slice(0, 10), isMadeUp: openReading((body as { sealed: string }).sealed)?.isMadeUp !== false, hasOtherRows: label.crops.length > 1, reading, visit: { row: 0, strengths: label.ingredients.map(({ strength }) => fixed(strength)), typings: [typed, typed], isSecondTry: false, answers } };
+  const from = openReading((body as { sealed: string }).sealed);
+  const file = { savedOn: new Date().toISOString().slice(0, 10), isMadeUp: from?.isMadeUp !== false, hasOtherRows: label.crops.length > 1 || from?.hasOtherRows === true, reading, visit: { row: 0, strengths: label.ingredients.map(({ strength }) => fixed(strength)), typings: [typed, typed], isSecondTry: false, answers } };
   return openFile(file) ? file : null;
 }
 

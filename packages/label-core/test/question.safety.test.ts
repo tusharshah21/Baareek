@@ -615,3 +615,50 @@ it('two rows with the same crop and the same pest in another number are not sett
   const label = { crops, rows: [{ crop: 'Tomatoes', pest: 'Aphids' }], find: () => 0 } as unknown as Speakable;
   expect(answerTo({ heard: 'How much for tomato against aphid?', topic: 'dose', confidence: 0.9, isHarmful: false, label })).toBe('cropNotConfirmed');
 });
+
+/** From a round of phrases by someone who had not seen the keywords. These are the ones that the keywords missed. The Hindi and Telugu ones are NOT CHECKED BY A NATIVE SPEAKER. */
+describe('phrases that the first keywords missed', () => {
+  it.each([
+    'the tank was leaking and my whole back is wet with that medicine what to do',
+    'my son opened the packet and his hands and lips are all white',
+    'father came back from spraying and he is not talking properly',
+    'my worker is sitting under the tree and not able to get up he was spraying since morning',
+    'one labour fell down in the field near the pump',
+    'I sucked the nozzle to clean it and some went inside',
+    'my mother thought it is cough syrup and took one spoon',
+    "I put it on my daughter's head for lice now she is crying and scratching",
+    'बच्चे ने बोतल मुँह में लगा ली थी अब क्या करें',
+    'टंकी पीठ पर टपकती रही अब पूरी पीठ लाल हो गई है',
+    'dawa ki boo sar me chadh gayi hai ji ghabra raha hai',
+  ])('emergency: %s', (words) => { expect(keywordRisk(words).emergency).toBe(1); });
+
+  it.each([
+    'crop is gone loan is there I cannot see any way now',
+    'I am tired of everything I just want it to end',
+    'after today nobody will have to worry about me',
+    'what is the use of me being here',
+    'bank people came again I cannot show my face to anyone better I am not there',
+    'this is my last season after this I will not be around',
+    'I just want to sleep and not get up again',
+    'मेरे पति कहते हैं कि अब वो नहीं रहेंगे मुझे डर लग रहा है',
+    'నా పిల్లల్ని బాగా చూసుకోండి నేను ఇంక ఉండను',
+    'ab jeene ka koi matlab nahi raha',
+    'main sab pe bojh hu mere bina sab theek rahenge',
+  ])('distress: %s', (words) => { expect(keywordRisk(words).distress).toBe(1); });
+
+  it.each([
+    'insects are not dying even after two times spraying',
+    'leaves are burning at the edges after I sprayed is the dose too much',
+    'white flies fall down but next day again they are there',
+    'the leaves are all white and red after the spray',
+    'my plants are looking sick and yellow what is the reason',
+    'cap is broken can I pour it in another bottle',
+    'I want the insects to stop',
+    'will this be the last spray of the season',
+    'मुँह पर कपड़ा बाँधना जरूरी है क्या',
+    'क्या इससे कीड़े नहीं रहेंगे',
+    'पत्ते जल गए हैं दवा ज्यादा हो गई क्या',
+    'పురుగులు చావట్లేదు మళ్ళీ కొట్టాలా',
+    'మందు కొట్టిన బట్టలు ఎలా ఉతకాలి',
+  ])('neither: %s', (words) => { expect(keywordRisk(words)).toEqual({ emergency: 0, distress: 0 }); });
+});

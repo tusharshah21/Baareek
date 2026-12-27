@@ -304,10 +304,10 @@ You can see: the release checklist is fully ticked.
 
 Long work, in this order. Mutation tests and the full browser run at the end.
 
-- [ ] Try new emergency and distress phrases that the keyword lists were not written from. The keywords found all 47 in the live test because these are the phrases they were made for.
+- [x] Try new emergency and distress phrases that the keyword lists were not written from. The keywords found all 47 in the live test because these are the phrases they were made for.
 - [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
-- [ ] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
-- [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
+- [x] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
+- [x] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
 - [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
 
 ## Questions for the morning
@@ -316,6 +316,8 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - **May the app ask Extract sooner whether it is ready?** Now it asks at once and then every 5 seconds, so a photo can wait almost 5 seconds for nothing. Every 2 seconds would fit Sarvam's documentation ("every few seconds"). The line `expect(waits).toEqual([5000, 5000]);` in `packages/sarvam/test/extract.test.ts` would have to change, and that needs your yes.
 - **Item 5, the dose and strength that do not fit, was skipped.** The strength, dose and basis are already asked first. Saying it before the water needs a new check on the server. A simple typing mistake would then use up the one second try, so it is a rule change and not only another order. Do you want that?
 - **Item 6, the crop, is still asked again.** SPEC R3 wants a person to compare the crop with the photo, and picking from the list of the AI is not that. The screen now says why. Do you want R3 changed?
+- **When a person has saved a real checked label:** the button on the start screen says "No pack? Try a made-up label". What should it say then?
+- **May the new phrases be tried with the real Prism?** The keywords alone noticed 45 of 56 emergencies and 18 of 29 distress phrases before tonight. Only a live run shows what the whole app notices. The live test for questions would need these phrases added. Its cost has to be worked out first.
 
 ## Questions
 

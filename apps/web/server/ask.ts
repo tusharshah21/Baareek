@@ -1,5 +1,6 @@
 import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, keywordRisk, Speech, storageToSay, type Alarm, type FixedText, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
 import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, translatesFrom, type Clip, type Judgement, type Sarvam } from 'sarvam';
+import { openReading } from './read.ts';
 import { seal } from './seal.ts';
 import { languageOf, settle } from './visit.ts';
 
@@ -81,7 +82,9 @@ export async function answerQuestion({ sarvam, clip, body, wait }: Question): Pr
   if (said.next !== 'heard') return said;
   if (!label) return { next: 'start again' };
   const { heard, judged } = said;
-  const say = answerTo({ ...judged, heard, label });
+  const found = answerTo({ ...judged, heard, label });
+  // A saved label holds one row. The pack prints more, so "not on this label" could be wrong.
+  const say = found === 'cropNotFound' && openReading((body as { sealed: string }).sealed)?.hasOtherRows ? 'cropNotConfirmed' : found;
   if (say === 'emergency') return { next: 'alarm', alarm: say };
   if (!say) return { next: 'no answer', heard };
   const words = say === 'storage' ? await simpler(sarvam, label, language) : { text: (isFixed(say) ? Speech.fixed(say, language) : Speech.answer({ label, row: 0, topic: say, language })).text };

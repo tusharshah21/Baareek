@@ -160,7 +160,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     const sample = await ask<Sample | { problem: string }>('/api/sample', JSON.stringify({ language }), 30);
     if (sample === 'back') return;
     if (!sample || 'problem' in sample) setOfflineAt(at);
-    else go({ name: 'result', result: sample.result }, { ...NOTHING, ...sample.visit, label: sample.label, isMadeUp: sample.isMadeUp, pictures: { table: madeUp('table'), front: madeUp('front') } });
+    else go({ name: 'result', result: sample.result }, { ...NOTHING, ...sample.visit, label: sample.label, isMadeUp: sample.isMadeUp, pictures: sample.isMadeUp ? { table: madeUp('table'), front: madeUp('front') } : {} });
   };
 
   const read = async (side: Side, picture: Picture) => {
@@ -299,7 +299,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
           <Opened value={isNew}>
           <Heard key={at} value={{ ...sent(data, 'tank' in step ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
             <div className="step">
-              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
+              {Object.keys(data.pictures).length > 0 && (step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
                 <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
               )}
               {offlineAt === at && (
@@ -357,7 +357,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                 </Screen>
               )}
               {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
-              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text="cropNotFound" onFile={again} onBack={() => { window.history.back(); }} />}
+              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text={data.label?.hasOtherRows ? 'cropNotConfirmed' : 'cropNotFound'} onFile={again} onBack={() => { window.history.back(); }} />}
               {step.name === 'caution' && <CannotSay title="caution.title" text="caution" onFile={again} />}
               {step.name === 'too old' && (
                 <Screen title={say('old.title')}>

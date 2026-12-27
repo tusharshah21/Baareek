@@ -296,3 +296,14 @@ describe('an answer that was tapped', () => {
     expect(JSON.stringify(reply)).not.toMatch(/"right"/);
   });
 });
+
+it('about another crop, a saved label with more rows says that it was not confirmed, and never that it is not on the label', async () => {
+  const { sealed, visit } = await about();
+  const { labelFile } = await import('../server/save.ts');
+  const saved = { ...labelFile({ sealed, visit }), isMadeUp: false };
+  for (const hasOtherRows of [true, false]) {
+    const { sample } = await openSample({ language: 'en' }, { ...saved, hasOtherRows });
+    const reply = await answerQuestion({ sarvam: sarvamThat({ hears: 'how much for cotton', direct: { topic: 'dose', confidence: 0.9 } }).sarvam, clip: CLIP, body: { sealed: sample?.label.sealed, visit: sample?.visit } });
+    expect(reply).toMatchObject({ next: 'answer', say: hasOtherRows ? 'cropNotConfirmed' : 'cropNotFound' });
+  }
+});
