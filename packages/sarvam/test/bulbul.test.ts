@@ -25,13 +25,13 @@ describe('speak', () => {
       model: 'bulbul:v4-flash',
       language_code: 'en-IN',
       text: 'Cover your skin, eyes, nose and mouth. This reads the label. It does not replace the label or an expert.',
-      output_audio_codec: 'wav',
+      output_audio_codec: 'mp3',
     });
   });
 
   it('gives back the sound', async () => {
     const sound = await speak(setup().sarvam, [en('notice')]);
-    expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');
+    expect([...sound.slice(0, 2)]).toEqual([0xff, 0xf3]);
     expect(sound).toHaveLength(44);
   });
 
@@ -71,6 +71,14 @@ describe('speak', () => {
 
   it.each([{ audios: [] }, { audios: ['not base64!'] }, { audios: ['aGVsbG8='] }, {}])('refuses a reply without one sound file %j', async (reply) => {
     await expect(speak(setup(reply).sarvam, [en('notice')])).rejects.toMatchObject({ code: 'bad reply' });
+  });
+
+  it.each([['a tag', 'ID3'], ['MPEG 1', '\xff\xfb'], ['MPEG 2', '\xff\xf3'], ['MPEG 2.5', '\xff\xe3']])('takes an MP3 that starts with %s', async (_, start) => {
+    expect(await speak(setup({ audios: [btoa(`${start}more`)] }).sarvam, [en('notice')])).toHaveLength(start.length + 4);
+  });
+
+  it.each([['WAV', 'RIFF$\0\0\0WAVE'], ['AAC', '\xff\xf1more'], ['Ogg', 'OggSmore'], ['an MP3 that starts late', 'x\xff\xfbmore']])('refuses %s, because the page says that it is MP3', async (_, bytes) => {
+    await expect(speak(setup({ audios: [btoa(bytes)] }).sarvam, [en('notice')])).rejects.toMatchObject({ code: 'bad reply' });
   });
 
   it('costs 2 rupees for a thousand characters, with GST', async () => {

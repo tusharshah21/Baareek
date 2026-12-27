@@ -17,7 +17,7 @@ it('a Hindi voice says the label that was checked on English screens, and the wo
   const { sample } = await openSample({ language: 'en' });
   if (!sample) throw new Error('no sample');
   const about = { sealed: sample.label.sealed, visit: sample.visit, language: 'hi', say: 'waiting' };
-  expect((await ask(about)).headers.get('Content-Type')).toBe('audio/wav');
+  expect((await ask(about)).headers.get('Content-Type')).toBe('audio/mpeg');
   const { words } = (await (await ask({ ...about, asWords: true })).json()) as { words: string };
   expect(words).toMatch(/^Brinjal में Borer के लिए: .*14 दिन/);
   const all = (await (await ask({ ...about, say: 'summary', asWords: true })).json()) as { words: string };

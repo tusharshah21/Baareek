@@ -317,11 +317,11 @@ describe('sound', () => {
     expect(words({ say: 'distress' })).toBe(FIXED_TEXT.distress.en);
   });
 
-  it('costs nothing in practice mode, and is a WAV file about as long as the words', async () => {
+  it('costs nothing in practice mode, and is an MP3 file about as long as the words', async () => {
     const speech = speechFor({ say: 'emergency' });
     if (!Array.isArray(speech)) throw new Error('no speech');
     const sound = await speak(connectSound(speech), speech);
-    expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');
+    expect([...sound.slice(0, 2)]).toEqual([0xff, 0xf3]);
     expect(sound.length / 8000).toBeGreaterThan(8);
     expect(soundPrice(speech)).toBeCloseTo((FIXED_TEXT.emergency.en.length * 2 * 1.18) / 1000);
   });

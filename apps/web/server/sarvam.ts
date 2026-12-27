@@ -46,26 +46,14 @@ export function connectQuestion(replies: Record<string, unknown> = {}): Sarvam {
   return new Sarvam({ key: 'practice', limit: MOST_FOR_ONE_QUESTION, fetch });
 }
 
-/** A quiet tone, about as long as the words would take. Nobody can mistake it for a voice. */
-function tone(letters: number): string {
-  const rate = 8000;
-  const samples = Math.ceil((letters / 15) * rate);
-  const head = Buffer.alloc(44);
-  head.write('RIFF', 0, 'latin1');
-  head.writeUInt32LE(36 + samples, 4);
-  head.write('WAVEfmt ', 8, 'latin1');
-  head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20);
-  head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(rate, 24);
-  head.writeUInt32LE(rate, 28);
-  head.writeUInt16LE(1, 32);
-  head.writeUInt16LE(8, 34);
-  head.write('data', 36, 'latin1');
-  head.writeUInt32LE(samples, 40);
-  const wave = Buffer.from(Uint8Array.from({ length: samples }, (_, at) => 128 + Math.round(12 * Math.sin((at * 2 * Math.PI * 330) / rate))));
-  return Buffer.concat([head, wave]).toString('base64');
-}
+/**
+ * One frame of MP3: 24 ms of a quiet tone, 192 bytes, 64 kbit/s, 24 kHz, one channel. Written by hand, not recorded.
+ * The header, then the side information, then one frequency line (16, about 340 Hz). The rest is empty.
+ */
+const FRAME = Buffer.alloc(192);
+FRAME.write('fff384c0000058271000084200ff40', 'hex');
+/** About as long as the words would take. Nobody can mistake it for a voice. The same format as the real one, so practice tries it on each phone. */
+const tone = (letters: number): string => Buffer.concat(Array.from({ length: Math.ceil(letters / 15 / 0.024) }, () => FRAME)).toString('base64');
 
 export function connectSound(speech: Speech[]): Sarvam {
   const letters = speech.reduce((sum, { text }) => sum + text.length, 0);

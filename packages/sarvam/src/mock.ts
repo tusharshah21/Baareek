@@ -67,8 +67,8 @@ export const CLEF_REPLY = {
   usage: { input_tokens: 1520, output_tokens: 0 },
 };
 
-/** A sound file with no sound in it. */
-export const BULBUL_REPLY = { request_id: JOB, audios: ['UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA='] };
+/** The start of an MP3 file, with no sound in it. */
+export const BULBUL_REPLY = { request_id: JOB, audios: ['//OEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='] };
 
 /** A question about the dose, with no risk. Give it for `/v2/systemone` when Prism is asked, because Clef has the same path. */
 export const PRISM_REPLY = {

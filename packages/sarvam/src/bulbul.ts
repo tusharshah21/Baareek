@@ -11,6 +11,9 @@ const SLOW = 0.8;
 /** Calm reading voices. A person has to listen to each one before release. */
 const VOICES: Record<Language, string> = { en: 'simran_en_narration', hi: 'simran_hi_narration', te: 'kavitha_te_narration' };
 
+/** An ID3 tag, or the first frame of MPEG layer 3. AAC starts almost the same, with another layer. */
+const MP3 = /^(?:ID3|\xff[\xe2\xe3\xf2\xf3\xfa\xfb])/;
+
 const textOf = (parts: Speech[]): string => parts.map((part) => part.text).join(' ');
 /** Rupees with GST for these words. Known before they are sent. */
 export const soundPrice = (parts: Speech[]): number => textOf(parts).length * CHARACTER_PRICE * GST;
@@ -18,7 +21,7 @@ export const soundPrice = (parts: Speech[]): number => textOf(parts).length * CH
 const ReplySchema = z.object({ audios: z.tuple([z.base64()]) });
 
 /**
- * Turns checked words into a WAV file. Only label-core can make a Speech, so nothing else can be spoken (SPEC R1 to R3).
+ * Turns checked words into an MP3 file. Only label-core can make a Speech, so nothing else can be spoken (SPEC R1 to R3).
  * Keep the sound private: SPEC section 9. https://docs.sarvam.ai/api-reference/text-to-speech/convert
  */
 export async function speak(sarvam: Sarvam, parts: Speech[], isSlow = false): Promise<Uint8Array<ArrayBuffer>> {
@@ -37,11 +40,12 @@ export async function speak(sarvam: Sarvam, parts: Speech[], isSlow = false): Pr
       speaker: VOICES[first.language],
       enable_preprocessing: true,
       ...(isSlow && { pace: SLOW }),
-      output_audio_codec: 'wav',
+      // No bitrate: this endpoint ignores it, and only the streaming ones take it.
+      output_audio_codec: 'mp3',
     });
     const reply = await sarvam.request('/text-to-speech', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     const sound = atob(check(ReplySchema, reply, 'Bulbul').audios[0]);
-    if (!sound.startsWith('RIFF')) throw new SarvamError('bad reply', null, 'The reply from Bulbul is not a WAV file.');
+    if (!MP3.test(sound)) throw new SarvamError('bad reply', null, 'The reply from Bulbul is not an MP3 file.');
     return { value: Uint8Array.from(sound, (letter) => letter.charCodeAt(0)), price };
   });
 }

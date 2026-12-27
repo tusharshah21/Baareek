@@ -147,7 +147,7 @@ async function say(sarvam, name, parts) {
   for (const { text } of parts) console.log(`   ${text}`);
   const sound = await speak(sarvam, parts);
   if (flags.mock) return console.log('   Mock run: no sound was saved.');
-  const path = `private/out-speech-${name}.wav`;
+  const path = `private/out-speech-${name}.mp3`;
   writeFileSync(path, sound);
   console.log(`   Saved. Listen to ${path}`);
 }
