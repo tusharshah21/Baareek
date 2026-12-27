@@ -63,10 +63,13 @@ function template(label: Speakable, index: number | 'not confirmed' | null, topi
   }
 }
 
+/** False when the name of the crop or the pest may not be said. */
+export const canSay = ({ crop, pest }: Pick<ConfirmedRow, 'crop' | 'pest'>): boolean => isName(crop) && isName(pest);
+
 type Words = Speakable['record']['words'][number];
 function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Words, language: Language): string {
   // An amount or advice in the name of a crop or a pest would be heard as the dose.
-  if (!isName(row.crop) || !isName(row.pest)) return FIXED_TEXT.cropNotConfirmed[language];
+  if (!canSay(row)) return FIXED_TEXT.cropNotConfirmed[language];
   const wording = WORDING[language];
   const { dose, water, waiting, reentry } = row;
   const forUse = wording.forUse(spokenName('crop', row.crop, language), spokenName('pest', row.pest, language));
@@ -82,7 +85,8 @@ function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Word
 /** The one calculation behind both the sentence and the working on the screen. */
 export function tankOf(label: Speakable, index: number, tank: Tank): TankResult {
   const row = label.rows[index];
-  return calculateTank(row?.dose ?? null, row?.water ?? null, tank);
+  // As in rowTemplate: without a name that can be said there is no amount.
+  return calculateTank(row && canSay(row) ? row.dose : null, row?.water ?? null, tank);
 }
 
 /**

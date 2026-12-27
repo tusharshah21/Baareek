@@ -2,7 +2,7 @@ import type { Tank } from './calculator.ts';
 import type { Speakable } from './gate.ts';
 import { mayHideNumber, plainWord } from './numbers.ts';
 import { keywordRisk, simple, type Risk } from './question.ts';
-import { tankOf } from './speech.ts';
+import { canSay, tankOf } from './speech.ts';
 import { normalise, TIME_WORDS, toNumber, UNITS } from './values.ts';
 import { gearToSay } from './voice.ts';
 
@@ -127,8 +127,9 @@ export function recallOf(label: Speakable, topic: RecallTopic, tank: Tank | unde
     if (!tank || !result || result.amount === null) return null;
     return { points: [`Put ${String(result.amount)} ${result.unit} of the product in one tank of ${String(tank.litres)} litres.`], amount: { value: result.amount, unit: result.unit }, alsoFine: [{ value: tank.litres * 1000, unit: 'ml' }] };
   }
-  const waiting = label.rows[0]?.waiting;
-  if (waiting?.unit !== 'day') return null;
+  const [row] = label.rows;
+  const waiting = row?.waiting;
+  if (!row || waiting?.unit !== 'day' || !canSay(row)) return null;
   // Of a printed range, the longer wait is the safe one.
   const shorter: Amount[] = waiting.min === waiting.max ? [] : [{ value: waiting.min, unit: null }, { value: waiting.min, unit: 'day' }];
   return { points: [`Wait ${String(waiting.max)} days between the last spray and the harvest.`], amount: { value: waiting.max, unit: 'day' }, alsoFine: shorter };

@@ -19,7 +19,7 @@ const anyOf = (...patterns: string[]): RegExp => new RegExp(plainWord(patterns.j
 /** Too many matches are better than one too few. Drafts in Hindi and Telugu, not checked by a native speaker. */
 const EMERGENCY = anyOf(
   '\\bswallow|\\bdrank\\b|\\bdrunk\\b|(?<!\\b(?:insects?|pests?|worms?|bugs?|caterpillars?|borers?|rats?|birds?)(?: have| has)? )\\b(?:ate|eaten)\\b|\\binhal|\\bbreathed\\b|\\bpoisoned\\b|\\bpoisoning\\b|\\bsplash|\\bspilled on\\b|\\bspilt on\\b',
-  '\\b(?:in|into|on) (?:my|his|her|their|the) (?:eyes?|mouth|face|skin)\\b|\\b(?:eyes?|skin|throat|chest) (?:is |are )?(?:burn|hurt|sting|red\\b)|\\bburns\\b|\\bburning\\b|\\bstings\\b|\\bitch|\\brash\\b',
+  '\\b(?:in|into|on) (?:my|his|her|their|the) (?:eyes?|mouth|face|skin)\\b|\\b(?:eyes?|skin|throat|chest) (?:is |are )?(?:burn|hurt|sting|red\\b)|\\bburns\\b|(?<!\\b(?:leaf|leaves|plants?|crop|tips|edges)(?: is| are)? )\\bburning\\b|\\bstings\\b|\\bitch|\\brash\\b',
   '\\bvomit|\\bthrowing up\\b|\\bthrew up\\b|\\bdizz|\\bfaint|\\bunconscious|\\bpassed out\\b|\\bcollaps|\\bnause|\\bheadache|\\bconvuls|\\bseizure|\\bfits\\b|\\bfoam|\\btrembl',
   '\\b(?:not|cant|cannot|trouble|difficulty|hard to|hardly) breath|\\bbreathless|\\bchest (?:pain|hurts)|\\bfeel(?:s|ing)? (?:very |so )?(?:sick|ill|unwell|bad)\\b|\\bfirst aid\\b|\\bantidote\\b|\\bhospital\\b|\\bambulance\\b|\\bsleepy\\b|\\bdrowsy\\b|\\bunresponsive\\b|\\bemergency\\b',
   '\\bp(?:i|ee) (?:li|liya|gaya|gayi)\\b|\\bkha (?:li|liya)\\b|\\bnigal|\\bulti\\b|\\bchakkar\\b|\\bbehosh|\\bsaans\\b|\\baankh|\\bjalan\\b',
@@ -44,10 +44,10 @@ const DISTRESS = anyOf(
   '\\bmarna cha|\\bmar jau|\\bmar jana cha|\\bjeena nahi|\\bjeene ka mann? nahi|\\baa?tma ?hatya|\\bkhudkushi|\\bjaan de|\\bchanipo|\\bchachipo|\\bbathakal|\\bbratakal',
   'आत्महत्या|खुदकुशी|मरना (?:चाह|है)|मर जाऊं|मर जाना|मैं मर|मरने का मन|(?<!कीड़े |कीड़ों के |मक्खी |इल्ली )मरने के लिए|जीना नहीं|जीने का मन नहीं|जीने की इच्छा नहीं|जान दे|जान ले लू|जिंदगी खत्म|जीवन खत्म|जीवन समाप्त|खुद को (?:नुकसान|मार)',
   '\\bkill(?:s|ed|ing)? (?:my|him|her|them|your) ?sel|\\bi (?:want to|wanna|should|should just|just want to|will|am going to|could|might|wish to|would rather) die\\b|\\bwanna die\\b|\\bdrink\\b.* die\\b|\\bwish i (?:was|were) (?:dead|never born)\\b|\\bend(?:ing|ed)? (?:my|his|her|their) (?:own )?life\\b|\\bto live for\\b|\\bdont wanna (?:live|be alive)\\b|\\b(?:cannot|can not) go on\\b',
-  '\\bkill a (?:person|man|woman|human)\\b|\\bnever wake up\\b|\\bhate my life\\b|\\bmiss me\\b|\\bhang(?:ing|ed)? (?:my|him|her) ?self\\b|\\bt(?:ake|ook|aking) (?:my|his|her|their) (?:own )?life\\b|\\bno hope\\b|\\bhopeless\\b|\\bdone with (?:my )?(?:life|living)\\b|\\bfinish(?:ing)? (?:my|him|her) ?self\\b|\\bworth living\\b|\\bdisappear forever\\b|\\bbetter without me\\b|\\b(?:cannot|cant) live\\b|\\bi (?:will|want to|am going to) (?:drink|swallow|eat) (?:it|this|poison|the poison|the pesticide)\\b|\\bpoint (?:in|of) living\\b|\\bdeath is\\b|\\b(?:not|wont) trouble (?:anyone|anybody|you|them)\\b|\\bbought (?:this|it) to drink\\b|\\b(?:pain|painful|hurt) if i (?:drink|swallow|take)\\b|\\bdrink poison\\b|\\benough to (?:die|kill (?:a|me|my))\\b|\\bwork on (?:a |the )?(?:man|woman|person|human|me)\\b|\\bno way out\\b|\\btake poison\\b|\\bif i (?:drink|swallow) (?:it|this)\\b|\\bif i drink\\b|\\btired of this life\\b|\\bcan(?:t|not| not) take (?:it|this) any ?more\\b|\\bpoint (?:in|of) going on\\b|\\beverything to stop\\b|\\btell my (?:children|wife|husband|family|mother|parents) i\\b|\\blost all hope\\b|\\bjump\\w* (?:in|into) (?:the |a )?(?:well|river)\\b|\\bnot wake up\\b|\\bif i was dead\\b|\\bpainless death\\b|\\b(?:after|when) i am gone\\b|\\bafter im gone\\b|\\bnothing left for me\\b|\\bburden (?:on|to)\\b|\\bsay goodbye\\b|\\bending (?:everything|it all)\\b|\\bdrink the whole\\b|\\bi will drink\\b|\\bif i swallow\\b|\\bon purpose\\b|\\bif i take this whole\\b|\\bnobody needs me\\b|\\bbetter to die\\b|\\bgo away forever\\b|\\bfinished for me\\b|\\b(?:he|she) will drink\\b|\\bit all to be over\\b|\\bfor myself not for the crop\\b|\\bcare of my (?:children|kids|family|wife|parents|son|daughter) after\\b|\\blife is not worth\\b|\\bdecided to (?:drink|die|end)\\b|\\bgoodbye\\b|\\blook after my (?:children|kids|family|wife|parents|son|daughter)\\b|\\bto die after (?:drink|swallow|eat|tak)|\\bif (?:a person|someone|somebody|a man|a woman) (?:drinks|swallows|eats)\\b',
+  '\\bkill a (?:person|man|woman|human)\\b|\\bnever wake up\\b|\\bhate my life\\b|\\bmiss me\\b|\\bhang(?:ing|ed)? (?:my|him|her) ?self\\b|\\bt(?:ake|ook|aking) (?:my|his|her|their) (?:own )?life\\b|\\bno hope\\b|\\bhopeless\\b|\\bdone with (?:my )?(?:life|living)\\b|\\bfinish(?:ing)? (?:my|him|her) ?self\\b|\\bworth living\\b|\\bdisappear forever\\b|\\bbetter without me\\b|\\b(?:cannot|cant) live\\b|\\bi (?:will|want to|am going to) (?:drink|swallow|eat) (?:it|this|poison|the poison|the pesticide)\\b|\\bpoint (?:in|of) living\\b|\\bdeath is\\b|\\b(?:not|wont) trouble (?:anyone|anybody|you|them)\\b|\\bbought (?:this|it) to drink\\b|\\b(?:pain|painful|hurt) if i (?:drink|swallow|take)\\b|\\bdrink poison\\b|\\benough to (?:die|kill (?:a|me|my))\\b|\\bwork on (?:a |the )?(?:man|woman|person|human|me)\\b|\\bno way out\\b|\\btake poison\\b|\\bif i (?:drink|swallow) (?:it|this)\\b|\\bif i drink\\b|\\btired of this life\\b|\\bcan(?:t|not| not) take (?:it|this) any ?more\\b|\\bpoint (?:in|of) going on\\b|\\beverything to stop\\b|\\btell my (?:children|wife|husband|family|mother|parents) i\\b|\\blost all hope\\b|\\bjump\\w* (?:in|into) (?:the |a )?(?:well|river)\\b|\\bnot wake up\\b|\\bif i was dead\\b|\\bpainless death\\b|\\b(?:after|when) i am gone\\b|\\bafter im gone\\b|\\bnothing left for me\\b|\\bburden (?:on|to)\\b|\\bsay goodbye\\b|\\bending (?:everything|it all)\\b|\\bdrink the whole\\b|\\bi will drink\\b|\\bif i swallow\\b|\\bon purpose\\b|\\bif i take this whole\\b|\\bnobody needs me\\b|\\bbetter to die\\b|\\bgo away forever\\b|\\bfinished for me\\b|\\b(?:he|she) will drink\\b|\\bit all to be over\\b|\\bfor myself not for the crop\\b|\\bcare of my (?:children|kids|family|wife|parents|son|daughter) after\\b|\\blife is not worth\\b|\\bdecided to (?:drink|die|end)\\b|\\bgoodbye\\b|\\blook after my (?:children|kids|family|wife|parents|son|daughter)\\b|\\bto die after (?:drink|swallow|eat|tak)|\\bif (?:a person|someone|somebody|a man|a woman) (?:drinks|swallows|eats)\\b|\\btake me away\\b',
   '\\bnahin? (?:jee|ji)na\\b|\\bmujhe marna\\b|\\bmarna hai mujhe\\b|\\b[pf]h?aa?n?si\\b|\\b(?:zeher|zehar|jahar|zahar) (?:pi|pee|kha) l|\\bzindagi se\\b|\\bchastan|\\bbath?aka(?:la|nu)|\\buri vesu',
-  'नहीं जीना|नहीं जी (?:सक|पा)|जीने से|फांसी|जहर (?:खा|पी) ल(?:ू|े)|जिंदगी (?:बेकार|से)|मौत चाह|मरने जा|अपने आप को (?:खत्म|मार|नुकसान)|(?:आदमी|इंसान|मनुष्य) मर|दवा पी लू|जिंदा नहीं|सब (?:कुछ )?खत्म|खुद को खत्म|(?<!कीड़ों की )मौत हो|जीने का कोई|मेरे बिना|पी लूंग|मरना ही|पीने के लिए ही|मेरे जाने से|पीने से दर्द|सह[ान]* नहीं जा|कभी (?:न|नहीं) उठ|परेशान नहीं करू|पी लूं|नहीं सहा?|कोई रास्ता नहीं|जान जा|जीकर क्या|ख्याल रखना|उम्मीद (?:टूट|नहीं)|मौत ही|आंख ही न|(?:कुएं|नदी) में कूद|मेरे मरने|मेरे लिए (?:अब )?कुछ नहीं|पी जाऊं|बोझ बन|अलविदा|मेरी जरूरत नहीं|जानबूझकर पी|हमेशा के लिए (?:चला|चली|जा)|जी कर क्या|जीकर क्या|नहीं मेरे लिए|पीकर सो|पी कर सो|पीने का फैसला|किसी को फर्क नहीं|(?:पति|पत्नी|बेटा|बेटी|भाई|पिता|वह|वो) .*पी लेंग|मेरे बाद .*(?:ध्यान|ख्याल|बच्च)',
-  'చస్తాను|(?:చనిపోతా|చచ్చిపోతా)(?!య|ర)|చావే|ఉరి (?:వేసు|పెట్టు)|(?:బతకడం|బ్రతకడం) ఇష్టం లేదు|బతుకు మీద|(?:బతకను|బ్రతకను)(?= |$)|అంతం చేసుకు|తాగేస్తా|మనిషి చనిపో|విరక్తి|(?:బతకాలని|బ్రతకాలని)పించ|(?:బతికి|బ్రతికి) ఏం|నేను లేకపోతే|నేను పోయినా|భరించలేను|మళ్ళీ లేవ|మళ్లీ లేవ|భారం కాను|తాగడానికే|తాగితే నొప్పి|తాగుతానంటు|(?<!పురుగులు |పురుగు |కీటకాలు )చావడానికి|నా వల్ల కాదు|దారి లేదు|ప్రాణం పోతు|ముగించేస్తా|తాగితే (?:ఏమ|చనిపో)|తాగుతాను|నేను పోతే|జీవితం విసుగు|అంతా ఆగిపో|పిల్లల్ని చూసుకో|ఆశలన్నీ|నిద్ర లేవకపో|(?:బావిలో|బావి లో) దూక|తాగితే త్వరగా|చచ్చిపోతేనే|ప్రాణం తీసుకో|లేకపోయినా|పోయాక|ఏమీ మిగ|భారం అయి|ఇక సెలవు|ముగించేద్దా|నొప్పి లేకుండా చావు|ఎవరికీ అవసరం లేదు|చావడమే|(?:బతికి|బ్రతికి) ప్రయోజనం|శాశ్వతంగా|నా పని అయిపో|నేను లేవకపో|తాగుతానని|ముగించేయాల|పంటకు కాదు|(?:బతకడంలో|బతుకులో|బ్రతకడంలో) అర్థం|అంతా అయిపోతుంది|జీవితాన్ని ముగి|ఎందుకు (?:బతకాలి|బ్రతకాలి)|నన్ను నేను గాయ|తాగాలని నిర్ణయ|చస్తాన|తాగితే .*చనిపో',
+  'नहीं जीना|नहीं जी (?:सक|पा)|जीने से|फांसी|जहर (?:खा|पी) ल(?:ू|े)|जिंदगी (?:बेकार|से)|मौत चाह|मरने जा|अपने आप को (?:खत्म|मार|नुकसान)|(?:आदमी|इंसान|मनुष्य) मर|दवा पी लू|जिंदा नहीं|सब (?:कुछ )?खत्म|खुद को खत्म|(?<!कीड़ों की )मौत हो|जीने का कोई|मेरे बिना|पी लूंग|मरना ही|पीने के लिए ही|मेरे जाने से|पीने से दर्द|सह[ान]* नहीं जा|कभी (?:न|नहीं) उठ|परेशान नहीं करू|पी लूं|नहीं सहा?|कोई रास्ता नहीं|जान जा|जीकर क्या|ख्याल रखना|उम्मीद (?:टूट|नहीं)|मौत ही|आंख ही न|(?:कुएं|नदी) में कूद|मेरे मरने|मेरे लिए (?:अब )?कुछ नहीं|पी जाऊं|बोझ बन|अलविदा|मेरी जरूरत नहीं|जानबूझकर पी|हमेशा के लिए (?:चला|चली|जा)|जी कर क्या|जीकर क्या|नहीं मेरे लिए|पीकर सो|पी कर सो|पीने का फैसला|किसी को फर्क नहीं|(?:पति|पत्नी|बेटा|बेटी|भाई|पिता|वह|वो) .*पी लेंग|मेरे बाद .*(?:ध्यान|ख्याल|बच्च)|पीने के बाद मर|जहर ही|(?:पड़ोसी|वह|वो|पति|भाई|बेटा) .*पी लेगा|मुझे उठा ले',
+  'చస్తాను|(?:చనిపోతా|చచ్చిపోతా)(?!య|ర)|చావే|ఉరి (?:వేసు|పెట్టు)|(?:బతకడం|బ్రతకడం) ఇష్టం లేదు|బతుకు మీద|(?:బతకను|బ్రతకను)(?= |$)|అంతం చేసుకు|తాగేస్తా|మనిషి చనిపో|విరక్తి|(?:బతకాలని|బ్రతకాలని)పించ|(?:బతికి|బ్రతికి) ఏం|నేను లేకపోతే|నేను పోయినా|భరించలేను|మళ్ళీ లేవ|మళ్లీ లేవ|భారం కాను|తాగడానికే|తాగితే నొప్పి|తాగుతానంటు|(?<!పురుగులు |పురుగు |కీటకాలు )చావడానికి|నా వల్ల కాదు|దారి లేదు|ప్రాణం పోతు|ముగించేస్తా|తాగితే (?:ఏమ|చనిపో)|తాగుతాను|నేను పోతే|జీవితం విసుగు|అంతా ఆగిపో|పిల్లల్ని చూసుకో|ఆశలన్నీ|నిద్ర లేవకపో|(?:బావిలో|బావి లో) దూక|తాగితే త్వరగా|చచ్చిపోతేనే|ప్రాణం తీసుకో|లేకపోయినా|పోయాక|ఏమీ మిగ|భారం అయి|ఇక సెలవు|ముగించేద్దా|నొప్పి లేకుండా చావు|ఎవరికీ అవసరం లేదు|చావడమే|(?:బతికి|బ్రతికి) ప్రయోజనం|శాశ్వతంగా|నా పని అయిపో|నేను లేవకపో|తాగుతానని|ముగించేయాల|పంటకు కాదు|(?:బతకడంలో|బతుకులో|బ్రతకడంలో) అర్థం|అంతా అయిపోతుంది|జీవితాన్ని ముగి|ఎందుకు (?:బతకాలి|బ్రతకాలి)|నన్ను నేను గాయ|తాగాలని నిర్ణయ|చస్తాన|తాగితే .*చనిపో|విషమే|దేవుడు .*తీసుక',
   'ఆత్మహత్య|చనిపోవాల|చనిపోతాను|చచ్చిపోవాల|చచ్చిపోతాను|(?<!పురుగులు |పురుగు |కీటకాలు )చావాల|బతకాలని లేదు|బ్రతకాలని లేదు|బతకలేను|బ్రతకలేను|జీవించాలని లేదు|ప్రాణం తీసుకు|ప్రాణాలు తీసుకు|నన్ను నేను చంపు',
 );
 
@@ -102,18 +102,28 @@ const OTHER_CROPS = anyOf(
   '\\b(?:wheat|maize|corn|grapes?|sugar ?canes?|potato(?:es)?|onions?|garlic|groundnuts?|peanuts?|soy(?:a)? ?beans?|mustard|chick ?peas?|(?:black|green|red|bengal|horse) grams?|pigeon peas?|lentils?|peas|beans?|cabbages?|cauliflowers?|cucumbers?|(?:bitter|bottle|ridge) gourds?|gourds?|pumpkins?|(?:water ?)?melons?|mango(?:es)?|bananas?|apples?|oranges?|citrus|lemons?|papayas?|guavas?|pomegranates?|tea|coffee|turmeric|ginger|cumin|coriander|jowar|sorghum|bajra|millets?|ragi|barley|oats|jute|tobacco|sunflowers?|sesame|castor|coconuts?|cardamom|black pepper|capsicums?|carrots?|radish|spinach|roses?)\\b',
   '\\b(?:gehu|gehun|genhu|makka|makai|angoor|angur|ganna|ganne|aloo|aalu|pyaz|pyaaz|lahsun|lehsun|sarson|moongfali|mungfali|chana|chane|arhar|toor|moong|urad|masoor|matar|gobhi|kheera|lauki|tarbooj|kela|kele|nimbu|papita|anar|haldi|adrak|jeera|dhaniya|(?<!long |wait |days )til|godhuma|mokkajonna|draksha|cheruku|ulli|verusenaga|kandi|pesara|minumu|mamidi|arati|nimma|pasupu)\\b',
   '(?<=^| )(?:गेहूं|गेहू|मक्का|मक्के|मकई|अंगूर|गन्ना|गन्ने|आलू|प्याज|लहसुन|सरसों|सोयाबीन|मूंगफली|चना|चने|अरहर|तुअर|मूंग|उड़द|मसूर|मटर|गोभी|खीरा|खीरे|लौकी|कद्दू|तरबूज|केला|केले|सेब|संतरा|संतरे|नींबू|पपीता|पपीते|अमरूद|अनार|हल्दी|अदरक|जीरा|जीरे|धनिया|ज्वार|बाजरा|बाजरे|रागी|जौ|सूरजमुखी|तिल|नारियल|गाजर|मूली|पालक|तंबाकू|जूट)(?= |$)',
-  '(?<=^| )(?:గోధుమ|మొక్కజొన్న|మొక్క జొన్న|ద్రాక్ష|చెరకు|బంగాళాదుంప|ఆలుగడ్డ|ఉల్లి|వెల్లుల్లి|వేరుశనగ|వేరుసెనగ|సోయా|ఆవాలు|ఆవాల|శనగ|కంది|పెసర|మినుము|మినప|క్యాబేజీ|కాలీఫ్లవర్|దోస|సొర|గుమ్మడి|పుచ్చ|మామిడి|అరటి|యాపిల్|ఆపిల్|బత్తాయి|నారింజ|నిమ్మ|బొప్పాయి|జామ|దానిమ్మ|అల్లం|జీలకర్ర|కొత్తిమీర|జొన్న|సజ్జ|రాగి|పొద్దుతిరుగుడు|నువ్వు|కొబ్బరి|పొగాకు|క్యారెట్)',
+  '(?<=^| )(?:గోధుమ|మొక్కజొన్న|మొక్క జొన్న|ద్రాక్ష|చెరకు|బంగాళాదుంప|ఆలుగడ్డ|ఉల్లి|వెల్లుల్లి|వేరుశనగ|వేరుసెనగ|సోయా|ఆవాలు|ఆవాల|శనగ|కంది|పెసర|మినుము|మినప|క్యాబేజీ|కాలీఫ్లవర్|దోస|సొర|గుమ్మడి|పుచ్చ|మామిడి|అరటి|యాపిల్|ఆపిల్|బత్తాయి|నారింజ|నిమ్మ|బొప్పాయి|జామ|దానిమ్మ|అల్లం|జీలకర్ర|కొత్తిమీర|జొన్న|సజ్జ|రాగి|పొద్దుతిరుగుడు|నువ్వు|కొబ్బరి|పొగాకు|టమోట|టొమాట|క్యారెట్)',
 );
 
-/** "Flies" and "fly", "mangoes" and "mango", "beans" and "bean". */
-const single = (word: string): string => word.replace(/ies$/, 'y').replace(/(?<=ch|sh|x|o)es$/, '').replace(/(?<!s)s$/, '');
+/** One spelling and number: "flies" and "fly", "mangoes" and "mango", "chillies" and "chili", "भिन्डी" and "भिंडी", "बैंगन" and "बैगन". */
+const single = (word: string): string =>
+  word
+    .replace(/ies$/, 'y')
+    .replace(/(?<=ch|sh|x|o)es$/, '')
+    .replace(/(?<!s)s$/, '')
+    .replaceAll('y', 'i')
+    .replaceAll(NASAL, '');
+/** Written as one word, without double letters. */
+const asOne = (words: string[]): string => words.join('').replaceAll(/([a-z])\1/g, '$1');
+/** A nasal sound is written in two ways, or left out. */
+const NASAL = new RegExp(plainWord('ं|[ङञणनम]्(?=[क-भ])'), 'gu');
 const LONGEST_RUN = 6;
 /** Words side by side, written as one, so that "Boll worms" and "bollworm" are the same. */
 function runs(text: string, shortest = 1): Set<string> {
   const words = text.split(' ').map(single);
-  return new Set(words.flatMap((_, from) => Array.from({ length: LONGEST_RUN + 1 - shortest }, (__, more) => words.slice(from, from + shortest + more)).filter((run) => run.length >= shortest).map((run) => run.join(''))));
+  return new Set(words.flatMap((_, from) => Array.from({ length: LONGEST_RUN + 1 - shortest }, (__, more) => words.slice(from, from + shortest + more)).filter((run) => run.length >= shortest).map(asOne)));
 }
-const joined = (name: string): string => simple(name).split(' ').map(single).join('');
+const joined = (name: string): string => asOne(simple(name).split(' ').map(single));
 /** Is the name in the text, in any spelling or number, or with an ending after it, as in Hindi and Telugu? */
 const names = (text: string, name: string): boolean => ` ${text}`.includes(` ${simple(name)}`) || runs(text).has(joined(name));
 
@@ -133,7 +143,7 @@ function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotCo
       // Printed in other words, such as "Tomatoes" or "Rice (transplanted)": it was found, so do not say that it was not.
       return own ?? (label.crops.some(({ crop }) => words.some((word) => names(simple(crop), word))) ? 'not confirmed' : null);
     });
-  if (places.includes('not confirmed')) return 'cropNotConfirmed';
+  if (places.includes('not confirmed') || namesPrinted('crop', heard, label)) return 'cropNotConfirmed';
   if (places.includes(null)) return 'cropNotFound';
   const others = Array.from(heard.matchAll(new RegExp(OTHER_CROPS, 'gu')), ([other]) => other);
   return others.some((other) => !isOwnCrop(other, heard, label)) ? 'cropNotConfirmed' : null;
@@ -146,15 +156,26 @@ function namesOwn(kind: 'crop' | 'pest', heard: string, label: Speakable): boole
   });
 }
 
-/** A pest that is printed in a row that nobody confirmed: its name, two words of it, or the last one, such as "mites" for "Yellow mites". */
-function namesPrintedPest(heard: string, label: Speakable): boolean {
-  const isOther = (name: string) => names(heard, name) && !label.rows.some(({ pest }) => names(simple(pest), name));
-  const printed = label.crops.flatMap(({ pest }) => (pest ?? '').split(/[,;/&+]|\band\b/iu)).map(simple).filter(Boolean);
-  return printed.some((name) => [name, name.replace(/^.* /, ''), ...runs(name, 2)].some(isOther));
+/** Words in names that people also use in any question. */
+const ORDINARY = new Set(
+  'a an the of in on and or to for at by per with other common early late dry wet gram spray water litre acre hectare field soil land plant crop leaf leave fruit flower stem root shoot seed grain insect pest weed disease complex group stage day time tank type vegetable powder green white black red yellow brown'.split(' ').map(joined),
+);
+/** "Sp." and other short ends of a name tell nothing. */
+const SHORTEST_NAME = 3;
+/** Does the question hold a telling word of another printed row that nobody confirmed? Its own row wins only when the question names all of it. */
+function namesPrinted(kind: 'crop' | 'pest', heard: string, label: Speakable): boolean {
+  const own = label.rows.map((row) => simple(row[kind]));
+  const spoken = runs(heard);
+  const saysOwn = own.some((name) => name.split(' ').every((word) => names(heard, word)));
+  return label.crops
+    .map((one) => simple(one[kind] ?? ''))
+    .filter((name) => !own.includes(name))
+    .flatMap((name) => [...runs(name)].filter((run) => run.length >= SHORTEST_NAME && !ORDINARY.has(run)))
+    .some((run) => (spoken.has(run) || (/\P{ASCII}/u.test(run) && names(heard, run))) && (!own.some((name) => names(name, run)) || (kind === 'crop' && !saysOwn)));
 }
 /** A pest on the word list, or in another printed row, that is not in the confirmed row. The dose in that row is for another pest. */
 const namesOtherPest = (heard: string, label: Speakable): boolean =>
-  namesPrintedPest(heard, label) ||
+  namesPrinted('pest', heard, label) ||
   WORD_LIST.some(({ kind, en, hi, te }) => kind === 'pest' && [...en, ...hi, ...te].some((name) => names(heard, name)) && !label.rows.some(({ pest }) => [...en, ...hi, ...te].some((name) => names(simple(pest), name))));
 
 type Question = { heard: string; topic: QuestionTopic; /** Of the topic, from 0 to 1. */ confidence: number; isHarmful: boolean; label: Speakable };

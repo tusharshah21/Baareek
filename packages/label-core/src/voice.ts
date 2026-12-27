@@ -47,7 +47,7 @@ const stem = (word: string): string => word.replace(/(?:ed|s)$/, '');
 const EXTRA = new Set(['lock', 'cool']);
 const telling = (text: string): string[] => wordsOf(text).filter((word) => !FILLER.has(word)).map(stem);
 /** These belong to the words beside them: "never reuse empty containers" is another warning than "never reuse containers". */
-const BESIDE = /\b(?:empty|used|tightly|securely)\b/;
+const BESIDE = /\b(?:empty|used|tightly|securely|closed|containers?|bottles?|packs?|packages?|re-?use)\b/;
 const sentencesOf = (text: string): string[] => text.toLowerCase().split(/[.;!]/);
 /** A shorter sentence can be true and still leave out "away from children". Nothing may be missing, also not one of two "closed", and nothing may be new. */
 export function keepsAll(printed: string, simpler: string): boolean {

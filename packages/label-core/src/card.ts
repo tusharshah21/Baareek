@@ -3,7 +3,6 @@ import { Speakable } from './gate.ts';
 import { Speech, tankOf } from './speech.ts';
 import { FIXED_TEXT, WORDING, type ReviewedLanguage } from './text.ts';
 import { asksSomeone } from './visit.ts';
-import { isName } from './voice.ts';
 
 export type CardPoint = {
   topic: 'danger' | 'gear' | 'tank' | 'dose' | 'waiting';
@@ -26,7 +25,7 @@ export function cardFor(label: Speakable, tank: Tank | undefined, language: Revi
   const result = tank && tankOf(label, 0, tank);
   const { dose, waiting } = row;
   const amount: CardPoint =
-    result && result.amount !== null && isName(row.crop) && isName(row.pest)
+    result && result.amount !== null
       ? { topic: 'tank', big: `${String(result.amount)} ${wording.unit[result.unit]}`, text: Speech.tank({ label, row: 0, tank, language }).text, needsHelp: false }
       : point('dose', `${wording.range(dose)} ${wording.unit[dose.unit]} ${wording.per(dose.basis)}`);
   return [point('danger'), point('gear'), amount, point('waiting', waiting && wording.time(waiting))];

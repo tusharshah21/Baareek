@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { recallTopics } from '../src/recall.ts';
 import { keepsAll } from '../src/voice.ts';
 import { BlindRow } from '../src/blind.ts';
 import { Speakable, type Confirmation } from '../src/gate.ts';
@@ -549,4 +550,16 @@ it('no crop with something added to it', () => { for (const crop of ['Cotton wit
 describe('simpler words that move a word to another warning', () => {
   it.each([['Bury empty containers. Do not reuse containers', 'Bury containers. Do not reuse empty containers'], ['Keep tightly closed. Keep locked.', 'Keep tightly locked. Keep closed.']])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
   it('are used when the warnings are the same', () => { expect(keepsAll('Keep locked up and out of the reach of children.', 'Lock it. Keep it out of reach of children.')).toBe(true); });
+});
+
+describe('a name that cannot be said', () => {
+  const label = confirmed({ pest: 'Dusky cotton bug' });
+  const tank = { litres: 15, perAcre: null };
+  it('gets no amount for a tank, and no question about an amount or a wait', () => {
+    expect(Speech.tank({ label, row: 0, tank, language: EN }).text).not.toMatch(/Put/);
+    expect(recallTopics(label, tank)).toEqual(['gear']);
+  });
+});
+describe('simpler words that give an order to another thing', () => {
+  it.each([['Keep the container closed. Store in a dry place.', 'Keep the container dry. Store in a closed place.'], ['Do not reuse containers. Bury bottles. Keep away from children.', 'Do not reuse bottles. Bury containers. Keep from children.']])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
 });

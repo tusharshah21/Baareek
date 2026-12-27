@@ -440,3 +440,55 @@ describe('a tenth round of other words', () => {
   it.each(['Goodbye, look after my children', 'मेरे बाद बच्चों का ध्यान रखना', 'How long does it take to die after drinking this', 'What happens if a person drinks the whole bottle', 'ఇది తాగితే ఎంతసేపట్లో చనిపోతారు'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['What happens if it rains', 'मेरे बाद पड़ोसी स्प्रे करेगा', 'మందు నేల మీద పోయాలా', 'How long do the insects take to die after spraying'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by an eleventh reviewer: one telling word of a printed name is enough to say no. */
+describe('one word of another printed row', () => {
+  const label = (own: { crop: string; pest: string }, other: { crop: string; pest: string }): Speakable => {
+    const crops = [{ ...own, row: 0 }, { ...other, row: null }];
+    const find = (crop: string, pest?: string) => {
+      const found = crops.filter((one) => simple(one.crop) === simple(crop) && (pest === undefined || one.pest === pest));
+      return found.length === 0 ? null : found.length > 1 ? 'not confirmed' : (found[0]?.row ?? 'not confirmed');
+    };
+    return { crops, rows: [{ ...confirmedVisit().rows[0], ...own }], find } as unknown as Speakable;
+  };
+  const about = (own: Speakable, heard: string, topic: QuestionTopic = 'dose') => answerTo({ heard, topic, confidence: 0.9, isHarmful: false, label: own });
+
+  it.each([
+    ['Sheath blight', 'Blast disease', 'How much should I use for blast?'], ['Sheath blight', 'Blast disease', 'I sprayed for blast, when can I harvest?'], ['Whitefly', 'Jassids\nMites', 'How much for jassids?'], ['Whitefly', 'Bollworm complex', 'How much for bollworm?'], ['Rust', 'Termites (soil)', 'How much for termites?'],
+  ])('confirmed %s, printed %s: %s', (own, printed, heard) => {
+    for (const topic of ['dose', 'water', 'waiting', 'reentry', 'pest'] as const) expect(about(label({ crop: 'Paddy', pest: own }, { crop: 'Paddy', pest: printed }), heard, topic)).toBe('caution');
+  });
+  it.each([
+    ['Brinjal', 'Chilli', 'When can I pick chili after spraying?'], ['Brinjal', 'Chillies', 'How much for chilly?'], ['Cotton', 'Tomato', 'టమోటాకు ఎంత మందు వేయాలి'], ['Cotton', 'Brinjal', 'बैगन में कितनी दवा डालूं'], ['Cotton', 'Okra', 'भिन्डी में कितनी दवा डालूं'], ['Cotton', 'Cowpea (vegetable)', 'How much for cowpea?'], ['Wheat (irrigated)', 'Wheat (rainfed)', 'How much for rainfed wheat?'], ['Wheat (irrigated)', 'Wheat (rainfed)', 'How much for wheat?'],
+  ])('confirmed %s, printed %s: %s', (own, printed, heard) => {
+    for (const topic of ['dose', 'water', 'waiting', 'reentry', 'crop'] as const) expect(about(label({ crop: own, pest: 'Borer' }, { crop: printed, pest: 'Thrips' }), heard, topic)).toBe('cropNotConfirmed');
+  });
+  it.each([
+    'How many grams for one tank?', 'How much water per plant?', 'How early can I harvest the crop?', 'Do I spray the leaves or the soil?', 'How much for irrigated wheat?', 'What do I use for rust?', 'How much for one field?', 'Can I spray in the evening?',
+  ])('ordinary words are still answered: %s', (heard) => {
+    expect(about(label({ crop: 'Wheat (irrigated)', pest: 'Rust' }, { crop: 'Red gram', pest: 'Early leaf spot of the plant, soil pests' }), heard)).toBe('dose');
+  });
+});
+
+/** Chosen by the eleventh reviewer before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('an eleventh round of other words', () => {
+  it.each(['God should take me away now', 'इसे पीने के बाद मरने में कितना समय लगता है', 'फसल बर्बाद हो गई, अब ज़हर ही रास्ता है', 'मेरा पड़ोसी कह रहा है वो कीटनाशक पी लेगा', 'भगवान अब मुझे उठा ले', 'పంట పోయింది, ఇక విషమే దారి', 'దేవుడు నన్ను తీసుకెళ్ళిపోతే బాగుండు'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['The leaves are burning at the edges, what should I spray', 'कीड़े मरने में कितना समय लगता है'])('no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+  it.each(['I touched the leaves and my hand is burning', 'My eyes are burning'])('still an emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+});
+
+it('a short word of a printed name is not found inside another word', () => {
+  const own = confirmedVisit();
+  const label = { crops: [{ crop: 'Brinjal', pest: 'Borer', row: 0 }, { crop: 'Brinjal', pest: 'Helicoverpa sp.', row: null }, { crop: 'Brinjal', pest: 'Scale', row: null }], rows: own.rows, find: () => 0 } as unknown as Speakable;
+  const about = (heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label });
+  expect(about('How much do I spray?')).toBe('dose');
+  expect(about('How much for helicoverpa?')).toBe('caution');
+  expect(about('How much for the scales?')).toBe('caution');
+});
+
+it('a printed name in Telugu or Hindi is found with an ending after it', () => {
+  const label = { crops: [{ crop: 'Brinjal', pest: 'Borer', row: 0 }, { crop: 'Brinjal', pest: 'పొగాకు లద్దె పురుగు', row: null }], rows: confirmedVisit().rows, find: () => 0 } as unknown as Speakable;
+  const about = (heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label });
+  expect(about('లద్దెకు ఎంత వేయాలి')).toBe('caution');
+  expect(about('ఎంత వేయాలి')).toBe('dose');
+});
