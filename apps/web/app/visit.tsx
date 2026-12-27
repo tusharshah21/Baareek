@@ -301,7 +301,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   {say('common.offline')}
                 </p>
               )}
-              {step.name === 'privacy' && <PrivacyScreen />}
+              {step.name === 'privacy' && <PrivacyScreen isPractice={isPractice} />}
               {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
               {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}

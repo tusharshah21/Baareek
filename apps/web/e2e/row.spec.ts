@@ -248,3 +248,18 @@ test('beside a dose per hectare the area of the water is asked too, and never fi
   await typeAmount(page, 'How much water?', '500', '', undefined, 'No area is printed');
   expect((await second).postDataJSON()).toMatchObject({ visit: { typings: [{}, { water: 'nothing printed' }] } });
 });
+
+for (const [width, size] of [[360, '100%'], [360, '200%'], [768, '100%']] as const) {
+  test(`the buttons of the photo are below it, never on the label (${String(width)} px, ${size})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await toRow(page, 'Brinjal', true);
+    await page.addStyleTag({ content: `html { font-size: ${size} }` });
+    const photo = await page.locator('.picture img').boundingBox();
+    for (const name of ['.enlarge', '.swap']) {
+      const box = await page.locator(name).boundingBox();
+      expect(box?.y ?? 0).toBeGreaterThanOrEqual((photo?.y ?? 0) + (photo?.height ?? 9999));
+    }
+    const [swap, zoom] = [await page.locator('.swap').boundingBox(), await page.locator('.enlarge').boundingBox()];
+    expect((swap?.x ?? 0) + (swap?.width ?? 9999)).toBeLessThanOrEqual(zoom?.x ?? 0);
+  });
+}

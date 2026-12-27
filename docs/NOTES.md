@@ -533,3 +533,20 @@ One new reviewer, mocks only. One critical, three serious and four small finding
 - No bitrate is set. `output_audio_bitrate` works only on the streaming endpoints, and the one we use ignores it: https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-bitrate-for-output.md. The docs do not say which bitrate it gives. The size is in the log line `Time: sound`.
 - Practice mode plays its tone as MP3 too, 8 KB for each second, so it tries the same format on a phone for free.
 - Tried on 27 December 2026, without a phone. Chromium, the engine of Chrome on Android, plays the MP3 tone in the app, and the listen, emergency and phone voice tests pass. WebKit for Windows, a relative of the engine on an iPhone, plays the same MP3 from an ordinary address. It plays nothing from a `blob:` address, which the app uses, not even a WAV. So in it the 10 listen and emergency tests that need sound fail, and the other 13 pass. Whether that is only this Windows build is not known, so an iPhone still has to be tried. No real MP3 from Bulbul has been heard yet.
+
+## Night of 27 December 2026
+
+### Tested live by the reviewer of the project owner
+
+- A clean leaflet image (Defung), tilted and slightly blurred by a program: 5 of 5 crops found, citrus blocked, 10.4 seconds, of which Clef 0.4 and Extract 5.4.
+- One spoken question in an AI voice: heard correctly, right answer, 2.0 seconds.
+- The real MP3 of Bulbul plays. The summary is 293 KB at 128 kbit/s, about a third of what the WAV would have been by our estimate.
+- **Limits:** one image, one question and one sound. No real pack, no photo from a phone, no human voice, and nobody typed the values, so the checking by a person was not part of it.
+
+### Findings from AI walkthroughs, not from real users
+
+Programs walked through the app as if they were a farmer, a shopkeeper or a judge. No person did. What changed because of them:
+
+- The made-up label says above every screen: "Made-up label. Never use these numbers. The voice is real."
+- The buttons of the photo are in a row below it. Before, they covered the lower corners of the label.
+- The privacy page names everything that goes to Sarvam in live mode, also for the made-up label. The sentence about practice is only there in practice mode.

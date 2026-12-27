@@ -45,7 +45,8 @@ const SCREENS: [string, ReactNode][] = [
   ...[{ isPractice: true, hasLabel: false }, { isPractice: true, hasLabel: true }, { isPractice: false, hasLabel: true }].map((props, at): [string, ReactNode] => [`made up ${String(at)}`, <MadeUp key="1" {...props} />]),
   ...(['ask.notHeard', 'ask.notChecked', 'ask.noAnswer'] as const).map((note): [string, ReactNode] => [note, <AskScreen key="1" result={result} note={note} go={nothing} onClip={nothing} isPractice={note === 'ask.noAnswer'} />]),
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
-  ['privacy', <PrivacyScreen key="1" />],
+  ['privacy', <PrivacyScreen key="1" isPractice />],
+  ['privacy live', <PrivacyScreen key="1" isPractice={false} />],
   ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} isPractice={at === 0} />]),
   ['card', <CardScreen key="1" result={result} card={(['danger', 'gear', 'tank', 'dose', 'waiting'] as const).map((topic) => ({ topic, big: null, text: '', needsHelp: true }))} go={nothing} />],
   ['alarm', <AlarmScreen key="1" alarm="both" />],
@@ -92,7 +93,7 @@ describe('judge mode when the app is live', () => {
 
   it('says it above every screen too, and never calls a real voice practice', () => {
     const words = (isPractice: boolean) => wordsOf(renderToStaticMarkup(<MadeUp isPractice={isPractice} hasLabel />));
-    expect(words(false)).toContain('Only this label is made up. The voice and the answers are real.');
+    expect(words(false)).toContain('Made-up label. Never use these numbers. The voice is real.');
     expect(words(true)).toContain('Practice. This is a made-up label, not your photo.');
   });
 });
@@ -102,4 +103,13 @@ it('the voice is chosen apart from the screens, and there is no choice while onl
   expect(page(['en'])).toBe('');
   expect(wordsOf(page(['en', 'hi']))).toMatch(/Language of the voice.*English.*हिन्दी/);
   expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
+});
+
+it('the privacy page says what goes to Sarvam when the app is live, and speaks of practice only in practice', () => {
+  const words = (isPractice: boolean) => wordsOf(renderToStaticMarkup(<PrivacyScreen isPractice={isPractice} />));
+  expect(words(true)).toContain('In practice mode nothing goes to Sarvam.');
+  expect(words(false)).not.toMatch(/practice/i);
+  expect(words(false)).toContain('The words that the app reads aloud go to Sarvam, whose AI makes the voice.');
+  expect(words(false)).toContain('The made-up label has no photo to send. Its words and your questions about it go to Sarvam in the same way.');
+  for (const text of ['Your photo is made smaller on your phone', 'your voice goes to our server and to Sarvam', 'Sarvam is another company.']) expect(words(false)).toContain(text);
 });
