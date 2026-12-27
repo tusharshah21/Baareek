@@ -236,3 +236,5 @@ describe('right answers that a ninth reviewer gave', () => {
   it.each(['6 grams or more', '6 grams for 2 tanks', '12 grams for 1 tank'])('still not for the tank: %s', (heard) => { expect(said('tank', heard, 6, 'g')).toBe(false); });
   it.each(['less than 14 days', '14 days or less', 'not more than 14 days'])('still not for the wait: %s', (heard) => { expect(said('waiting', heard, 14, 'day')).toBe(false); });
 });
+
+it.each(['I cannot touch my eyes, they hurt', "I can't touch my skin"])('someone who is hurt is an alarm, also in an answer about gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });

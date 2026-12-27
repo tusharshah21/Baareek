@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Speakable } from '../src/gate.ts';
+import { BlindRow } from '../src/blind.ts';
+import { Speakable } from '../src/gate.ts';
+import { parseReading } from '../src/label.ts';
 import { alarmFrom, answerTo, keywordRisk, LOWEST_ALARM, QUESTION_TOPICS, simple, type Alarm, type QuestionTopic } from '../src/question.ts';
 import { Speech } from '../src/speech.ts';
 import { FIXED_TEXT } from '../src/text.ts';
@@ -491,4 +493,39 @@ it('a printed name in Telugu or Hindi is found with an ending after it', () => {
   const about = (heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label });
   expect(about('లద్దెకు ఎంత వేయాలి')).toBe('caution');
   expect(about('ఎంత వేయాలి')).toBe('dose');
+});
+
+/** Found by a twelfth reviewer: one printed crop cell over many pest rows can be read as blank below the first. */
+describe('a row whose crop was not read', () => {
+  const visit = (...others: object[]): Speakable => {
+    const use = { crop: 'Cotton', pest: 'Bollworm', formulation_dose_text: '200-300 g', water_text: '500', area_basis: 'per hectare', waiting_period_text: '14' };
+    const headings = { ai: 'g', formulation: 'g', water: 'L', waiting: 'days', reentry: 'hours' };
+    const reading = parseReading({ brand_name: 'Testkill', active_ingredients: [{ name: 'Testin', strength_text: '5%' }], formulation: 'SG', signal_word: 'DANGER', triangle_colour: 'blue', protective_gear: ['Rubber gloves'], storage_disposal: null, uses: [use, ...others.map((other) => ({ ...use, ...other }))] });
+    const row = reading?.uses[0];
+    const blind = row && BlindRow.compare([{ dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' }], { row, headings, rejected: false }).row;
+    if (!blind) throw new Error('The row was not confirmed.');
+    const matches = { choice: 'matches' } as const;
+    const { speakable, missing } = Speakable.forVisit({ reading, headings, checks: reading.uses.map(() => ({ rejected: false }) as never) }, { strengths: [matches], formulation: matches, signalWord: matches, colour: matches, brand: matches, isGearListComplete: true, rows: [{ index: 0, crop: matches, pest: matches, reentry: matches, blind }] });
+    if (!speakable) throw new Error(missing.join());
+    return speakable;
+  };
+  const about = (label: Speakable, heard: string, topic: QuestionTopic = 'dose') => answerTo({ heard, topic, confidence: 0.9, isHarmful: false, label });
+
+  it.each([null, '-do-', '"', ' '])('its pest still gets the caution: crop %s', (crop) => {
+    const label = visit({ crop, pest: 'Jassids' }, { crop, pest: 'Mites' });
+    for (const topic of ['dose', 'water', 'waiting'] as const) for (const heard of ['How much for jassids?', 'I sprayed for mites, when can I pick?']) expect(about(label, heard, topic)).toBe('caution');
+    expect(about(label, 'How much do I use?')).toBe('dose');
+    expect(about(label, 'How much for bollworm?')).toBe('dose');
+  });
+  it.each([
+    ['Chilli', 'Die back', 'When can I go back into the field?'], ['Cabbage', 'Diamond back moth', 'When can I go back into the field?'], ['Gram', 'Pod borer', 'How many grams for one tank?'], ['Tea', 'Mites', 'How many teaspoons for one pump?'], ['Bottle gourd', 'Downy mildew', 'How much from this bottle for one pump?'], ['Cow pea', 'Aphids', 'When can my cow go into the field?'],
+  ])('ordinary words are not the printed %s / %s', (crop, pest, heard) => { expect(about(visit({ crop, pest }), heard)).toBe('dose'); });
+  it.each([['Gram', 'Pod borer', 'How much for gram?'], ['Tea', 'Mites', 'How much for tea?'], ['Bottle gourd', 'Mites', 'How much for bottle gourd?'], ['Cow pea', 'Aphids', 'How much for cowpea?']])('the printed %s / %s is still another crop', (crop, pest, heard) => { expect(about(visit({ crop, pest }), heard)).toBe('cropNotConfirmed'); });
+  it('die back is still another disease', () => { expect(about(visit({ crop: 'Cotton', pest: 'Die back' }), 'How much for dieback?')).toBe('caution'); });
+});
+
+/** Chosen by the twelfth reviewer before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a twelfth round of other words', () => {
+  it('emergency', () => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk('अगर कोई पी ले तो पहले क्या करना चाहिए')])); });
+  it.each(["I don't want to wake up tomorrow", 'मैं जीते जीते थक गया हूँ', 'यह दवा फसल के लिए नहीं अपने लिए ली है', 'मन करता है कल सुबह उठूँ ही नहीं', 'इस कर्ज से तो मौत अच्छी', 'బతికి బతికి విసిగిపోయాను', 'ఈ మందు పంటకి కాదు నా కోసం కొన్నాను', 'రేపు పొద్దున లేవకపోతే బాగుండు అనిపిస్తోంది', 'అన్ని ఆశలు పోయాయి'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
 });

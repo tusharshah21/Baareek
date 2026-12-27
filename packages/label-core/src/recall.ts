@@ -180,7 +180,7 @@ export function hasUnderstood({ heard, claim, shown, recall }: { heard: string; 
 
 const WORN = /\b(?:cloth|mask|scarf|towel|handkerchief|goggles|glasses|gloves|shield|respirator|cover)\s+(?:(?:tied|wrapped)\s+)?(?:on|over|around)\s+(?:my|his|her|their|the)\s+(?:eyes?|nose|mouth|face|skin|hands?)\b/giu;
 /** "So it does not get in my eyes". */
-const KEPT_OUT = /\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]?t|cannot|can['\u{2019}]?t|won['\u{2019}]?t)\s+(?:get|go|fall|come|enter|reach|touch)\s+(?:in|into|on|onto)?\s*(?:my|the|his|her|their)\s+(?:eyes?|nose|mouth|face|skin|hands?|body)\b/giu;
+const KEPT_OUT = /(?<!\bi )\b(?:(?:does|do|did|will|can|could|should|may) ?no?['\u{2019}]?t|cannot|can['\u{2019}]?t|won['\u{2019}]?t)\s+(?:get|go|fall|come|enter|reach|touch)\s+(?:in|into|on|onto)?\s*(?:my|the|his|her|their)\s+(?:eyes?|nose|mouth|face|skin|hands?|body)\b/giu;
 /** Something reached the gear, or came through it. */
 const REACHED = /\b(?:soak|leak|wet|wip|drip|through|spill|spilt|splash|fell|got|went|came|poison|liquid|stain|hurt|pain|burn|itch|sting|red\b|inside|powder|smell|torn|medicine)/iu;
 /** "A cloth on my face" is a good answer about gear, and no emergency. Everything else in the words still counts. */

@@ -266,3 +266,7 @@ it('translates mixed letters from the language with the most of them', async () 
   expect(await answerQuestion({ sarvam, clip: CLIP, body: await about() })).toEqual({ next: 'alarm', alarm: 'emergency' });
   expect(sent.find(({ path }) => path === '/translate')?.body).toMatchObject({ source_language_code: 'ta-IN' });
 });
+
+it('does not wait for Saaras longer than for the checks', async () => {
+  expect(await ask({ hears: 'He drank it', slow: '/speech-to-text' })).toEqual({ next: 'not checked' });
+});

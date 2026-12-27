@@ -44,7 +44,9 @@ type Alarmed = { next: 'alarm'; alarm: NonNullable<Alarm> };
 type Listen = { sarvam: Sarvam; clip: Clip; how?: Parameters<typeof hear>[3]; /** The check that needs no model. */ risk?: (heard: string) => Risk; wait?: ((ms: number) => Promise<void>) | undefined };
 /** What was said, after the checks for emergency and distress. Every clip goes through this first. The clip and the words are not kept or logged. */
 export async function listenTo({ sarvam, clip, how, risk = keywordRisk, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Listen): Promise<Alarmed | { next: 'not heard' | 'not checked' } | { next: 'heard'; heard: string; judged: Judgement }> {
-  const heard = await hear(sarvam, clip, null, how);
+  // A busy Saaras can ask for a long pause. The phone gives up after 60 seconds, so an emergency must not wait that long.
+  const heard = await Promise.race([hear(sarvam, clip, null, how), wait(LONGEST_CHECK)]);
+  if (heard === undefined) return { next: 'not checked' };
   if (heard === '') return { next: 'not heard' };
 
   const risks: Risk[] = [];
@@ -75,7 +77,7 @@ export async function answerQuestion({ sarvam, clip, body, wait }: Question): Pr
   if (!language || (step?.next !== 'done' && step?.next !== 'start again')) return null;
   const label = step.next === 'done' ? step.label : null;
 
-  const said = await listenTo({ sarvam, clip, wait, how: { keyterms: label ? [...new Set(label.crops.map(({ crop }) => crop))] : [] } });
+  const said = await listenTo({ sarvam, clip, wait, how: { keyterms: label ? [...new Set(label.crops.map(({ crop }) => crop).filter(Boolean))] : [] } });
   if (said.next !== 'heard') return said;
   if (!label) return { next: 'start again' };
   const { heard, judged } = said;
