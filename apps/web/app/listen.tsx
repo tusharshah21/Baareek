@@ -32,6 +32,8 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   const [state, setState] = useState<State>('ready');
   const audio = useRef<HTMLAudioElement | null>(null);
   const isHere = useRef(true);
+  const isAlarm = isAuto && (say === 'emergency' || say === 'distress');
+  const isWaiting = useRef(false);
 
   useEffect(() => {
     isHere.current = true;
@@ -68,7 +70,10 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
         audio.current = await load();
       }
       if (!isHere.current) return;
-      if (turn !== stops) {
+      // An alarm whose sound was stopped by the emergency card plays as soon as the card is closed.
+      const isCovered = document.querySelector('dialog[open]') !== null;
+      if (turn !== stops && (!isAlarm || isCovered || current?.paused === false)) {
+        isWaiting.current = isAlarm && isCovered;
         setState('paused');
         return;
       }
@@ -82,18 +87,22 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
 
   useEffect(() => {
     if (!isAuto) return undefined;
-    // Never over the emergency card, or anything else that covers the screen.
+    // Never over the emergency card, or anything else that covers the screen. An alarm waits for it to close.
+    const isCovered = () => document.querySelector('dialog[open]') !== null;
     const timer = setTimeout(() => {
-      if (!document.querySelector('dialog[open]')) void press();
-      // Under an open card, an alarm waits until the card is closed. `close` does not bubble.
-      else if (say === 'emergency' || say === 'distress') document.addEventListener('close', onClose, true);
+      if (isCovered()) isWaiting.current = isAlarm;
+      else void press();
     }, 0);
+    // After the card has stopped its own sound.
     const onClose = () => {
-      if (document.querySelector('dialog[open]')) return;
-      document.removeEventListener('close', onClose, true);
-      // After the card has stopped its own sound.
-      setTimeout(() => { if (isHere.current) void press(); }, 0);
+      setTimeout(() => {
+        if (!isHere.current || !isWaiting.current || isCovered()) return;
+        isWaiting.current = false;
+        void press();
+      }, 0);
     };
+    // `close` does not bubble.
+    document.addEventListener('close', onClose, true);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('close', onClose, true);

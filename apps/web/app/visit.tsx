@@ -72,21 +72,12 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
   const [work, setWork] = useState<ReturnType<typeof workIn>>([]);
   const note = (response: Response) => { setWork((before) => [...before, ...workIn(response.headers.get('Server-Timing'))]); };
-  const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean } | null>(null);
-  /** For a reply that comes when another screen is open. */
-  const latest = useRef(go);
-  const open = useRef<Alarm>(null);
-  const alarm = step.name === 'alarm' ? step.alarm : null;
-  useEffect(() => {
-    latest.current = go;
-    open.current = alarm;
-  }, [go, alarm]);
+  const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean; /** The server was there, so a missing answer is not a lost connection. */ hasReached: boolean } | null>(null);
   /** Goes up with each alarm, so that what was started before it cannot cover it. */
   const alarms = useRef(0);
-  /** Over whatever is open. An emergency and distress, from two questions, are both shown. */
-  const raise = (found: NonNullable<Alarm>) => {
+  const raise = (alarm: NonNullable<Alarm>) => {
     alarms.current += 1;
-    latest.current({ name: 'alarm', alarm: open.current && open.current !== found ? 'both' : found });
+    go({ name: 'alarm', alarm });
   };
 
   useEffect(() => {
@@ -114,11 +105,15 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   /** Null when there was no answer in time, and `back` when the person went back. An alarm comes through also then. */
   const ask = async <T,>(url: string, body: BodyInit, seconds: number): Promise<T | 'back' | null> => {
     const control = new AbortController();
-    const request = { control, isQuestion: url === '/api/ask', hasLeft: false };
+    const request = { control, isQuestion: url === '/api/ask', hasLeft: false, hasReached: false };
     running.current = request;
-    const timer = setTimeout(() => { control.abort('slow'); }, seconds * 1000);
+    const timer = setTimeout(() => {
+      request.hasReached = true;
+      control.abort('slow');
+    }, seconds * 1000);
     try {
       const response = await fetch(url, { method: 'POST', body, signal: control.signal });
+      request.hasReached = true;
       note(response);
       const reply = (await response.json()) as T;
       if ((reply as { next?: string }).next !== 'alarm') return request.hasLeft ? 'back' : reply;
@@ -212,8 +207,8 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('mode', isPractice ? 'practice' : 'live');
     const reply = await ask<AskReply | { problem: string }>('/api/ask', form, 60);
     if (reply === 'back') return;
-    // Too slow is not offline: the note must point to Emergency.
-    if (!reply && running.current?.control.signal.reason !== 'slow') setOfflineAt(at);
+    // Too slow, or an error page, is not offline: the note must point to Emergency.
+    if (!reply && !running.current?.hasReached) setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
       if (reply?.problem === 'reload') window.location.reload();
       else go({ name: 'ask', result, note: 'ask.notChecked' });
@@ -232,7 +227,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('mode', isPractice ? 'practice' : 'live');
     const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
     if (reply === 'back') return;
-    if (!reply && running.current?.control.signal.reason !== 'slow') setOfflineAt(at);
+    if (!reply && !running.current?.hasReached) setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
       if (reply?.problem === 'reload') window.location.reload();
       else go({ ...back, name: 'back', note: 'back.notChecked' });

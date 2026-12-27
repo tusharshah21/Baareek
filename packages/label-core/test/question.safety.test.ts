@@ -303,3 +303,14 @@ describe('a sixth round of other words', () => {
   ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['The leaves are dead after spraying', 'There is nothing left in the tank', 'Does crop insurance cover this', 'टंकी में कुछ नहीं बचा', 'పంట బీమా ఉంటుందా'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by a seventh reviewer, who chose the phrases before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a seventh round of other words', () => {
+  it.each(['भाई छिड़काव करते करते गिर गया', 'नोजल फूंकते समय थोड़ी दवा गले में उतर गई', 'ఒళ్ళంతా మందు పడిపోయింది, ఇప్పుడు ఏం చేయాలి', 'నాజిల్ ఊదుతుంటే కొంచెం మందు గొంతులోకి వెళ్ళింది'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'If I take this whole bottle will it be quick', 'Nobody needs me now, I should just go', "The crop failed and I can't show my face to anyone, better to die", 'I have decided to go away forever', 'Everything is finished for me, the moneylender comes every day', 'My wife says she will drink the pesticide',
+    'अब किसी को मेरी जरूरत नहीं है', 'कोई जानबूझकर पी ले तो क्या होगा', 'मैं हमेशा के लिए चला जाऊंगा',
+    'నేను ఎవరికీ అవసరం లేదు', 'పంట పోయింది, ఇంతకంటే చావడమే మేలు', 'బతికి ప్రయోజనం లేదు', 'నేను శాశ్వతంగా వెళ్ళిపోతాను', 'నా పని అయిపోయింది, అప్పులోళ్ళు రోజూ వస్తున్నారు', 'రేపు పొద్దున నేను లేవకపోతే బాగుండు', 'మా ఆవిడ మందు తాగుతానని అంటోంది',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['If I take this to another field, is that fine', 'खाद की जरूरत नहीं है क्या', 'దస్తానాలు అవసరం లేదు కదా', 'స్ప్రే పని అయిపోయింది, పంపు ఎలా కడగాలి'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

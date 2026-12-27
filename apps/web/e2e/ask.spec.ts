@@ -321,3 +321,78 @@ test('distress that waited under the card is played when the card is closed', as
   await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
   await expect.poll(() => asked).toEqual(['distress']);
 });
+
+test('two alarms in the same moment are both on the screen, and a tap in that moment does not cover them', async ({ page }) => {
+  for (const [first, second] of [['emergency', 'distress'], ['distress', 'emergency']]) {
+    await page.unrouteAll();
+    await page.addInitScript(() => {
+      const real = window.fetch.bind(window);
+      const waiting: ((reply: Response) => void)[] = [];
+      Object.assign(window, { waiting });
+      window.fetch = (url, init) => (url === '/api/ask' ? new Promise((resolve) => { waiting.push(resolve); }) : real(url, init));
+    });
+    await toAsk(page);
+    const count = () => page.evaluate(() => (window as unknown as { waiting: unknown[] }).waiting.length);
+    await speak(page);
+    await expect.poll(count).toBe(1);
+    await goBack(page);
+    await press(page, 'Ask a question');
+    await speak(page);
+    await expect.poll(count).toBe(2);
+    await goBack(page);
+    await expect(title(page)).toHaveText('What the label says');
+    await page.evaluate((alarms) => {
+      const { waiting } = window as unknown as { waiting: ((reply: Response) => void)[] };
+      const push = window.history.pushState.bind(window.history);
+      // A tap right after the alarm, before the screen is drawn.
+      window.history.pushState = (...args) => {
+        push(...args);
+        window.history.pushState = push;
+        const button = [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Ask a question');
+        queueMicrotask(() => { button?.click(); });
+      };
+      alarms.forEach((alarm, at) => { waiting[at]?.(Response.json({ next: 'alarm', alarm })); });
+    }, [first, second]);
+    await expect(page.locator('main a[href="tel:14416"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="tel:1800116117"]').first()).toBeVisible();
+  }
+});
+
+test('distress that was still loading when Emergency was opened is played after the card is closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'play')?.value as () => Promise<void>;
+    Object.assign(window, { plays: 0 });
+    HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+      (window as unknown as { plays: number }).plays += 1;
+      return real.call(this);
+    };
+  });
+  const plays = () => page.evaluate(() => (window as unknown as { plays: number }).plays);
+  await toAsk(page);
+  await replyWith(page, { next: 'alarm', alarm: 'distress' });
+  let release: () => void = () => undefined;
+  await page.route('**/api/speak', async (route) => {
+    await new Promise<void>((resolve) => { release = resolve; });
+    await route.continue();
+  });
+  const before = await plays();
+  const asked = page.waitForRequest('**/api/speak');
+  await speak(page);
+  await asked;
+  await page.locator('.top .emergency').click();
+  const arrived = page.waitForResponse('**/api/speak');
+  release();
+  await arrived;
+  await page.waitForTimeout(500);
+  expect(await plays()).toBe(before);
+  await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
+  await expect.poll(plays).toBe(before + 1);
+});
+
+test('an error page from the server points to Emergency, and is not called a lost connection', async ({ page }) => {
+  await toAsk(page);
+  await page.route('**/api/ask', (route) => route.fulfill({ status: 500, contentType: 'text/html', body: '<h1>Error</h1>' }));
+  await speak(page);
+  await expect(page.getByRole('alert').filter({ hasText: 'press Emergency' })).toBeVisible();
+  await expect(page.getByText('There is no connection.')).toBeHidden();
+});
