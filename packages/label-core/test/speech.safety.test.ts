@@ -42,7 +42,7 @@ describe('fixed text', () => {
   const names = Object.keys(FIXED_TEXT) as FixedText[];
 
   it('exists in English, Hindi and Telugu, each in its own script', () => {
-    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea', 'waitingWords', 'noWaiting', 'noDanger', 'gearNotFound', 'noStorage', 'noWater', 'waterWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed']);
+    expect(names).toEqual(['caution', 'emergency', 'distress', 'mixing', 'ranking', 'gearMinimum', 'notice', 'aiVoice', 'expiry', 'notOnLabel', 'noAmount', 'differentWater', 'backpackOnly', 'countTanks', 'notCheckedByArea', 'waitingWords', 'noWaiting', 'noDanger', 'gearNotFound', 'noStorage', 'storageNotRead', 'noWater', 'waterWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed']);
     for (const name of names) {
       expect(FIXED_TEXT[name].en).toMatch(/[a-z]{3}/i);
       expect(FIXED_TEXT[name].hi).toMatch(/\p{Script=Devanagari}{3}/u);
@@ -73,6 +73,7 @@ describe('fixed text', () => {
     expect(FIXED_TEXT.noDanger.en).toBe('I could not find the danger level. That does not mean it is safe. Treat it as dangerous, and cover your skin, eyes, nose and mouth. Ask the shopkeeper how dangerous it is.');
     expect(FIXED_TEXT.gearNotFound.en).toBe('I could not find the full list of protective gear. Ask the shopkeeper what else to wear.');
     expect(FIXED_TEXT.noStorage.en).toBe('I could not find how to store this product. Keep it locked away from children, food and animals. Ask the shopkeeper how to store it and what to do with the empty pack.');
+    expect(FIXED_TEXT.storageNotRead.en).toBe("Storage instructions are printed on the label, but I can't read them out. Keep it locked away from children, food and animals. Ask the shopkeeper to read them to you.");
     expect(FIXED_TEXT.noWater.en).toBe('I could not find how much water to use. Do not guess, and do not spray it without water unless an expert tells you to. Ask the shopkeeper or agriculture officer.');
     expect(FIXED_TEXT.waterWords.en).toBe('The label prints words here, not an amount of water. Do not guess. Ask the shopkeeper or agriculture officer to read it to you before you mix it.');
     expect(FIXED_TEXT.noReentry.en).toBe('I could not find how long to stay out of the field after spraying. That does not mean it is safe to go back in straight away. Ask the shopkeeper or agriculture officer before anyone goes back in.');
@@ -196,8 +197,8 @@ describe('answers from a confirmed label', () => {
     expect(say('dose', confirmed({}, {}, { dose, basis: 'per ' + basis }))).toBe(text);
   });
 
-  it('water with no area, and one day', () => {
-    expect(say('water', confirmed({}, {}, { dose: '5 g', basis: 'per 10 litres' }))).toBe('For Brinjal, against Borer: mix it in 500 litres of water.');
+  it('water for a dose per volume, and one day', () => {
+    expect(say('water', confirmed({}, {}, { dose: '5 g', basis: 'per 10 litres', water: '500 L per hectare' }))).toBe('For Brinjal, against Borer: mix it in 500 litres of water per hectare.');
     expect(say('waiting', confirmed({}, {}, { waiting: '1 day' }))).toBe('For Brinjal, against Borer: wait 1 day between the last spray and the harvest.');
     expect(say('waiting', confirmed({}, {}, { waiting: '14-21 days' }))).toBe('For Brinjal, against Borer: wait 14 to 21 days between the last spray and the harvest.');
     expect(say('reentry', confirmed({ reentry_period_text: '2 days' }))).toBe('For Brinjal, against Borer: wait 2 days before going back into the field.');
@@ -210,7 +211,7 @@ describe('answers from a confirmed label', () => {
     ['dose', { dose: '5 g', basis: 'per 10 litres' }, '10 लीटर पानी के लिए 5 ग्राम दवा।', 'ప్రతి 10 లీటర్ల నీటికి 5 గ్రాములు మందు.'],
     ['dose', { dose: '5 g', basis: 'per kg seed' }, '1 किलो बीज के लिए 5 ग्राम दवा।', 'ప్రతి 1 కిలో విత్తనాలకు 5 గ్రాములు మందు.'],
     ['water', {}, 'एक हेक्टेयर के लिए 500 लीटर पानी में मिलाएँ।', 'హెక్టారుకు 500 లీటర్ల నీటిలో కలపండి.'],
-    ['water', { dose: '5 g', basis: 'per 10 litres' }, '500 लीटर पानी में मिलाएँ।', '500 లీటర్ల నీటిలో కలపండి.'],
+    ['water', { dose: '5 g', basis: 'per 10 litres', water: '500 L per hectare' }, 'एक हेक्टेयर के लिए 500 लीटर पानी में मिलाएँ।', 'హెక్టారుకు 500 లీటర్ల నీటిలో కలపండి.'],
     ['waiting', {}, 'आखिरी छिड़काव के 14 दिन बाद ही कटाई करें।', 'చివరి పిచికారీకి, కోతకు మధ్య 14 రోజులు ఆగండి.'],
     ['waiting', { waiting: '14-21 days' }, 'आखिरी छिड़काव के 14 से 21 दिन बाद ही कटाई करें।', 'చివరి పిచికారీకి, కోతకు మధ్య 14 నుండి 21 రోజులు ఆగండి.'],
     ['reentry', {}, 'छिड़काव के 24 घंटे बाद ही खेत में वापस जाएँ।', 'తిరిగి పొలంలోకి వెళ్ళే ముందు 24 గంటలు ఆగండి.'],
@@ -233,7 +234,7 @@ describe('answers from a confirmed label', () => {
   });
 
   it.each(LANGUAGES)('every template in %s passes its own number check', (language) => {
-    const labels = [confirmed(), confirmed({}, {}, { dose: '5 g', basis: 'per 10 litres' }), confirmed({}, {}, { dose: '5-7.5 g', basis: 'per kg seed' }), confirmed({}, {}, { dose: '1 L', basis: 'per acre', water: '200-250 L' })];
+    const labels = [confirmed(), confirmed({}, {}, { dose: '5 g', basis: 'per 10 litres', water: '500 L per hectare' }), confirmed({}, {}, { dose: '5-7.5 g', basis: 'per kg seed', water: '500 L per acre' }), confirmed({}, {}, { dose: '1 L', basis: 'per acre', water: '200-250 L' })];
     for (const label of labels) {
       for (const topic of ['dose', 'water', 'waiting', 'reentry'] as const) {
         const text = say(topic, label, reviewed(language));
@@ -472,9 +473,9 @@ it('says that nobody confirmed a crop that is only on the list', () => {
 
 describe('printed words that a person confirmed, and that are still not for the voice', () => {
   it('first aid, mixing or a dose in the storage text', () => {
-    for (const storage_disposal of ['If swallowed, give salt water and make the person vomit.', 'Mix with urea for best result.', 'Use 10 ml per litre.', 'Keep cool. Antidote: atropine.']) expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en);
+    for (const storage_disposal of ['If swallowed, give salt water and make the person vomit.', 'Mix with urea for best result.', 'Use 10 ml per litre.', 'Keep cool. Antidote: atropine.']) expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.storageNotRead.en);
     expect(say('storage', confirmed({}, { storage_disposal: 'Keep below 30 degrees, away from food and drink.' }))).toBe('The label says: Keep below 30 degrees, away from food and drink.');
-    expect(say('storage', confirmed({}, { storage_disposal: 'Mix with urea.' }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.noStorage.en);
+    expect(say('storage', confirmed({}, { storage_disposal: 'Mix with urea.' }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.storageNotRead.en);
   });
   it('a line that takes gear away, or first aid among the gear', () => {
     const { gearMinimum, gearNotFound } = FIXED_TEXT;
@@ -499,7 +500,7 @@ describe('only printed words that the code knows are spoken', () => {
   it.each([
     'Gloves are not needed for this product. Keep in a cool place.', 'Safe to use without gloves', 'If in eyes, rinse with water for 15 minutes. First-aid: give milk.', 'Use two capfuls per pump.', 'Can be used together with urea.', 'Keep in reach of children.', 'Store food in the empty pack.',
     'Drink water.', 'Keep cool. Harmless to people.', 'Keep dry, gloves unnecessary', 'Keep away from food. '.repeat(40),
-  ])('storage falls back to the approved words: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en); });
+  ])('storage falls back to the approved words: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.storageNotRead.en); });
 
   it.each([
     'Keep away from food', 'Store in a cool, dry and well ventilated place, away from heat or open flame.', 'Keep in a dry & cool place.', 'Keep locked up and out of reach of children and animals.', 'Store in original container, tightly closed. Do not re-use empty containers.', 'Lock it away from children, food and feed.', 'Keep below 30 degrees.', 'Break and bury the empty containers.',
@@ -533,7 +534,7 @@ describe('a crop, a pest and a brand are names and nothing else', () => {
   it.each(['Swallow with milk', 'Nontoxic', 'Non-toxic', 'Harmless', 'Safe', 'Killex Mix Urea', 'दूध'])('no brand is said: %s', (brand_name) => { expect(say('product', confirmed({}, { brand_name }))).toBe(say('product', confirmed({}, { brand_name: null }))); });
   it.each(['Killex', 'Killex SG'])('a brand is said: %s', (brand_name) => { expect(say('product', confirmed({}, { brand_name }))).toContain(brand_name); });
   it.each(['Use a full cap when spraying', 'Use the chemical with a cap', 'Gloves or mask'])('no dose and no choice in the gear: %s', (item) => { expect(say('gear', confirmed({}, { protective_gear: [item] }))).toBe(`${FIXED_TEXT.gearMinimum.en} ${FIXED_TEXT.gearNotFound.en}`); });
-  it.each(['Store in a separate bottle.', 'Keep in a cool, dry bottle.', 'Keep in a separate container.', 'Keep in a clean box.'])('nothing that sounds like pouring it into another pack: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.noStorage.en); });
+  it.each(['Store in a separate bottle.', 'Keep in a cool, dry bottle.', 'Keep in a separate container.', 'Keep in a clean box.'])('nothing that sounds like pouring it into another pack: %s', (storage_disposal) => { expect(say('storage', confirmed({}, { storage_disposal }))).toBe(FIXED_TEXT.storageNotRead.en); });
 });
 
 /** Found by a fourth reviewer: a shorter sentence is fully supported by the label, and still leaves out a warning. */
@@ -594,4 +595,35 @@ describe('simpler words that join two warnings into one', () => {
 describe('simpler words that close the room and not the container', () => {
   it.each([['Keep the container closed, in a cool place.', 'Keep the container in a cool closed place.'], ['Keep in the closed original container, in a dry place.', 'Keep it in a closed dry place, in the original container.']])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
   it('are used when the place is the same', () => { expect(keepsAll('Store in a cool, dry and dark place.', 'Keep it in a dark, cool and dry place.')).toBe(true); });
+});
+
+describe('printed storage words that are not read out', () => {
+  it('are said to be printed, and only a label without any gets "could not find"', () => {
+    expect(say('storage', confirmed({}, { storage_disposal: 'Mix with urea.' }))).toBe(FIXED_TEXT.storageNotRead.en);
+    expect(say('storage', confirmed({}, { storage_disposal: null }))).toBe(FIXED_TEXT.noStorage.en);
+    expect(say('storage', confirmed({}, { storage_disposal: 'Mix with urea.' }), EN, { text: 'Lock it away.', support: 1 })).toBe(FIXED_TEXT.storageNotRead.en);
+  });
+});
+
+describe('the water for a dose per volume', () => {
+  const typed = { dose: '5 g', basis: 'per 10 litres' };
+  it('names the area that is printed for it, and is not said without one', () => {
+    expect(say('water', confirmed({}, {}, { ...typed, water: '500 L per hectare' }))).toBe('For Brinjal, against Borer: mix it in 500 litres of water per hectare.');
+    expect(say('water', confirmed({}, {}, { ...typed, water: '200 L per acre' }))).toBe('For Brinjal, against Borer: mix it in 200 litres of water per acre.');
+    expect(say('water', confirmed({}, {}, typed))).toBe(FIXED_TEXT.noWater.en);
+  });
+});
+
+describe('say it back, aloud', () => {
+  it.each([
+    ['back.tank', 'How much goes in one tank of 15 litres?'],
+    ['back.gear', 'What will you wear when you spray?'],
+    ['back.waiting', 'How many days will you wait between the last spray and the harvest?'],
+    ['back.shop', 'Please ask the shopkeeper to go through this with you.'],
+  ] as const)('%s has the approved words', (name, words) => {
+    expect(Speech.back(name, EN, 15).text).toBe(words);
+    expect(Speech.isReal(Speech.back(name, EN, 15))).toBe(true);
+    expect(Speech.back(name, reviewed('hi'), 15).text).toMatch(/^[^a-z]+$/i);
+    for (const fake of [{ language: 'hi' }, 'hi']) expect(() => Speech.back(name, fake as ReviewedLanguage, 15)).toThrow('not been reviewed');
+  });
 });

@@ -108,7 +108,7 @@ export function finishVisit(from: CheckedReading, visit: FinishedVisit): Exclude
 }
 
 /** Sentences that tell the person to ask someone. The screen shows a call button beside them. */
-const ASKS_SOMEONE: FixedText[] = ['noDanger', 'gearNotFound', 'noStorage', 'noWater', 'waterWords', 'noWaiting', 'waitingWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed'];
+const ASKS_SOMEONE: FixedText[] = ['noDanger', 'gearNotFound', 'noStorage', 'storageNotRead', 'noWater', 'waterWords', 'noWaiting', 'waitingWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed'];
 
 export const asksSomeone = (words: string, { language }: ReviewedLanguage): boolean => ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language]));
 

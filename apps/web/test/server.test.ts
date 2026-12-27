@@ -204,6 +204,19 @@ describe('sound', () => {
     expect(words({ sealed: text, visit: { ...visit, tank: { litres: 15, perAcre: 13.5 } }, say: 'tank' })).toContain('Put 6 g of the product');
   });
 
+  it('is made for the questions of "say it back", but only for those that this label supports', async () => {
+    const text = await sealed();
+    const TANK = { ...visit, tank: { litres: 15, perAcre: 13.5 } };
+    expect(words({ sealed: text, visit: TANK, say: 'back.tank' })).toBe('How much goes in one tank of 15 litres?');
+    expect(words({ sealed: text, visit, say: 'back.tank' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'back.gear' })).toBe('What will you wear when you spray?');
+    expect(words({ sealed: text, visit, say: 'back.waiting' })).toBe('How many days will you wait between the last spray and the harvest?');
+    expect(words({ sealed: 'old', visit, say: 'back.gear' })).toBe('start again');
+    expect(words({ say: 'back.gear' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'back.help' })).toBeNull();
+    expect(words({ say: 'back.shop' })).toBe('Please ask the shopkeeper to go through this with you.');
+  });
+
   it('never says words that the phone sends', async () => {
     const text = await sealed();
     expect(words({ sealed: text, visit, say: 'Use 900 g.' })).toBeNull();

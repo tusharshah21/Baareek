@@ -133,6 +133,8 @@ export const SCREEN_TEXT = {
   'row.find': t('Find the row:', 'यह पंक्ति ढूँढें:', 'ఈ వరుసను వెతకండి:'),
   'row.chosen': t('the row you chose', 'जो पंक्ति आपने चुनी', 'మీరు ఎంచుకున్న వరుస'),
 
+  'row.water.area': t('That much water is for', 'इतना पानी इसके लिए है', 'అన్ని లీటర్ల నీరు దీనికి'),
+  'row.water.noArea': t('No area is printed', 'कोई क्षेत्र नहीं छपा है', 'విస్తీర్ణం ఏదీ ముద్రించి లేదు'),
   'basis.legend': t('The amount is for', 'यह मात्रा इसके लिए है', 'ఆ మోతాదు దీనికి'),
   'basis.hectare': t('One hectare (HA)', 'एक हेक्टेयर (HA)', 'ఒక హెక్టారు (HA)'),
   'basis.acre': t('One acre', 'एक एकड़', 'ఒక ఎకరం'),

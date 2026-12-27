@@ -1,12 +1,15 @@
 import { Speech, spokenFor, TOPICS, type Draft, type Speakable, type ReviewedLanguage, type Topic } from 'label-core';
+import { asked } from './back.ts';
 import { open } from './seal.ts';
 import { languageOf, settle } from './visit.ts';
 
 /** Safety texts that need no label. */
 const FIXED = ['emergency', 'distress', 'caution', 'cropNotFound', 'cropNotConfirmed', 'mixing', 'ranking', 'expiry'] as const;
 const LABEL = [...TOPICS, 'summary', 'tank'] as const;
+/** The questions of "say it back". */
+const BACK = ['back.tank', 'back.gear', 'back.waiting', 'back.shop'] as const;
 /** The phone picks a name from this list. It can never send words (SPEC R1). */
-export type Say = Topic | (typeof FIXED)[number] | (typeof LABEL)[number];
+export type Say = Topic | (typeof FIXED)[number] | (typeof LABEL)[number] | (typeof BACK)[number];
 
 /** The simpler words from `answerQuestion`, if they were made here from the same sentence. label-core checks them again. */
 function storage(sealed: unknown, label: Speakable, language: ReviewedLanguage): Speech {
@@ -23,6 +26,12 @@ export function speechFor(body: unknown): Speech[] | 'start again' | null {
   if (!language) return null;
   const fixed = FIXED.find((name) => name === say);
   if (fixed) return [Speech.fixed(fixed, language)];
+  const back = BACK.find((name) => name === say);
+  if (back === 'back.shop') return [Speech.back(back, language)];
+  if (back) {
+    const question = asked({ ...(body as object), back: back.slice('back.'.length) });
+    return question && question !== 'start again' ? [Speech.back(back, language, question.tank?.litres)] : question;
+  }
   const what = LABEL.find((name) => name === say);
   if (!what) return null;
   const step = settle(body);

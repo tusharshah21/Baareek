@@ -114,6 +114,10 @@ export const FIXED_TEXT = {
     ...caution,
     en: 'I could not find how to store this product. Keep it locked away from children, food and animals. Ask the shopkeeper how to store it and what to do with the empty pack.',
   },
+  storageNotRead: {
+    ...caution,
+    en: "Storage instructions are printed on the label, but I can't read them out. Keep it locked away from children, food and animals. Ask the shopkeeper to read them to you.",
+  },
   noWater: {
     ...caution,
     en: 'I could not find how much water to use. Do not guess, and do not spray it without water unless an expert tells you to. Ask the shopkeeper or agriculture officer.',
@@ -162,6 +166,10 @@ export const UNREVIEWED: Partial<Record<FixedText, Record<'hi' | 'te', string>>>
   noStorage: {
     hi: 'यह दवा कैसे रखनी है, यह मुझे नहीं मिला। इसे ताले में रखें, बच्चों, खाने और जानवरों से दूर। इसे कैसे रखें और खाली पैक का क्या करें, यह दुकानदार से पूछें।',
     te: 'ఈ మందును ఎలా నిల్వ చేయాలో నాకు కనిపించలేదు. దీన్ని పిల్లలకు, ఆహారానికి, జంతువులకు దూరంగా తాళం వేసి ఉంచండి. ఎలా నిల్వ చేయాలో, ఖాళీ ప్యాక్‌ను ఏమి చేయాలో దుకాణదారుని అడగండి.',
+  },
+  storageNotRead: {
+    hi: 'इसे कैसे रखना है, यह लेबल पर छपा है, पर यहाँ पढ़कर नहीं सुनाया जा सकता। इसे ताले में रखें, बच्चों, खाने और जानवरों से दूर। दुकानदार से इसे पढ़वा लें।',
+    te: 'నిల్వ సూచనలు లేబుల్‌పై ముద్రించి ఉన్నాయి, కానీ నేను వాటిని చదివి వినిపించలేను. దీన్ని పిల్లలకు, ఆహారానికి, జంతువులకు దూరంగా తాళం వేసి ఉంచండి. వాటిని చదివి వినిపించమని దుకాణదారుని అడగండి.',
   },
   noWater: {
     hi: 'कितना पानी लेना है, यह मुझे नहीं मिला। अंदाज़े से न मिलाएँ। जब तक कोई जानकार न कहे, बिना पानी के छिड़काव न करें। दुकानदार या कृषि अधिकारी से पूछें।',

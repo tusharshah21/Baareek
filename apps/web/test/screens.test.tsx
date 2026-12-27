@@ -53,7 +53,7 @@ const SCREENS: [string, ReactNode][] = [
   ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
   ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
   ...QUESTIONS.map((question): [string, ReactNode] => [question, <Confirm key="1" question={question} data={EMPTY} onDone={nothing} />]),
-  ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
+  ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField basis="per 10 litres" key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
   ...PROBLEMS.flatMap((problem): [string, ReactNode][] => [
     [problem, <ProblemScreen key="1" problem={problem} onFile={nothing} onRetry={nothing} onSkip={null} />],
     [`${problem} (front)`, <ProblemScreen key="1" problem={problem} onFile={nothing} onRetry={nothing} onSkip={nothing} />],

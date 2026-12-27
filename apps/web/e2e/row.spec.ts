@@ -212,3 +212,24 @@ test('after a reload, Back never jumps forward', async ({ page }) => {
   await page.goBack();
   await expect(title(page)).toHaveText('Read a pesticide label');
 });
+
+test('beside a dose per litre, the water needs its own area', async ({ page }) => {
+  const sent = async () => {
+    await toRow(page);
+    await typeAmount(page, 'How much of the product?', '5', '', 'g (gram)');
+    await page.getByLabel('Some litres of water').check();
+    await page.getByLabel('How many litres of water?').fill('10');
+    await press(page, 'Next');
+    await typeAmount(page, 'How much water?', '500');
+  };
+  await sent();
+  await expect(page.getByText('That much water is for')).toBeVisible();
+  await expectGoodScreen(page);
+  await press(page, 'Next');
+  await expect(page.getByText('Choose one of these.')).toBeVisible();
+  await page.getByLabel('One acre').check();
+  await press(page, 'Next');
+  const asked = page.waitForRequest('**/api/visit');
+  await typeAmount(page, 'How many days before harvest?', '14');
+  expect((await asked).postDataJSON()).toMatchObject({ visit: { typings: [{ basis: 'per 10 litres of water', water: '500 L per acre' }] } });
+});

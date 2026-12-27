@@ -140,9 +140,14 @@ function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotCo
   const places = [...known, ...printed]
     .filter((words) => words.some((word) => names(heard, word)))
     .map((words) => {
-      const own = words.map((word) => label.find(word, pest) ?? label.find(word)).find((place) => place !== null);
-      // Printed in other words, such as "Tomatoes" or "Rice (transplanted)": it was found, so do not say that it was not.
-      return own ?? (label.crops.some(({ crop }) => words.some((word) => names(simple(crop), word))) ? 'not confirmed' : null);
+      // "Tomato" and "Tomatoes" are the same crop.
+      const same = label.crops.filter(({ crop }) => words.some((word) => joined(crop) === joined(word)));
+      const others = label.crops.filter((one) => !same.includes(one) && words.some((word) => names(simple(one.crop), word)));
+      // Printed only in other words, such as "Rice (transplanted)": it was found, so do not say that it was not.
+      if (same.length === 0) return others.length > 0 ? 'not confirmed' : null;
+      const isExact = same.some(({ crop }) => words.some((word) => simple(crop) === simple(word)));
+      const [row, ...more] = same.filter((one) => pest === undefined || simple(one.pest ?? '') === simple(pest));
+      return !row || more.length > 0 || (others.length > 0 && !isExact) ? 'not confirmed' : label.find(row.crop, pest);
     });
   if (places.includes('not confirmed') || namesPrinted('crop', heard, label)) return 'cropNotConfirmed';
   if (places.includes(null)) return 'cropNotFound';
