@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { press } from './steps.ts';
 
+test.use({ permissions: ['microphone'], launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
+
 type Spoken = { text: string; lang: string };
 /** A phone with these voices. The real one makes sound outside of the page, so a test cannot hear it. */
 async function withVoices(page: Page, voices: { lang: string; localService: boolean }[]): Promise<void> {
@@ -82,3 +84,23 @@ test('a phone with no voice of its own in this language keeps the text and says 
   await expect(page.getByText(FAILED)).toBeVisible();
   expect(await spokenOn(page)).toEqual([]);
 });
+
+for (const alarm of ['distress', 'both']) {
+  test(`an alarm in the phone's voice goes on after the emergency card is closed: ${alarm}`, async ({ page }) => {
+    await withVoices(page, ENGLISH);
+    await press(page, 'Try a made-up label');
+    await press(page, 'Ask a question');
+    await page.route('**/api/ask', (route) => route.fulfill({ json: { next: 'alarm', alarm } }));
+    await press(page, 'Speak');
+    await expect(page.getByText('I am listening.')).toBeVisible();
+    await page.waitForTimeout(300);
+    await press(page, 'Stop, I am done');
+    await expect.poll(() => phone(page, 'isSpeaking')).toBe(true);
+    await page.waitForTimeout(100);
+    await page.locator('.top .emergency').click();
+    const card = page.getByRole('dialog', { name: 'Emergency' });
+    await expect(card.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await card.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(() => phone(page, 'isSpeaking')).toBe(true);
+  });
+}

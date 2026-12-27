@@ -188,6 +188,15 @@ describe('a visit', () => {
   });
 });
 
+it.each([['heading', 'Water (L/acre)', '500'], ['cell', null, '500 L/acre']])('water per acre is never said per hectare: %s', async (_, heading_water, water_text) => {
+  const matches = { choice: 'matches' };
+  const text = await sealed(withResult({ heading_water, uses: [{ ...EXTRACT_REPLY.result.uses[0], water_text }] }));
+  const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+  const ask = (typings: object[]) => answerVisit({ sealed: text, visit: { row: 0, strengths: [matches], typings, isSecondTry: false } });
+  expect(ask([typing, typing])).toMatchObject({ next: 'type again', fields: ['water'] });
+  expect(ask([{ ...typing, water: '500 L per acre' }])).toMatchObject({ next: 'confirm' });
+});
+
 describe('a checked label as a file', () => {
   const matches = { choice: 'matches' };
   const fixed = (text: string) => ({ choice: 'fixed', text });
@@ -211,6 +220,27 @@ describe('a checked label as a file', () => {
     const text = JSON.stringify(labelFile({ sealed: await sealed(), visit: { ...visit, answers: { ...answers, storage: { choice: 'cannot read' }, isGearListComplete: 'left out' } } }));
     expect(text).not.toMatch(/Chilli|Thrips|Rubber|a\.i|sealed/i);
     expect(text).toContain('"storage_disposal":null');
+  });
+
+  it('holds no re-entry words that only the AI read', async () => {
+    const uses = [{ ...EXTRACT_REPLY.result.uses[0], reentry_period_text: 'AI words nobody typed' }];
+    expect(JSON.stringify(labelFile({ sealed: await sealed(withResult({ uses })), visit: { ...visit, answers: { ...answers, reentry: fixed('-') } } }))).not.toContain('AI words');
+    expect(labelFile({ sealed: await sealed(withResult({ uses })), visit: { ...visit, answers: { ...answers, reentry: matches } } })?.reading.uses[0]?.reentry_period_text).toBe('AI words nobody typed');
+  });
+
+  it('says that the label has other rows, without naming them', async () => {
+    expect(labelFile({ sealed: await sealed(), visit })?.hasOtherRows).toBe(true);
+    expect(labelFile({ sealed: await sealed(withResult({ uses: [EXTRACT_REPLY.result.uses[0]] })), visit })?.hasOtherRows).toBe(false);
+  });
+
+  it('knows a made-up label by how it was read, also after a restart in live mode', async () => {
+    vi.stubEnv('READING_SIGNING_KEY', 'a'.repeat(64));
+    const practice = await sealed();
+    vi.stubEnv('SARVAM_LIVE', 'yes');
+    const [{ sample }, live] = [await openSample({}), await sealed()];
+    const flags = [practice, sample?.label.sealed, live].map((text) => labelFile({ sealed: text, visit })?.isMadeUp);
+    vi.unstubAllEnvs();
+    expect(flags).toEqual([true, true, false]);
   });
 
   it('needs a finished visit', async () => {

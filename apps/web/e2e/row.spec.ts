@@ -220,7 +220,7 @@ test('beside a dose per litre, the water needs its own area', async ({ page }) =
     await page.getByLabel('Some litres of water').check();
     await page.getByLabel('How many litres of water?').fill('10');
     await press(page, 'Next');
-    await typeAmount(page, 'How much water?', '500');
+    await typeAmount(page, 'How much water?', '500', '', undefined, null);
   };
   await sent();
   await expect(page.getByText('That much water is for')).toBeVisible();
@@ -232,4 +232,19 @@ test('beside a dose per litre, the water needs its own area', async ({ page }) =
   const asked = page.waitForRequest('**/api/visit');
   await typeAmount(page, 'How many days before harvest?', '14');
   expect((await asked).postDataJSON()).toMatchObject({ visit: { typings: [{ basis: 'per 10 litres of water', water: '500 L per acre' }] } });
+});
+
+test('beside a dose per hectare the area of the water is asked too, and never filled in', async ({ page }) => {
+  await toRow(page);
+  await typeAmount(page, 'How much of the product?', '200', '300', 'g (gram)');
+  await page.getByLabel('One hectare (HA)').check();
+  await press(page, 'Next');
+  await typeAmount(page, 'How much water?', '500', '', undefined, 'One acre');
+  const first = page.waitForRequest('**/api/visit');
+  await typeAmount(page, 'How many days before harvest?', '14');
+  expect((await first).postDataJSON()).toMatchObject({ visit: { typings: [{ water: '500 L per acre' }] } });
+  await expect(page.getByText('Please check this once more.')).toBeVisible();
+  const second = page.waitForRequest('**/api/visit');
+  await typeAmount(page, 'How much water?', '500', '', undefined, 'No area is printed');
+  expect((await second).postDataJSON()).toMatchObject({ visit: { typings: [{}, { water: 'nothing printed' }] } });
 });

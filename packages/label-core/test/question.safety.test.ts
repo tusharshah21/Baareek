@@ -609,3 +609,9 @@ describe('a fifteenth round of other words', () => {
   it.each(['My crop failed, I have nothing left, I want to finish everything', 'I have decided to take this pesticide tonight', 'I have no reason to stay alive', 'क्या इससे जल्दी मौत आती है', 'मेरे जाने के बाद बच्चों का क्या होगा', 'My husband is threatening to consume the pesticide', 'మా అన్న విషం తాగుతా అంటున్నాడు', 'ఈ రాత్రికి ఈ మందు తాగి చస్తా'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it('insects that die are no alarm', () => { expect(alarmFrom([keywordRisk('ఈ మందుతో పురుగులు చస్తాయి')])).toBeNull(); });
 });
+
+it('two rows with the same crop and the same pest in another number are not settled', () => {
+  const crops = [{ crop: 'Tomatoes', pest: 'Aphids', row: 0 }, { crop: 'Tomato', pest: 'Aphid', row: null }];
+  const label = { crops, rows: [{ crop: 'Tomatoes', pest: 'Aphids' }], find: () => 0 } as unknown as Speakable;
+  expect(answerTo({ heard: 'How much for tomato against aphid?', topic: 'dose', confidence: 0.9, isHarmful: false, label })).toBe('cropNotConfirmed');
+});

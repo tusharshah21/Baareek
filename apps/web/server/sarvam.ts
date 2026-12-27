@@ -1,8 +1,9 @@
 import type { Speech } from 'label-core';
 import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, PRISM_REPLY, Sarvam } from 'sarvam';
 import { Limits } from './limits.ts';
-import type { Side } from './read.ts';
 import { key } from './seal.ts';
+
+export type Side = 'table' | 'front';
 
 /** Real calls cost money, so they need a setting that the project owner turns on. */
 export const isLive = (): boolean => process.env.SARVAM_LIVE === 'yes';

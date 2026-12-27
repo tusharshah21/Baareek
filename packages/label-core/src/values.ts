@@ -225,7 +225,10 @@ export function parseWater(text: string | null, heading: Heading): Read<Water> {
     .filter((word) => !['water', 'filler'].includes(BASIS_WORDS.get(word) ?? ''))
     .join('')
     .replaceAll('.', '');
-  const basis = areaOnly(cell.basis === undefined ? parseBasis(heading.basis) : cell.basis);
+  // "Water (L/acre)" can stand beside a dose per hectare. Two areas in one heading say nothing.
+  const [area, ...others] = new Set((clean(heading.unit ?? '') ?? '').split(/[\s()/.]+/).map((word) => BASIS_WORDS.get(word)).filter((kind) => kind === 'hectare' || kind === 'acre'));
+  const inHeading = area ? (others.length === 0 ? { per: area } : null) : parseBasis(heading.basis);
+  const basis = areaOnly(cell.basis === undefined ? inHeading : cell.basis);
   if (min === 0 || (cell.basis !== undefined && !basis)) return no('cannot read');
   if (unit !== '' && !isLitres(UNITS.get(unit))) return no('cannot read');
   if (unit === '' && !isLitres(parseUnit(heading.unit))) return no('unit missing');

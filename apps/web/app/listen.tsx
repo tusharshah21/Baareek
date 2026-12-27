@@ -19,6 +19,9 @@ export const Opened = createContext(true);
 /** Sent when a person opens the emergency card. The microphone and a running question stop. */
 export const EMERGENCY_OPENS = 'emergency-opens';
 
+/** Sent when a person or a screen starts a sound. The microphone must not record it. */
+export const SOUND_STARTS = 'sound-starts';
+
 /** One sound at a time. */
 let current: Player | null = null;
 /** Goes up with each stop, so a sound that was still on its way does not start later. */
@@ -106,6 +109,7 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
       return;
     }
     stopSound();
+    window.dispatchEvent(new Event(SOUND_STARTS));
     const turn = stops;
     try {
       if (!audio.current) {

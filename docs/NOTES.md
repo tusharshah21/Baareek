@@ -407,7 +407,7 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - The gear minimum is always there. A missing value shows no number, and the "could not find" sentence with a call button.
 - The drawings are ink only. Nobody has tried the card with a person who does not read, which the plan asks for. So 9.2 stays open.
 
-## Attacking it: fifteen rounds (27 December 2026)
+## Attacking it: the first fifteen rounds (27 December 2026)
 
 Each round was one new reviewer, a program that had not seen the work, with mocks only. Every finding that was fixed got a failing test first, except one test for a slow check, which was written just after its fix.
 
@@ -471,8 +471,7 @@ The missed phrases were added after each round, so each number is for new phrase
 ### Not fixed
 
 - When the server changes between practice and live while a page is open, the page loads again and the question is lost, without a word about Emergency.
-- The confirmed crop printed in another form ("Tomatoes"), or with a second row for another pest, is refused in a question that names only the crop. That is the safe side. Question for the owner.
-- For an amount per volume of water, the water sentence leaves out "per hectare". An old safety test asks for the present words, so it is a question for the owner.
+- The confirmed crop with a second row for another pest is refused in a question that names only the crop. The owner decided to keep that.
 - "Not checked" after the person pressed Back is not shown.
 - Back pressed in the same moment as an alarm opens closes the alarm. Emergency in the top bar stays.
 - An answer to "say it back" with the right number and a dangerous addition in words that code does not know rests on Prism.
@@ -499,3 +498,16 @@ The missed phrases were added after each round, so each number is for new phrase
 - **Saving a checked label.** Only on localhost, and only what the person typed and confirmed: no photo, no other crop and nothing that only the AI read. The file goes through the same gate again before it is given out. A label from practice mode is marked as made up.
 - The live test of the questions sends text, not voice. It shows what the models find without the keywords, with and without the translation. **Not run.** It is worked out as ₹3.79 with GST, from the published prices and the token count of an old reply.
 - E11 to E17 in `CONSTRAINTS.md` are the test lines that changed for the answers of the project owner.
+
+### Attack round 16, on the work of the day
+
+One new reviewer, mocks only. One critical, three serious and four small findings. Each fix got a failing test first, except the note for the language reviewer, and the reading of an area in the heading, whose own small tests came after it.
+
+- **Critical, and older than this day.** A label with a dose per hectare and water per acre ("Water (L/acre)", or "500 L/acre" in the cell). The app filled in the area of the dose, said "500 litres of water per hectare" and worked out a tank about 2.4 times too strong. Now the app always asks what area the water is for, and the area in the heading or the cell counts in the comparison. Litres without an area never stand when the label prints another area for the water. Nobody knows how common such labels are.
+- A person who chooses "No area is printed" beside a dose per hectare types the water again, and then hears that the water could not be found. There is no tank amount then. On a label whose one heading "per hectare" is above all columns, the right answer is "One hectare".
+- Serious: an alarm in the phone's own voice did not go on after the emergency card was opened over it and closed. Now it does, also for both alarms.
+- Serious, not reachable yet: a voice review did not mention the four spoken sentences of "say it back", which stand with the screen texts. The rule above `REVIEWS` names them now, and they are in the file for the Hindi reader.
+- **Serious, not reachable yet, not solved.** A saved label holds one row. Opened again, it would answer "how much for brinjal against jassids?" with the dose for the borer, because the other printed rows were only read by the AI and are not in the file. The file now says `hasOtherRows`. Nothing opens a saved file yet. Task 7.4 must refuse those questions first.
+- Small: "Aphid" and "Aphids" are the same pest too when rows are counted. The made-up mark of a saved label comes from how it was read. Words that only the AI read stay out of the file. Playing the question again stops a running recording.
+- Not tested: how the phones of real people report the end of a stopped voice. The code no longer listens to a voice that was stopped.
+- The 19 names for the Hindi voice had no test for each name. The mutation run found it, with `words.ts` at 54. Each name is fixed in a test now.

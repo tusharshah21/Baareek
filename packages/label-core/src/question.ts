@@ -146,7 +146,7 @@ function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotCo
       // Printed only in other words, such as "Rice (transplanted)": it was found, so do not say that it was not.
       if (same.length === 0) return others.length > 0 ? 'not confirmed' : null;
       const isExact = same.some(({ crop }) => words.some((word) => simple(crop) === simple(word)));
-      const [row, ...more] = same.filter((one) => pest === undefined || simple(one.pest ?? '') === simple(pest));
+      const [row, ...more] = same.filter((one) => pest === undefined || joined(one.pest ?? '') === joined(pest));
       return !row || more.length > 0 || (others.length > 0 && !isExact) ? 'not confirmed' : label.find(row.crop, pest);
     });
   if (places.includes('not confirmed') || namesPrinted('crop', heard, label)) return 'cropNotConfirmed';

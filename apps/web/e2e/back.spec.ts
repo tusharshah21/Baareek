@@ -124,3 +124,14 @@ test('the question is heard, and after two unclear answers so is the sentence ab
   await shop;
   await expect(page.getByRole('button', { name: /: Please ask the shopkeeper/ })).toBeVisible();
 });
+
+test('playing the question again stops the recording, so it is never recorded', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
+  await press(page, 'Speak');
+  await expect(page.getByText('I am listening.')).toBeVisible();
+  await page.getByRole('button', { name: /What will you wear/ }).click();
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
+  await expect(page.getByText('I am listening.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Speak', exact: true })).toBeVisible();
+});

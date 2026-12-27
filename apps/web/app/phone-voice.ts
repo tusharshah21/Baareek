@@ -29,19 +29,27 @@ export class PhoneVoice extends EventTarget implements Player {
   paused = true;
   ended = false;
   readonly src = '';
-  readonly #words: SpeechSynthesisUtterance;
+  readonly #card: Card;
+  readonly #language: Language;
+  readonly #voice: SpeechSynthesisVoice;
+  /** Ends what is being said now, so that nothing the phone reports later counts. */
+  #halt: () => void = () => undefined;
 
   constructor(card: Card, language: Language, voice: SpeechSynthesisVoice) {
     super();
-    this.#words = new SpeechSynthesisUtterance(FIXED_TEXT[card][language]);
-    this.#words.voice = voice;
-    this.#words.lang = voice.lang;
+    this.#card = card;
+    this.#language = language;
+    this.#voice = voice;
   }
 
   play(): Promise<void> {
     window.speechSynthesis.cancel();
     this.paused = false;
     this.ended = false;
+    // New each time: some phones report the end of a stopped one late.
+    const words = new SpeechSynthesisUtterance(FIXED_TEXT[this.#card][this.#language]);
+    words.voice = this.#voice;
+    words.lang = this.#voice.lang;
     return new Promise((resolve, reject) => {
       const once = new AbortController();
       const { signal } = once;
@@ -57,28 +65,32 @@ export class PhoneVoice extends EventTarget implements Player {
         window.speechSynthesis.cancel();
         reject(new Error('no sound'));
       }, LONGEST_SILENCE);
+      this.#halt = () => {
+        stop(false);
+        reject(new DOMException('stopped', 'AbortError'));
+      };
       let hasStarted = false;
-      this.#words.addEventListener('start', () => {
+      words.addEventListener('start', () => {
         hasStarted = true;
         clearTimeout(silence);
         this.dispatchEvent(new Event('playing'));
         resolve();
       }, { signal });
-      this.#words.addEventListener('end', () => { stop(true); }, { signal });
-      this.#words.addEventListener('error', ({ error }) => {
-        const wasStopped = this.paused;
+      words.addEventListener('end', () => { stop(true); }, { signal });
+      words.addEventListener('error', ({ error }) => {
         // Broken off by the phone in the middle: it is over, so that what waits for the end goes on.
-        stop(hasStarted && !wasStopped);
-        reject(wasStopped ? new DOMException('stopped', 'AbortError') : error === 'not-allowed' ? new DOMException('needs a tap', 'NotAllowedError') : new Error('no sound'));
+        stop(hasStarted);
+        reject(error === 'not-allowed' ? new DOMException('needs a tap', 'NotAllowedError') : new Error('no sound'));
       }, { signal });
-      window.speechSynthesis.speak(this.#words);
+      window.speechSynthesis.speak(words);
     });
   }
 
   pause(): void {
     if (this.paused) return;
-    this.paused = true;
+    this.#halt();
     window.speechSynthesis.cancel();
-    this.dispatchEvent(new Event('pause'));
+    // A moment later, like the sound of a browser: by then the card that stopped it is open.
+    setTimeout(() => { if (this.paused) this.dispatchEvent(new Event('pause')); }, 0);
   }
 }

@@ -153,3 +153,23 @@ describe('a field that the AI could not read', () => {
     expect(again([typing({ dose: '250 ml' })], blank)).toEqual(['dose', 'water']);
   });
 });
+
+describe('water that is printed for another area than the dose', () => {
+  const plain = typing({ water: '500 L' });
+  it.each([
+    ['in the heading', { ...reading(), headings: { ...reading().headings, water: 'Water (L/acre)' } }],
+    ['in the cell', reading({ water_text: '500 L/acre' })],
+  ])('litres without an area never take the area of the dose: %s', (_, from) => {
+    expect(again([plain], from)).toEqual(['water']);
+    expect(again([plain, plain], from)).toEqual(['water']);
+    expect(BlindRow.compare([typing({ water: '500 L per acre' })], from).row?.water).toEqual({ min: 500, max: 500, basis: { per: 'acre' } });
+  });
+  it('a person who twice says the same area is believed', () => {
+    const typed = typing({ water: '500 L per hectare' });
+    expect(BlindRow.compare([typed, typed], reading({ water_text: '500 L/acre' })).row?.water?.basis).toEqual({ per: 'hectare' });
+  });
+  it('beside a dose per litre, water without an area stays without one', () => {
+    const typed = typing({ dose: '5 ml', basis: 'per 10 litres of water', water: '500 L' });
+    expect(BlindRow.compare([typed, typed], reading({ water_text: '500 L/acre' })).row?.water).toEqual({ min: 500, max: 500, basis: null });
+  });
+});

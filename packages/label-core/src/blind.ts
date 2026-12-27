@@ -51,6 +51,14 @@ const asRow = ({ dose, basis, water, waiting }: Typing): Row => ({
   waiting_period_text: waiting,
 });
 
+/** "500 L" takes the area of the dose. Not when the label prints another area for the water: then the person has to say which. */
+function hasOtherArea({ basis, water }: Typing, { row, headings }: BlindReading): boolean {
+  const isBare = parseWater(water, { unit: null, basis: null }).value?.basis === null;
+  const filledIn = parseWater(water, { unit: null, basis }).value?.basis;
+  const printedArea = readAmounts({ ...row, area_basis: null }, headings).water.value?.basis;
+  return isBare && filledIn != null && printedArea != null && printedArea !== basisText(filledIn);
+}
+
 /** A row whose dose values a person typed from the photo. Only `compare` can make one. */
 export class BlindRow {
   /** The reading this was compared with, so it cannot be used for another row. */
@@ -91,7 +99,8 @@ export class BlindRow {
     const typed = answers(asRow(last), NO_HEADINGS);
     const before = previous && answers(asRow(previous), NO_HEADINGS);
     const read = reading.rejected ? null : answers(reading.row, reading.headings);
-    const again = FIELDS.filter((field) => typed[field] === null || (typed[field] !== read?.[field] && typed[field] !== before?.[field]));
+    const isOtherArea = hasOtherArea(last, reading);
+    const again = FIELDS.filter((field) => typed[field] === null || (field === 'water' && isOtherArea) || (typed[field] !== read?.[field] && typed[field] !== before?.[field]));
 
     const { value } = parseDose(last.dose, { unit: null, basis: last.basis });
     if (again.length > 0 || !value?.unit || !value.basis) return { row: null, again };

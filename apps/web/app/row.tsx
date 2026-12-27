@@ -30,13 +30,13 @@ function Basis({ onDone }: { onDone: (text: string) => void }) {
 
 const AREAS = { hectare: 'basis.hectare', acre: 'basis.acre', none: 'row.water.noArea' } as const;
 
-/** Beside a dose per litre the litres of water need their own area, or nobody can say what they are for. */
-function WaterArea({ onDone }: { onDone: (area: string) => void }) {
+/** The water can be printed for another area than the dose, so its area is always asked and never filled in. */
+function WaterArea({ onDone }: { onDone: (area: keyof typeof AREAS) => void }) {
   const { say } = useWords();
   const [area, setArea] = useState<keyof typeof AREAS | null>(null);
   const finish = (): string | null => {
     if (!area) return say('basis.choose');
-    onDone(area === 'none' ? '' : ` per ${area}`);
+    onDone(area);
     return null;
   };
   return (
@@ -54,8 +54,13 @@ export function TypeField({ field, basis, row, note, onDone, onCannot }: Props) 
   const done = (text: string) => { onDone({ [field]: text }); };
   const [litres, setLitres] = useState<string | null>(null);
   const water = (text: string) => {
-    if (text.endsWith(' L') && /(?:water|seed)$/.test(basis ?? '')) setLitres(text);
+    if (text.endsWith(' L')) setLitres(text);
     else done(text);
+  };
+  const waterFor = (area: keyof typeof AREAS) => {
+    if (area !== 'none') done(`${litres ?? ''} per ${area}`);
+    // Beside a dose per litre, litres without an area are kept without one. Beside a dose per area they would take that area, so they are left out.
+    else done(/(?:water|seed)$/.test(basis ?? '') ? (litres ?? '') : 'nothing printed');
   };
   return (
     <Screen title={say(`row.${field}`)}>
@@ -66,7 +71,7 @@ export function TypeField({ field, basis, row, note, onDone, onCannot }: Props) 
       </p>
       {field === 'dose' && <Amount units={DOSE_UNITS} canBeEmpty={false} onDone={done} />}
       {field === 'basis' && <Basis onDone={done} />}
-      {field === 'water' && (litres === null ? <Amount units={{ L: 'unit.litres' }} canBeEmpty onDone={water} /> : <WaterArea onDone={(area) => { done(litres + area); }} />)}
+      {field === 'water' && (litres === null ? <Amount units={{ L: 'unit.litres' }} canBeEmpty onDone={water} /> : <WaterArea onDone={waterFor} />)}
       {field === 'waiting' && <Amount units={{ days: 'unit.days' }} canBeEmpty onDone={done} />}
       <Button icon="no" onClick={onCannot}>
         {say('common.cannotRead')}

@@ -260,7 +260,7 @@ You can see: a written list of what broke, and a test for each one.
 - [ ] **13.1 Attack the dose path** | makes it stronger | SPEC 5 (R2, R3, R4), 10.2, 11 | after: 6.8
   - Done when: a second model and new products are used against the row checks, strength check and calculator; every break has a failing test, then a fix.
   - Check: new tests pass; anything code cannot catch is listed in NOTES.
-- [ ] **13.2 Attack speech, photos and access (partly: fifteen rounds with mocks, the last one found nothing serious, see `docs/NOTES.md`)** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
+- [ ] **13.2 Attack speech, photos and access (partly: sixteen rounds with mocks, see `docs/NOTES.md`)** | makes it stronger | SPEC 5 (R6 to R11), 17 | after: 8.2, 10.1
   - Done when: instructions in photos and speech, double-dose tricks, stranger access, spending abuse and offline tampering are tried; every break has a test and a fix.
   - Check: `pnpm test:safety`; all three journeys pass again.
 
@@ -297,7 +297,7 @@ You can see: the release checklist is fully ticked.
 - Tell a printed dash from a blank cell, because a lost dash rejects most right rows on some leaflets.
 - Read the privacy page aloud. Not now, by the project owner.
 - A checked Hindi list for gear, warning words and storage. Printed words such as "Rubber gloves" and "DANGER" stay in English inside the Hindi sentences.
-- Open a saved label file in judge mode (7.4). `openFile` in `apps/web/server/save.ts` already checks one.
+- Open a saved label file in judge mode (7.4). `openFile` in `apps/web/server/save.ts` checks one. Before that, refuse a file with `isMadeUp`, and refuse questions about other crops and pests when `hasOtherRows` is true.
 
 ## Questions
 

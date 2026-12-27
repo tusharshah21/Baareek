@@ -627,3 +627,36 @@ describe('say it back, aloud', () => {
     for (const fake of [{ language: 'hi' }, 'hi']) expect(() => Speech.back(name, fake as ReviewedLanguage, 15)).toThrow('not been reviewed');
   });
 });
+
+// Drafts until a native speaker checks them. A wrong name would send the dose to another crop, so each one is fixed here.
+describe('the names that only the Hindi voice uses', () => {
+  const NAMES = [
+    ['crop', 'grapes', 'Grapes / Grape', 'अंगूर'],
+    ['crop', 'tea', 'Tea', 'चाय'],
+    ['crop', 'mango', 'Mango', 'आम'],
+    ['crop', 'cabbage', 'Cabbage', 'पत्ता गोभी'],
+    ['crop', 'chickpea', 'Chickpea / Chick pea', 'चना'],
+    ['crop', 'pigeon pea', 'Pigeon pea / Pigeon-pea / Redgram / Red gram', 'अरहर'],
+    ['crop', 'potato', 'Potato', 'आलू'],
+    ['pest', 'borer', 'Borer', 'छेदक कीड़ा'],
+    ['pest', 'fruit borer', 'Fruit borer', 'फल छेदक'],
+    ['pest', 'stem borer', 'Stem borer', 'तना छेदक'],
+    ['pest', 'pod borer', 'Pod borer', 'फली छेदक'],
+    ['pest', 'fruit and shoot borer', 'Fruit and shoot borer / Fruit & shoot borer / Shoot and fruit borer / Shoot & fruit borer', 'फल और तना छेदक'],
+    ['pest', 'bollworms', 'Bollworms / Bollworm', 'डोडे की सुंडी'],
+    ['pest', 'diamond back moth', 'Diamond back moth / Diamondback moth', 'डायमंड बैक मोथ'],
+    ['pest', 'mites', 'Mites / Mite', 'माइट'],
+    ['pest', 'powdery mildew', 'Powdery mildew', 'चूर्णी फफूंद'],
+    ['pest', 'downy mildew', 'Downy mildew', 'डाउनी मिल्ड्यू'],
+    ['pest', 'sheath blight', 'Sheath blight', 'शीथ ब्लाइट'],
+    ['pest', 'blast', 'Blast', 'ब्लास्ट रोग'],
+  ] as const;
+  it('are these, and no others', () => {
+    expect(VOICE_NAMES.map(({ kind, id, en, hi, te }) => [kind, id, en.join(' / '), hi.join(' / '), te.length])).toEqual(NAMES.map((one) => [...one, 0]));
+  });
+  it.each(NAMES)('%s %s', (kind, _, printed, hindi) => {
+    const by = { by: 'native-speaker-1', on: '2026-12-27' };
+    const list = [...WORD_LIST, ...VOICE_NAMES].map((word) => ({ ...word, reviewed: { en: by, hi: by } }));
+    for (const one of printed.split(' / ')) expect(spokenName(kind, one.toUpperCase(), 'hi', list)).toBe(hindi);
+  });
+});

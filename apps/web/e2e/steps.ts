@@ -24,11 +24,14 @@ export async function toRow(page: Page, crop = 'Brinjal', withFront = false): Pr
   await press(page, 'It matches');
 }
 
-export async function typeAmount(page: Page, heading: string, first: string, second = '', unit?: string): Promise<void> {
+export async function typeAmount(page: Page, heading: string, first: string, second = '', unit?: string, /** Of the water. Null to stop at that question. */ area: string | null = 'One hectare (HA)'): Promise<void> {
   await expect(title(page)).toHaveText(heading);
   await page.getByLabel('Number', { exact: true }).fill(first);
   await page.getByLabel('Second number, if there is one').fill(second);
   if (unit) await page.getByLabel(unit, { exact: true }).check();
+  await press(page, 'Next');
+  if (heading !== 'How much water?' || !area) return;
+  await page.getByLabel(area, { exact: true }).check();
   await press(page, 'Next');
 }
 export async function typeRow(page: Page, row = { dose: ['200', '300'], water: '500', waiting: '14' }): Promise<void> {
