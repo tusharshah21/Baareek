@@ -356,7 +356,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
               {step.name === 'type' && field && <TypeField field={field} basis={data.typed.basis ?? data.typings.at(-1)?.basis} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
               {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
-              {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} />}
+              {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} isMadeUp={data.isMadeUp} />}
               {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
               {step.name === 'tank' && (
                 <TankAnswer

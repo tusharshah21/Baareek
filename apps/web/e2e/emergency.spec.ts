@@ -124,6 +124,8 @@ test('both buttons play their message without another tap (SPEC R6, R7)', async 
 
 test('the emergency card says so when it cannot play', async ({ page }) => {
   await page.route('**/api/speak', (route) => route.abort());
+  // A phone without its own voice. See phone-voice.spec.ts for the others.
+  await page.addInitScript(() => { window.speechSynthesis.getVoices = () => []; });
   await page.goto('/');
   await press(page, 'Emergency');
   await expect(card(page).getByRole('alert')).toContainText('I cannot play the sound now.');

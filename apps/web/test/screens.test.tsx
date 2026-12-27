@@ -39,7 +39,7 @@ const SCREENS: [string, ReactNode][] = [
   ['pictures', <Pictures key="1" pictures={{ table: 'x', front: 'y' }} first="table" isFixed />],
   ['strength', <Strength key="1" data={EMPTY} step={{ name: 'strength', at: 0, note: 'does not fit' }} onDone={nothing} />],
   ['amount', <Amount key="1" units={{ days: 'unit.days' }} canBeEmpty onDone={nothing} />],
-  ['result', <ResultScreen key="1" result={result} go={nothing} isPractice />],
+  ['result', <ResultScreen key="1" result={result} go={nothing} isPractice isMadeUp={false} />],
   ['judge', <WhatHappened key="1" value={{ work: workIn('clef;dur=1, extract;dur=1, saaras;dur=1, prism;dur=1, translate;dur=1, words;dur=1, bulbul;dur=1;desc="practice"'), note: nothing }}><JudgePanel /></WhatHappened>],
   ['judge live', <WhatHappened key="1" value={{ work: MIXED, note: nothing, isLive: true }}><JudgePanel /></WhatHappened>],
   ...[{ isPractice: true, hasLabel: false }, { isPractice: true, hasLabel: true }, { isPractice: false, hasLabel: true }].map((props, at): [string, ReactNode] => [`made up ${String(at)}`, <MadeUp key="1" {...props} />]),

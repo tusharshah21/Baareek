@@ -6,8 +6,8 @@ import { answerVisit, type VisitReply } from './visit.ts';
 
 /*
  * THE REAL CHECKED LABEL GOES HERE (task 7.4).
- * A person makes it: they read a real pack in the app, check every value and save the reading and the visit as a file.
- * No program may type its values. Then openSample returns that file through answerVisit, with isMadeUp: false.
+ * A person makes it: they read a real pack in the app, check every value and press "Save this checked label as a file".
+ * No program may type its values. Then openSample opens that file with openFile from save.ts, with isMadeUp: false.
  */
 
 const matches = { choice: 'matches' } as const;

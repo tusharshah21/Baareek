@@ -230,6 +230,8 @@ export const SCREEN_TEXT = {
   'ask.heard': t('I heard: {words}', 'मैंने सुना: {words}', 'నేను విన్నది: {words}'),
   'ask.another': t('Ask something else', 'कुछ और पूछें', 'ఇంకొకటి అడగండి'),
 
+  'save.button': t('Save this checked label as a file', 'जाँचा हुआ यह लेबल फ़ाइल में रखें', 'తనిఖీ చేసిన ఈ లేబుల్‌ను ఫైల్‌గా ఉంచండి'),
+  'save.failed': t('I could not save the file.', 'फ़ाइल नहीं बन पाई।', 'ఫైల్ తయారు కాలేదు.'),
   'judge.open': t('Try a made-up label', 'एक बनावटी लेबल आज़माएँ', 'కల్పిత లేబుల్‌తో ప్రయత్నించండి'),
   'judge.title': t('What just happened', 'अभी क्या हुआ', 'ఇప్పుడు ఏమి జరిగింది'),
   'judge.clef': t('Clef checked that the photo is clear.', 'Clef ने देखा कि फ़ोटो साफ़ है।', 'ఫోటో స్పష్టంగా ఉందో లేదో Clef చూసింది.'),

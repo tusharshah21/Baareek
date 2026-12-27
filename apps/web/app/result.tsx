@@ -6,11 +6,12 @@ import { Diamond, isColour } from './diamond.tsx';
 import { JudgePanel } from './judge.tsx';
 import { ChooseVoice, useWords } from './language.tsx';
 import { Listen } from './listen.tsx';
+import { SaveLabel } from './save.tsx';
 import type { Go, Result } from './state.ts';
 import { Button, keep, Screen } from './ui.tsx';
 
 /** Only sentences that label-core made from what the person confirmed. */
-export function ResultScreen({ result, go, isPractice }: { result: Result; go: Go; isPractice: boolean }) {
+export function ResultScreen({ result, go, isPractice, isMadeUp }: { result: Result; go: Go; isPractice: boolean; /** The made-up label of judge mode, that no person checked. */ isMadeUp: boolean }) {
   const { say, fixed } = useWords();
   return (
     <Screen title={say('result.title')}>
@@ -45,6 +46,7 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
         {say('result.another')}
       </Button>
+      {!isMadeUp && <SaveLabel />}
       <JudgePanel />
     </Screen>
   );
