@@ -547,6 +547,5 @@ One new reviewer, mocks only. One critical, three serious and four small finding
 
 Programs walked through the app as if they were a farmer, a shopkeeper or a judge. No person did. What changed because of them:
 
-- The made-up label says above every screen: "Made-up label. Never use these numbers. The voice is real."
 - The buttons of the photo are in a row below it. Before, they covered the lower corners of the label.
 - The privacy page names everything that goes to Sarvam in live mode, also for the made-up label. The sentence about practice is only there in practice mode.

@@ -93,7 +93,7 @@ describe('judge mode when the app is live', () => {
 
   it('says it above every screen too, and never calls a real voice practice', () => {
     const words = (isPractice: boolean) => wordsOf(renderToStaticMarkup(<MadeUp isPractice={isPractice} hasLabel />));
-    expect(words(false)).toContain('Made-up label. Never use these numbers. The voice is real.');
+    expect(words(false)).toContain('Only this label is made up. The voice and the answers are real.');
     expect(words(true)).toContain('Practice. This is a made-up label, not your photo.');
   });
 });

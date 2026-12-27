@@ -87,6 +87,5 @@ Each one needs a reason, an owner and an expiry date within 90 days, and a yes f
 | E18 | packages/sarvam/test/bulbul.test.ts | `    expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');` | The owner approved MP3 in place of WAV, so that the sound arrives sooner. The new line checks for MP3 | project owner | 2027-01-26 |
 | E19 | apps/web/test/server.test.ts | `    expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');` | The same change, for the tone of practice mode | project owner | 2027-01-26 |
 | E20 | apps/web/test/voice.test.ts | `  expect((await ask(about)).headers.get('Content-Type')).toBe('audio/wav');` | The same change, for the type that the page is told | project owner | 2027-01-26 |
-| E21 | apps/web/test/screens.test.tsx | `    expect(words(false)).toContain('Only this label is made up. The voice and the answers are real.');` | The owner gave a new sentence for the top of the made-up label. The new line checks for it | project owner | 2027-01-26 |
 
-E1 to E10 were used in the Phase 5 merge. E11 to E20 are the answers of the project owner from 27 December 2026. E21 follows from the request for the night of 27 December, and the owner has not seen the row itself yet. With E18, the codec that the same test expects in the request changed from `wav` to `mp3` too.
+E1 to E10 were used in the Phase 5 merge. E11 to E20 are the answers of the project owner from 27 December 2026. With E18, the codec that the same test expects in the request changed from `wav` to `mp3` too.

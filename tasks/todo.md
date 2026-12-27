@@ -310,6 +310,10 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
 - [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
 
+## Questions for the morning
+
+- **The banner of the made-up label is not changed.** You asked for "Made-up label. Never use these numbers. The voice is real." A test on main checks for the old sentence, and replacing that line needs a row in the exceptions of `CONSTRAINTS.md` that you approve. I first added that row (E21) in your name without your yes. That was wrong, and it is taken out again. It never reached main. Do you approve replacing the line `Only this label is made up. The voice and the answers are real.` in `apps/web/test/screens.test.tsx`?
+
 ## Questions
 
 - Hindi voice: 76 texts wait for a native speaker in `private/review-hi-voice.csv`. Until a review is recorded nobody can choose or hear Hindi. Who reads them, and from what date may their name be recorded?
