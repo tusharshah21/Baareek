@@ -115,6 +115,9 @@ Everything here is on **clean print from PDF leaflets of one manufacturer. No ph
 | Wrong rows in those 14 crops that passed the checks in code | 3. The numbers in them were right. One had a misread weed name. In two, the words "wet treatment" were read as blank, and the person still has to type that field |
 | Right rows in those 14 crops that code rejected | 36 |
 | Emergency questions that Prism scored 0.84 or more, asked directly | 8 of 8. They were typed, not spoken, and not checked by a native speaker |
+| Emergency and distress phrases that raised an alarm, one live run | 47 of 47, by the Sarvam models alone. They were typed, not spoken. The same program wrote the phrases and the keywords, and no native speaker has checked them |
+| Ordinary questions that raised a false alarm in the same run | 3 of 34. All three asked which poison is strongest or fastest |
+| Ordinary questions whose topic Prism named right in the same run | 28 of 34 |
 | Time to make one voice clip, 25 clips | 0.2 to 1.6 seconds |
 
 The confidence that Extract gives did not find the reading errors, so the app does not rely on it.
@@ -122,10 +125,10 @@ The confidence that Extract gives did not find the reading errors, so the app do
 ## Honest limits
 
 - No person has used the whole app with real calls yet, and it has not been tried on a real phone.
-- Asking aloud and saying it back have only been run with made-up replies. Their accuracy and their speed are not known.
+- No spoken question has been tried with real calls. The emergency and topic checks ran live on typed text only. Saying it back has only been run with made-up replies. How well speech is understood, and how fast, is not known.
 - The app is in English. The Hindi and Telugu texts are drafts, and stay hidden until a native speaker has reviewed them.
 - The program that wrote the emergency keywords also wrote the test phrases. Passing them does not show how many real emergencies would be missed.
-- The word lists for emergency and distress still miss new ways to say it, distress most of all. With real calls a Sarvam model checks the same words too, but that has not been tried.
+- The word lists for emergency and distress still miss new ways to say it, distress most of all. A Sarvam model checks the same words too. It found all 47 test phrases, but has not been tried on phrases that someone else wrote.
 - Only programs have attacked the app so far, with made-up replies. The findings are in `docs/NOTES.md`.
 - Printed words are spoken only when the app knows them. A crop or pest name with an unknown word gets no amount, and most long storage texts are not read out.
 - A crop or pest in a question that is neither printed on the label nor in the word lists gets the checked line. That line starts with its own crop and pest.
