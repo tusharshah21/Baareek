@@ -150,7 +150,7 @@ Smallest version: English table, two photos (dose table, and the front of the pa
 - [ ] **6.7 The daily limit in the database** | needed to submit | SPEC 8, 16 | after: 6.4, your account, your yes to the SQL
   - Done when: one SQL file makes only the `daily_spend` table and the function that adds to it; only the server can use them; the daily limit holds across server restarts. No sign-in, no reviewers and no photo storage.
   - Check: a test that two calls at the same moment cannot pass the limit together; a stranger can read and change nothing.
-  - Built and tested against a fake. A reviewer ran the SQL on Postgres 16: checks 1 and 2 pass, and 40 calls at the same moment let through exactly the 16 that fit. Left open: run it and its checks on Supabase.
+  - Built and tested against a fake. A reviewer ran the SQL on Postgres 16: checks 1 and 2 pass, and 40 calls at the same moment let through exactly the 16 that fit. It runs on Supabase for the live site since 27 December 2026. Left open: the result of its three checks there.
 
 ### Part C: needs real photos
 
@@ -180,6 +180,7 @@ You can see: a stranger opens the public link, tries a real checked label, hears
 - [ ] **7.5 Submit** | needed to submit | SPEC 1, 3, 16, 19 | after: 7.4
   - Done when: live link; spoken privacy page; README with setup, limits (publishing for other people is not built yet), sources, similar projects and only real results; zero axe violations; no secret in history; every shown language reviewed; every shown helpline dialled.
   - Check: farmer and judge journeys on the live link in a private window; `pnpm check`. You deploy and submit, or say yes to each.
+  - The live link is online in live mode with Supabase since 27 December 2026, and Bulbul works there. The rest is open.
 
 ## After the first submission: publish for other people
 
@@ -306,12 +307,13 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
 - [ ] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
 - [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
+- [ ] Make the sound smaller, if the times in the log show that the download is slow: MP3 in place of WAV (`output_audio_codec` in `bulbul.ts`). It needs a yes for three changed test lines, and one paid clip to listen to.
 - [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
 
 ## Questions
 
 - Hindi voice: 76 texts wait for a native speaker in `private/review-hi-voice.csv`. Until a review is recorded nobody can choose or hear Hindi. Who reads them, and from what date may their name be recorded?
 - The emergency and distress keywords and test phrases in Hindi and Telugu are drafts too. They only decide which card opens, but the same reader should see `packages/label-core/src/question.ts` and `question.safety.test.ts`.
-- `daily_spend.sql` has to run on Supabase, with all three of its checks.
+- `daily_spend.sql` runs on Supabase. Did its three checks give the right answers there?
 - `READING_SIGNING_KEY` is not in `.env.local`. Live mode does not start without it. The command is in `tasks/plan.md` under "Supabase setup".
 - Your commits show your email address in public on GitHub. GitHub can hide it for new commits. Is that all right as it is?

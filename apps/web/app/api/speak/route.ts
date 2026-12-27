@@ -1,6 +1,6 @@
 import { after } from 'next/server';
 import { SarvamError, soundPrice, speak } from 'sarvam';
-import { isOtherSite, readJson, timing } from '../../../server/request.ts';
+import { isOtherSite, logTime, readJson, timing } from '../../../server/request.ts';
 import { connectSound, isLive } from '../../../server/sarvam.ts';
 import { reserve } from '../../../server/spend.ts';
 import { speechFor } from '../../../server/speak.ts';
@@ -12,6 +12,7 @@ const no = (problem: string, status: number): Response => Response.json({ proble
 
 /** The sound of words that label-core made from a checked label, or of a fixed safety text. */
 export async function POST(request: Request): Promise<Response> {
+  const started = performance.now();
   if (isOtherSite(request)) return no('no answer', 403);
   const body = await readJson(request);
   const speech = speechFor(body);
@@ -28,9 +29,11 @@ export async function POST(request: Request): Promise<Response> {
   const price = soundPrice(speech);
   const spend = await reserve(request, price, 'sound');
   if ('refused' in spend) return no(spend.refused, 429);
+  let bytes = 0;
   try {
     // no-store: the sound stays in the page that asked for it (SPEC section 9).
     const sound = await speak(sarvam, speech, isSlow === true);
+    bytes = sound.length;
     if (card) kept.set(card, sound);
     return new Response(sound, { headers: { ...HEADERS, 'Server-Timing': timing(sarvam, isLive()) } });
   } catch (error) {
@@ -38,6 +41,7 @@ export async function POST(request: Request): Promise<Response> {
     console.error(`Sarvam: ${error.code}, ${String(error.status)}`);
     return no(error.code, 502);
   } finally {
+    logTime('sound', started, sarvam, bytes);
     const spent = isLive() ? sarvam.spent : 0;
     after(() => spend.finish(spent));
   }

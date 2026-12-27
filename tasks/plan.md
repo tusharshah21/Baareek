@@ -99,7 +99,7 @@ node -e "require('fs').appendFileSync('.env.local', '\nREADING_SIGNING_KEY=' + r
 
 ## Putting it online with Vercel (you, 7.5)
 
-The app is online in practice mode since 27 December 2026: https://baareek.vercel.app. Live mode is not on. These steps come from the Vercel docs. Sources: https://vercel.com/docs/monorepos, https://vercel.com/docs/functions/configuring-functions/region, https://vercel.com/docs/environment-variables/sensitive-environment-variables and https://vercel.com/docs/functions/configuring-functions/duration. Button names can change.
+The app is online since 27 December 2026, in live mode with Supabase: https://baareek.vercel.app. These steps come from the Vercel docs. Sources: https://vercel.com/docs/monorepos, https://vercel.com/docs/functions/configuring-functions/region, https://vercel.com/docs/environment-variables/sensitive-environment-variables and https://vercel.com/docs/functions/configuring-functions/duration. Button names can change.
 
 1. Merge `phase-7-night` into `main` when you are happy with it. Vercel publishes `main`.
 2. Make an account at https://vercel.com with your GitHub account. Check that the terms of the free Hobby plan fit a hackathon entry.
@@ -117,7 +117,7 @@ The app is online in practice mode since 27 December 2026: https://baareek.verce
 | `RUPEES_PER_DAY` | for example `50` | leave out | choose it |
 
 6. Press **Deploy**. If the install stops at `git config core.hooksPath`, set the Install Command to `pnpm install --ignore-scripts`.
-7. **Settings, Functions, Function Regions**: choose Mumbai (`bom1`), near your phone and your database. The usual one is in the USA. Deploy again.
+7. The region is set in `apps/web/vercel.json`: Mumbai (`bom1`), near your phone and your database. It overrides the setting on the site.
 8. Check it in a private window on your phone: the start opens, **No pack? Try a made-up label** works, Emergency opens, and flight mode still opens Emergency. If Vercel asks you to log in, use the production address, or look at **Settings, Deployment Protection**.
 9. Only then turn on live mode: run the SQL first, add the other settings, and deploy again. If one is missing, every page gives an error and the log names the missing setting.
 10. Try one photo with live mode on. Look at the daily total in Supabase, and at your credits in Sarvam. To stop paying at once, remove `SARVAM_LIVE` and deploy again.
