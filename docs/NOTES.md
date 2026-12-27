@@ -549,3 +549,11 @@ Programs walked through the app as if they were a farmer, a shopkeeper or a judg
 
 - The buttons of the photo are in a row below it. Before, they covered the lower corners of the label.
 - The privacy page names everything that goes to Sarvam in live mode, also for the made-up label. The sentence about practice is only there in practice mode.
+
+### Where the time goes between a tap and an answer
+
+Measured on the live site on 28 December 2026 with two requests that cost nothing: a server that is awake answers in 40 to 75 ms, network included, and one that just woke took 0.9 seconds. So our own code is not what makes Listen slow. Of the 4.9 seconds that the reviewer saw, Bulbul took 1.9. The other 3 were not measured part by part. What is left is the daily limit in Supabase before the paid call, a server that may have been asleep, and 293 KB on the way to the phone. The log of the host has the first two under "Time:".
+
+- **Fixed, ours:** the reply about a photo waited until Supabase had counted the money. It now counts after the reply, as the sound and the questions already did. How much this saves on the live site is not measured.
+- **Fixed, ours:** the emergency sound waited up to half a second for the phone's own voice. Both now start together.
+- **Not changed:** Extract is asked every 5 seconds whether it is ready, so 5.4 seconds may be a job that was ready much sooner. Sarvam's documentation says "every few seconds". A test expects exactly 5 seconds, so this waits for the project owner.

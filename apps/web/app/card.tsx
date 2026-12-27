@@ -11,7 +11,7 @@ import { Button, keep, Screen } from './ui.tsx';
 /** Ink drawings, 64 by 64. The words beside each say the same. */
 const DRAWINGS = {
   danger: 'M32 6 60 56H4Z M32 24v16 M32 47v2',
-  gear: 'M14 30a18 20 0 0 1 36 0v6a18 22 0 0 1-36 0Z M16 27h32v8H34l-2-2-2 2H16Z M18 42q14-6 28 0v6q-14 14-28 0Z M8 20q24-24 48 0',
+  gear: 'M6 28a14 16 0 0 1 28 0v6a14 18 0 0 1-28 0Z M7 25h26v7H22l-2-2-2 2H7Z M9 39q11-5 22 0v5q-11 11-22 0Z M2 20q18-20 36 0 M44 60V47l-5-7 3-3 4 4V27q2-3 4 0v10-13q2-3 4 0v13-11q2-3 4 0v13-6q2-3 4 0v14l-3 6v7Z M44 54h15',
   tank: 'M18 18h28v38H18Z M26 18V9h12v9 M18 36h28 M46 24h8v26 M54 50l6 6 M24 44h16 M24 50h16',
   waiting: 'M8 12h48v44H8Z M8 24h48 M20 6v12 M44 6v12 M18 34h6 M29 34h6 M40 34h6 M18 45h6 M29 45h6 M38 45l4 4 7-9',
 };

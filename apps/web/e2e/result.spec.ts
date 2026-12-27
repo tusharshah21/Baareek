@@ -148,3 +148,25 @@ test('a label that a person checked can be saved as a file on this computer, and
   await expect(page.getByRole('button', { name: 'Picture card' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save this checked label as a file' })).toHaveCount(0);
 });
+
+test('the Listen button comes first, then the four actions two by two, then another crop, above the sections', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  await press(page, 'No pack? Try a made-up label');
+  await expect(title(page)).toHaveText('What the label says');
+  const box = async (name: string) => {
+    const found = await page.getByRole('button', { name, exact: true }).boundingBox();
+    if (!found) throw new Error(name);
+    return found;
+  };
+  const [listen, ask, tank, back, card, another] = await Promise.all(['Listen', 'Ask a question', 'How much for my tank?', 'Check that I understood', 'Picture card', 'Another crop on this label'].map(box));
+  if (!listen || !ask || !tank || !back || !card || !another) throw new Error('a button is missing');
+  expect(ask.y).toBeGreaterThan(listen.y);
+  expect(tank.y).toBeCloseTo(ask.y, 0);
+  expect(tank.x).toBeGreaterThan(ask.x + ask.width - 1);
+  expect(card.y).toBeCloseTo(back.y, 0);
+  expect(back.y).toBeGreaterThan(ask.y);
+  expect(another.y).toBeGreaterThan(card.y);
+  expect((await page.locator('.fact').first().boundingBox())?.y).toBeGreaterThan(another.y);
+  await expectGoodScreen(page);
+});

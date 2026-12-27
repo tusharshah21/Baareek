@@ -98,3 +98,20 @@ describe('the times in the log', () => {
     expect(info).not.toHaveBeenCalled();
   });
 });
+
+it('the reply about a photo does not wait for the money to be counted', async () => {
+  const { POST: readPost } = await import('../app/api/read/route.ts');
+  const finish = vi.fn(() => Promise.resolve());
+  vi.spyOn(spend, 'reserve').mockResolvedValue({ finish });
+  later.length = 0;
+  const form = new FormData();
+  form.set('photo', new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0])]));
+  form.set('side', 'table');
+  form.set('mode', 'practice');
+  const reply = await readPost(new Request('http://localhost/api/read', { method: 'POST', headers: { 'content-length': '500' }, body: form }));
+  expect(reply.status).toBe(200);
+  expect(finish).not.toHaveBeenCalled();
+  for (const work of later) await work();
+  expect(finish).toHaveBeenCalledOnce();
+  vi.restoreAllMocks();
+});

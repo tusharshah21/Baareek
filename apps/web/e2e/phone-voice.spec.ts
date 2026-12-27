@@ -107,3 +107,16 @@ for (const alarm of ['distress', 'both']) {
     await expect.poll(() => phone(page, 'isSpeaking')).toBe(true);
   });
 }
+
+test('the emergency sound is asked for at once, while the phone still looks for its own voice', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.speechSynthesis.getVoices = () => [];
+    const wait = window.setTimeout.bind(window);
+    // The list of voices never comes, and the wait for it never ends.
+    window.setTimeout = ((work: () => void, ms?: number) => (ms === 500 ? 0 : wait(work, ms))) as typeof window.setTimeout;
+  });
+  await page.goto('/');
+  const asked = page.waitForRequest((request) => request.url().endsWith('/api/speak'), { timeout: 5000 });
+  await page.getByRole('button', { name: 'Emergency', exact: true }).click();
+  expect((await asked).postDataJSON()).toMatchObject({ say: 'emergency' });
+});
