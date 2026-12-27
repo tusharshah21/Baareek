@@ -194,3 +194,38 @@ describe('more natural answers', () => {
 it.each(['The mask did not protect my eyes from burning', 'gloves never protect my hands from itching', 'I tied the cloth on my eyes, they hurt'])('gear that did not help is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
 
 it.each(['The mask on my mouth has powder inside', 'The cloth on my face smells of the medicine', 'The mask on my face is torn and medicine is inside', 'I put the cloth on my mouth and there was medicine on it'])('poison behind the gear is an emergency: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
+
+describe('amounts in spoken words', () => {
+  const values = (text: string, isStrict = false) => amountsIn(text, isStrict)?.map(({ value }) => value) ?? null;
+
+  it.each([['आधी', 0.5], ['आधे', 0.5], ['అర', 0.5], ['छह पॉइंट पांच', 6.5], ['छह पाइंट पांच', 6.5], ['ఆరు పాయింట్ ఐదు', 6.5], ['ఆరు దశాంశం ఐదు', 6.5], ['six and half', 6.5]])('%s is one number', (text, value) => {
+    expect(values(text)).toEqual([value]);
+  });
+  it.each(['gramme', 'grammes', 'ग्रामों', 'గ్రాముల'])('knows the unit %s', (unit) => { expect(amountsIn(`6 ${unit}`)).toEqual([{ value: 6, unit: 'g' }]); });
+  it.each(['millilitre', 'millilitres', 'milliliter', 'milliliters', 'మిల్లీలీటర్లు', 'మిల్లీలీటర్ల', 'మిల్లీలీటర్'])('knows the unit %s', (unit) => { expect(amountsIn(`6 ${unit}`)).toEqual([{ value: 6, unit: 'ml' }]); });
+  it('knows half of a unit, and a thousand of it', () => {
+    expect(amountsIn('half of litre')).toEqual([{ value: 500, unit: 'ml' }]);
+    expect(amountsIn('thousand grams', true)).toEqual([{ value: 1000, unit: 'g' }]);
+  });
+  it.each<[string, number[]]>([
+    ['20 five', [20, 5]], ['twenty zero', [20, 0]], ['zero five', [0, 5]], ['ten five', [10, 5]], ['twenty ten', [20, 10]], ['twenty five six', [25, 6]], ['one hundred five twenty', [105, 20]], ['six half', [6, 0.5]], ['thousand and half', [1000, 0.5]], ['six point 2.5', [6, 2.5]],
+  ])('never adds two numbers that do not belong together: %s', (text, two) => { expect(values(text)).toEqual(two); });
+  it.each(['six point 25', 'साढ़े 6 सात', 'one hundred thousand'])('does not guess: %s', (text) => { expect(values(text)).toBeNull(); });
+  it('does not guess at two numbers side by side in a tank', () => {
+    expect(values('one fifty', true)).toBeNull();
+    expect(values('one fifty')).toEqual([1, 50]);
+  });
+  it('reads no more than anybody can say', () => {
+    expect(values('6'.padEnd(1000))).toEqual([6]);
+    expect(values('6'.padEnd(1001))).toBeNull();
+  });
+});
+
+describe('what a right answer is', () => {
+  it('is the confirmed wait, and nothing else', () => {
+    expect(recallOf(confirmedVisit(), 'waiting', undefined)).toEqual({ points: ['Wait 14 days between the last spray and the harvest.'], amount: { value: 14, unit: 'day' }, alsoFine: [] });
+  });
+  it('is the gear on the label and the least gear for everybody', () => {
+    expect(recallOf(confirmedVisit(), 'gear', undefined)).toEqual({ points: ['Cover the skin.', 'Cover the eyes.', 'Cover the nose and mouth.', 'Wear or use: Rubber gloves'], amount: null, alsoFine: [] });
+  });
+});
