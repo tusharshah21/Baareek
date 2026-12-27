@@ -7,7 +7,15 @@ import { existsSync, readFileSync } from 'node:fs';
 
 // SHA-256 of each row in the Exceptions table of CONSTRAINTS.md that the project owner approved.
 // A row allows the removal of one exact line, in one exact file, once, until its date. Any other row, or an edited one, allows nothing.
-const APPROVED = [];
+const APPROVED = [
+  'b41a15a0f8d27e98169c513a21b1c04e09abed6dffa727aa7dd402b70d547943',
+  'eaa7d50ceada7892fa1850da54241c6865f7735fee85431cc2991423bef153ec',
+  '7e246ea90ac2e4a10e61d6506ac263340e77bb378b6832acc2b508c491b072d0',
+  'd1d6d3fa3c3ff71947b8534b14d628382d754fe99471895ab4be72c0467feb21',
+  '0bdc8e39733e26739f7d99835840f88fff9fe5f2a5c57701bdcf212e2a2699b8',
+  'f6a915c98f4e784ddd42ce830cd70abba684bcf8ced241e6934d12006ac7cf66',
+  'c13e7d4268cff312fc2f58c69201be40b2e068ee892eb4d16c577674bac68873',
+];
 
 const base = (() => {
   const i = process.argv.indexOf('--base');
