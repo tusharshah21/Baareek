@@ -120,3 +120,14 @@ test('Fix it puts the cursor in the box', async ({ page }) => {
   await press(page, 'Fix it');
   await expect(page.getByLabel('Type what is printed')).toBeFocused();
 });
+
+test('what a person can do next is directly under the main Listen button, before the sections', async ({ page }) => {
+  await toRow(page, 'Brinjal', true);
+  await typeRow(page);
+  await confirmAll(page);
+  await expect(title(page)).toHaveText('What the label says');
+  const names = (await page.locator('main button').allInnerTexts()).slice(0, 5);
+  expect(names).toEqual(['Listen', 'Ask a question', 'How much for my tank?', 'Check that I understood', 'Picture card']);
+  const [last, first] = [await page.getByRole('button', { name: 'Picture card' }).boundingBox(), await page.locator('.fact').first().boundingBox()];
+  expect(first?.y).toBeGreaterThan(last?.y ?? Infinity);
+});

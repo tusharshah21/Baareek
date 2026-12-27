@@ -14,21 +14,10 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
   const { say, fixed } = useWords();
   return (
     <Screen title={say('result.title')}>
-      <Listen say="summary" isMain />
       <p>
         {fixed('aiVoice')} {isPractice && say('practice.sound')}
       </p>
-      {result.sentences.map(({ topic, text, needsHelp }) => (
-        <section key={topic} className="fact">
-          <h2>{say(`topic.${topic}`)}</h2>
-          {topic === 'danger' && isColour(result.colour) && <Diamond colour={result.colour} />}
-          <p className="large">{keep(text)}</p>
-          <Listen say={topic} about={say(`topic.${topic}`)} />
-          {needsHelp && <Call who="farming" />}
-        </section>
-      ))}
-      <p>{fixed('expiry')}</p>
-      <p className="note">{fixed('notice')}</p>
+      <Listen say="summary" isMain />
       <Button icon="mic" onClick={() => { go({ name: 'ask', result, note: null }); }}>
         {say('ask.open')}
       </Button>
@@ -41,6 +30,17 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       <Button icon="gallery" onClick={() => { go({ name: 'card', result, card: result.card }); }}>
         {say('card.open')}
       </Button>
+      {result.sentences.map(({ topic, text, needsHelp }) => (
+        <section key={topic} className="fact">
+          <h2>{say(`topic.${topic}`)}</h2>
+          {topic === 'danger' && isColour(result.colour) && <Diamond colour={result.colour} />}
+          <p className="large">{keep(text)}</p>
+          <Listen say={topic} about={say(`topic.${topic}`)} />
+          {needsHelp && <Call who="farming" />}
+        </section>
+      ))}
+      <p>{fixed('expiry')}</p>
+      <p className="note">{fixed('notice')}</p>
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
         {say('result.another')}
       </Button>
