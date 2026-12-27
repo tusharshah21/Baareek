@@ -374,7 +374,7 @@ Lesson: when two branches are merged one after the other, run the guard with the
 
 ## Phase 6.7: the daily limit in the database (27 December 2026)
 
-- **Not tried on a real database.** The SQL has not run anywhere. The server code is tested against a fake that does what the SQL should do.
+- The reviewer of the project owner ran `daily_spend.sql` on a real Postgres 16, 27 December 2026. Checks 1 and 2 pass, and 40 calls at the same moment let through exactly the 16 that fit. No result of check 3 was reported. **It has not run on Supabase yet.** The server code is tested against a fake that does what the SQL does.
 - The highest price is added before a paid call, and what was not used is given back afterwards, on the same day it was taken from. One update locks the row, so two calls at once cannot pass the limit together.
 - If Supabase does not answer, nothing is paid. If it stops answering after a call, the highest price stays counted.
 - Live mode refuses to start on Vercel without Supabase settings (tried on the built server: every page gives an error and the log says why). On any other host without them it starts, but pays only for requests to this computer or a private network address. That second check reads the Host header, which an attacker can fake on a host that does not check it, so use Vercel or set Supabase.
@@ -483,3 +483,19 @@ The missed phrases were added after each round, so each number is for new phrase
 - On 27 December in the morning, two full browser runs with three workers failed in four and one tests. Two were tests that watched the wrong sound. The others passed when they ran again. One was a start page that took more than 30 seconds to open on a busy computer. The text of the other two errors was not kept. The next full run, with two workers, passed all 128.
 - Every screen was walked at 360 px, with text at 100% and at 200%. Nothing is cut off, and nothing scrolls sideways.
 - GitHub failed on the commits from 38ad36d to 248eb4d. `recall.ts` had a mutation score of just above 80 here and fell below it there. The local total of 93 hid it. Tests for spoken numbers brought it to 87, and the limit was not changed.
+
+## The day of 27 December 2026
+
+- Run 64 on GitHub (`953649f`) was cancelled because the one job ran longer than 45 minutes. No check failed. The two mutation halves now run beside the other checks. The next run was green, and then `phase-7-night` was merged into main.
+- **Voice and screens have their own language.** `REVIEWS` lists who checked what can be heard. `screens: true` is needed before the screens are offered too. A choice of voice appears when two voices are reviewed, and the sentence in the other language is shown while it plays. Only English is reviewed, so nobody sees this choice yet.
+- The Hindi drafts for the voice are shorter and closer to how people speak. The rows with the Hindi words in `speech.safety.test.ts` changed with them. They are table rows, so the floor guard does not report them. 19 more crop and pest names are only for the voice, and do not change which question is recognised. "आम" is a mango and also an ordinary word.
+- `private/make-review-voice.mjs` makes the file for the Hindi reader: 76 texts. 3 for safety, 21 other fixed texts, 20 sentences with numbers, 4 questions of "say it back" and 28 names.
+- Words that are quoted from the label, such as "DANGER" and "Rubber gloves", stay in English inside a Hindi sentence.
+- **Phone voice.** When no sound arrives, or after 8 seconds, a voice that is on the phone reads the emergency or distress card. Only voices that work without internet are used, so no words leave the phone. It never reads anything about a label. A phone without such a voice shows the text and says that there is no sound. Tested with a pretend phone voice in the browser, not on a real phone.
+- **Water beside a dose per litre.** The person now also says what area the water is for, and the sentence names it. Without an area the app says that it could not find how much water to use, because litres alone could be taken for one tank. Less than 50 litres per hectare blocks the row here too.
+- "Tomato" and "Tomatoes" are the same crop when no other row can be meant. "Rice (transplanted)" is still refused for "rice".
+- Printed storage text that is not read out has its own sentence. "Could not find" is left for a label without any.
+- The questions of "say it back" are heard, and so is the sentence about the shopkeeper.
+- **Saving a checked label.** Only on localhost, and only what the person typed and confirmed: no photo, no other crop and nothing that only the AI read. The file goes through the same gate again before it is given out. A label from practice mode is marked as made up.
+- The live test of the questions sends text, not voice. It shows what the models find without the keywords, with and without the translation. **Not run.** It is worked out as ₹3.79 with GST, from the published prices and the token count of an old reply.
+- E11 to E17 in `CONSTRAINTS.md` are the test lines that changed for the answers of the project owner.

@@ -143,7 +143,7 @@ Reference: [Insecticides Rules, 1971](https://upload.indiacode.nic.in/showfile?a
 1. Opens the app. Hears a greeting and taps a language, shown in its own script and spoken aloud.
 2. Points the camera at the pack. The app speaks guidance: "Come closer", "Too much shine", "Now the dose table in English", "Now the same table in your language".
 3. **Known label:** result appears at once. **New label:** a waiting screen explains what is happening, then the app asks whether someone who can read the label is there to confirm it. That person types the dose values for the crop row they need.
-4. Hears a summary of 20 seconds or less: product, danger level, gear, waiting period.
+4. Hears a summary of 20 seconds or less: product, danger level, gear, waiting period. It may be longer when something was not found. Safety text is never cut.
 5. Picks a crop from those printed on the label, then uses the tank calculator.
 6. Holds the microphone and asks a question. Hears the answer and sees the printed line.
 7. Says it back. Correct answers are praised briefly. Wrong ones are explained again and re-asked.
@@ -375,6 +375,7 @@ A JSON file per language with verified labels, templates, emergency cards and au
 ### 10.7 Offline audio
 - Label summaries, templates and emergency cards are prepared when a label is published.
 - Calculator results use a prepared set of amount clips per language, one per possible rounded value up to 500 ml or g. Above that, show the number large on screen and say "the amount is on your screen".
+- When no other sound can be made, or without internet, the phone's own voice may read the emergency and distress cards. Fixed text only, and the screen says that it is the phone's voice.
 - Audio plays only inside the app. No download button, no public links. Confirm with Sarvam that in-app offline caching is acceptable, and record the answer in `docs/NOTES.md`. Until then, offline audio stays off in the public build.
 
 ## 11. Tank calculator
@@ -457,7 +458,7 @@ Three questions, each tied to a verified field: amount per tank, what to wear, a
 3. Sarvam 105B pulls out the number and unit, or the listed items, as JSON.
 4. **Code** checks two things: the extracted number appears in the transcript, as digits or number words, and it matches the correct value, allowing equivalent units. If either fails, treat it as not understood.
 5. Prism judges non-number answers, for example whether "cloth on my face" covers the printed mask instruction. When unsure, treat it as not understood.
-6. Wrong: explain once more, more slowly, in different words, then ask again.
+6. Wrong: play the same sentence once more, more slowly, then ask again.
 7. Wrong twice: "Please ask the shopkeeper to go through this with you." Never say the person failed.
 
 This must never block the emergency button or the label information.
@@ -502,7 +503,7 @@ The code supports Telugu, Hindi, Marathi, Tamil, Kannada, Bengali, Gujarati, Mal
 - Voice clips are deleted right after transcription.
 - Photos are saved only if the person agrees to add the label to the library. Strip location data from every image.
 - If they decline, photos are used for that session and then deleted. Nothing joins the review queue. The shopkeeper can add the label separately with their own photos.
-- A plain-language privacy page, spoken aloud. State that audio and photos are processed by Sarvam.
+- A plain-language privacy page. Speaking it aloud comes later. State that audio and photos are processed by Sarvam.
 
 ## 17. Testing
 

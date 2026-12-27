@@ -123,7 +123,6 @@ The confidence that Extract gives did not find the reading errors, so the app do
 
 - No person has used the whole app with real calls yet, and it has not been tried on a real phone.
 - Asking aloud and saying it back have only been run with made-up replies. Their accuracy and their speed are not known.
-- The questions of "Check that I understood" can be read but not heard yet.
 - The app is in English. The Hindi and Telugu texts are drafts, and stay hidden until a native speaker has reviewed them.
 - The program that wrote the emergency keywords also wrote the test phrases. Passing them does not show how many real emergencies would be missed.
 - The word lists for emergency and distress still miss new ways to say it, distress most of all. With real calls a Sarvam model checks the same words too, but that has not been tried.
@@ -133,7 +132,7 @@ The confidence that Extract gives did not find the reading errors, so the app do
 - Checks find numbers that do not fit each other. If the reading and the person's typing are wrong in the same way, the app will say the wrong thing.
 - The calculator is for backpack sprayers of 5 to 25 litres.
 - Nobody has listened to the voice clips for mistakes yet.
-- The SQL for the daily limit has not been run on a real database.
+- The SQL for the daily limit was run on a real Postgres 16, not yet on Supabase.
 - The helpline numbers come from official pages, and have not been test-dialled.
 - This reads the label. It does not replace the label or an expert.
 

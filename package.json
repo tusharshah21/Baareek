@@ -16,6 +16,7 @@
     "test:e2e": "pnpm --filter web exec playwright test --grep-invert a11y.spec",
     "test:a11y": "pnpm --filter web exec playwright test a11y",
     "test:live": "node --env-file-if-exists=.env.local scripts/test-live.mjs",
+    "test:live:questions": "node --env-file-if-exists=.env.local scripts/test-live-questions.mjs",
     "typecheck": "pnpm -r exec tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "boundaries": "depcruise . --config .dependency-cruiser.cjs",
