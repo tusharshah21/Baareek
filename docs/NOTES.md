@@ -407,7 +407,7 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - The gear minimum is always there. A missing value shows no number, and the "could not find" sentence with a call button.
 - The drawings are ink only. Nobody has tried the card with a person who does not read, which the plan asks for. So 9.2 stays open.
 
-## Attacking it: fourteen rounds (27 December 2026)
+## Attacking it: fifteen rounds (27 December 2026)
 
 Each round was one new reviewer, a program that had not seen the work, with mocks only. Every finding that was fixed got a failing test first, except one test for a slow check, which was written just after its fix.
 
@@ -427,6 +427,9 @@ Each round was one new reviewer, a program that had not seen the work, with mock
 | 12 | ef8fa67 | 0 | 1 | 3 | 68731bb |
 | 13 | 68731bb | 0 | 2 | 2 | 78fb773 |
 | 14 | 78fb773 | 0 | 3 | 3 | 6735648 |
+| 15 | 6735648 | 0 | 0 | 3 | d5f88c9 |
+
+Round 15 is the first round that found nothing critical or serious. Its three small findings were fixed afterwards, and no reviewer has attacked those last fixes. The rating is the reviewer's own.
 
 ### What changed
 
@@ -436,7 +439,7 @@ Each round was one new reviewer, a program that had not seen the work, with mock
 - The first check that finds an alarm is enough. The others get 2.5 seconds more. All checks together may take 25 seconds. After that the app says that it could not check, and points to Emergency.
 - Every Indian script that Translate knows now gets the second check in English (https://docs.sarvam.ai/api-reference/text/translate-text). Before, only Hindi and Telugu did, and the app did not say so. Other letters give "I could not check". Indian words in Latin letters get no translation.
 - A crop or pest that is printed on the label, or that is in the lists, never gets the amount of the confirmed row, in any spelling or number. A name that is in neither still gets the confirmed line, which begins with its own crop and pest. So does a synonym, such as "BPH" for "brown plant hopper".
-- Simpler words for storage are used only when every warning is still there, in the same place, and no two are joined. "Children, animals and food" had become "children and animal food".
+- Simpler words for storage are used only when every warning is still there, in the same place, and no two are joined. "Children, animals and food" had become "children and animal food", and a closed container had become a closed room.
 - One telling word of another printed row is enough to refuse, such as "blast" for "Blast disease". Before, the app had to recognise the whole name. Rows whose crop cell was read as blank now count too.
 - **Emergency and "I need to talk to someone" now play their message by themselves.** SPEC R6 and R7 ask for it, and twelve rounds missed that only the text opened. From the large photo the card was still silent, and with both alarms the kind words were never heard. Both were found in round 14. Without internet they still cannot play, and the card says so.
 - A busy Saaras can no longer hold a question for longer than 25 seconds.
@@ -461,6 +464,7 @@ Each reviewer wrote 20 emergency and 20 distress phrases and 20 ordinary questio
 | 12 | 0 / 1 / 0 | 1 / 4 / 4 | 0 |
 | 13 | 0 / 1 / 0 | 5 / 4 / 5 | 0 |
 | 14 | 1 / 1 / 2 | 4 / 1 / 2 | 1 |
+| 15 | 0 / 2 / 0 | 4 / 2 / 2 | 0 |
 
 The missed phrases were added after each round, so each number is for new phrases. **The lists alone still miss new ways to say it, distress most of all.** In live mode Prism judges the same words, and their English translation. That has not been tried with these phrases, and the reviewers are programs, not farmers.
 
