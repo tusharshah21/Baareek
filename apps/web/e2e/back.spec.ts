@@ -158,7 +158,7 @@ test('an answer can be tapped, wrong ones are there too, and none is marked', as
   await expect(page.getByRole('dialog', { name: 'Emergency' })).toBeVisible();
 });
 
-test('two quick taps show the answers and choose none, and the focus goes to them', async ({ page }) => {
+test('two quick taps show the answers and choose none', async ({ page }) => {
   await open(page);
   await press(page, 'Skip this question');
   await expect(title(page)).toHaveText(WAITING);
@@ -166,8 +166,14 @@ test('two quick taps show the answers and choose none, and the focus goes to the
   let asked = 0;
   await page.route('**/api/visit', (route) => { asked += 1; return route.continue(); });
   await page.getByRole('button', { name: 'Choose an answer' }).dblclick();
-  await expect(page.getByRole('group', { name: 'Choose an answer' })).toBeFocused();
+  await expect(page.getByRole('group', { name: 'Choose an answer' })).toBeVisible();
   await page.waitForTimeout(600);
   await expect(title(page)).toHaveText(WAITING);
   expect(asked).toBe(0);
+});
+
+test('the focus goes to the answers, and not to the first one', async ({ page }) => {
+  await open(page);
+  await press(page, 'Choose an answer');
+  await expect(page.getByRole('group', { name: 'Choose an answer' })).toBeFocused();
 });

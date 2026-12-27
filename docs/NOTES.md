@@ -604,3 +604,9 @@ Two AI reviewers read the code and one of them ran it without a network. Neither
 | The privacy page said in practice mode that the photo goes to Sarvam, never named the typed values, and promised to forget an internet address within a day | All three say what the code does |
 | The right answer about the gear was always the middle one | Its place depends on the label |
 | A sound that arrived after the person left stayed in memory, and a failed service worker gave an error | Fixed, no test |
+
+### Checks at the end of this night
+
+- Mutation scores: dose 93.87 (lowest file `strength.ts`, 90.52), rest 93.74 (lowest file `voice.ts`, 84.88).
+- 34 screens at 360 by 640 px, with text at 100% and 200%, by a program: nothing is cut and nothing scrolls sideways. At 200% the bar and the photo take 51% of the screen on the ten screens where a person types or checks a value. The program calls more than half too much. It is left so, because the person needs the photo there.
+- No check was done on a real phone, and no person used the new screens.

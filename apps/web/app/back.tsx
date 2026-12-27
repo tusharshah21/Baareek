@@ -45,7 +45,7 @@ export function BackScreen({ back, go, onClip, onPick, isPractice }: { back: Bac
         )}
         {pickingAt === at && ask.picks && (
           // A step of its own, so that the second of two quick taps does not choose an answer.
-          <div ref={takeFocus} tabIndex={-1} role="group" aria-label={say('back.pick')} className="step choices">
+          <div ref={takeFocus} tabIndex={-1} role="group" aria-label={say('back.pick')} className="step answers">
             {ask.picks.map((pick) => (
               <Button key={pick} icon="talk" onClick={() => { onPick(pick); }}>
                 {keep(pick)}
