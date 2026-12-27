@@ -339,3 +339,147 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - The tank screen shows the amount by area and by water as the calculator gives them, such as 5.99 g and 6 g, and says that the smaller is rounded. Every number and sentence comes from label-core on the server, after the whole visit is checked again.
 - Review of the app before the first submission. Fixed: a double tap confirmed the next field unseen (a new screen now ignores taps for 400 ms); a page from before a change between practice and live mode could show the made-up picture beside a real reading; the front of the pack had the words for the table and no way to leave it out; the app did not say when the AI could not read a cell; Back during a request; a value that never agrees is asked four times, then gives the caution.
 - Known and left for the deployment task (7.5): `READING_SIGNING_KEY` must be set on the host in practice mode too, and the limit for each phone trusts `x-forwarded-for`, which only a proxy makes safe.
+
+## Phase 7: hearing the label
+
+- The phone sends the name of what it wants to hear ("summary", "dose", "emergency"), never words. The server makes the `Speech` again from the sealed reading, so sound and text cannot differ.
+- Practice mode plays a quiet tone, about as long as the words would take. Emergency stops the sound of the label.
+- Sound counts towards the same daily limit as photos, and one phone may ask for 60 sounds in an hour.
+- Sound is WAV, about 44 KB for each second. A smaller format can be tried later on a slow connection.
+- Paid sound run, 27 December 2026, approved by the project owner with a stop at ₹20: the reviewed English fixed texts only. Worked out before it started: 25 texts, 3,116 characters, ₹7.35 with GST.
+- Really spent: ₹7.35 with GST, 25 calls, no errors. The voice speaks about 17 characters a second, so a complete summary of 250 characters takes about 15 seconds. Each clip took 0.2 to 1.6 seconds to make. No person has listened to the clips yet.
+
+## Phase 7: Hindi and Telugu
+
+- Every text on the screens is in `SCREEN_TEXT` in label-core, beside `FIXED_TEXT` and `WORDING`. A test draws every screen in Hindi and in Telugu and fails if an English word is left.
+- The Hindi and Telugu are drafts written by a program. No native speaker has read them, so nobody can see or hear them (R12). The server refuses a language without a review too.
+- `private/make-review.mjs` makes the file for the reviewer.
+
+## Phase 8: asking aloud, with mocks (27 December 2026)
+
+- No question has been asked of the real Saaras, Prism, Translate or Sarvam 105B in this flow. The times and the accuracy are not known.
+- Order: Saaras, then the keyword check, Prism on the person's words and Prism on the translation. The highest score decides. A keyword counts as 1. The limit is 0.3: in Phase 1 every emergency scored 0.84 or more, and nothing else above 0.28.
+- When the words alone show an emergency, the app waits at most 2.5 seconds for the other checks, so that distress in the same sentence is found too. Then the card opens.
+- When Prism or Translate does not answer and the words show nothing, the app does not answer the question. It points to Emergency and to the common questions.
+- Saaras is asked to find the language itself (`language_code=unknown`), because a person in danger may not speak the language of the screen.
+- The phrases in the safety suite are in `packages/label-core/test/question.safety.test.ts`. The first 81 were written by the program that also wrote the keywords, so passing them says little. The measurements by reviewers who had not seen the lists are under Phase 7 step 8. **No native speaker has checked the Hindi and Telugu.**
+- Topics below 0.5 confidence get no answer. Nothing ever says "not on this label". The screen says "I can only answer questions about this label".
+- A crop in the question that is not the confirmed one never gets the confirmed crop's amount.
+- Simpler words from Sarvam 105B are used only for storage. They are dropped if they hold a number, if Prism gives any sentence less than 0.9, or if a call fails. The server seals them, so the phone cannot change what is heard.
+- The clip and the words live only in the request. Nothing logs them. The reply for an alarm holds only the name of the card.
+- The common questions are answered from what is already on the phone, so they work without a connection. Hearing them needs one.
+- Recordings: Saaras takes WebM, Ogg, MP4 and WAV, among others (docs, speech to text). Chrome on Android makes WebM with Opus. Safari made MP4 with AAC until 18.3 (https://webkit.org/blog/11353/mediarecorder-api/), and also WebM from 18.4 (found only in a third-party guide). The server knows the kind by the first bytes. **Not tried on a real phone.**
+- The microphone needs https, or localhost. On a phone over plain Wi-Fi (http://192...), the app says that it cannot use the microphone and offers the common questions.
+- Highest price for one question: ₹4 with GST, counted in the daily limit. 60 questions an hour for each phone (`QUESTIONS_PER_HOUR`).
+
+## Phase 6.7: the daily limit in the database (27 December 2026)
+
+- **Not tried on a real database.** The SQL has not run anywhere. The server code is tested against a fake that does what the SQL should do.
+- The highest price is added before a paid call, and what was not used is given back afterwards, on the same day it was taken from. One update locks the row, so two calls at once cannot pass the limit together.
+- If Supabase does not answer, nothing is paid. If it stops answering after a call, the highest price stays counted.
+- Live mode refuses to start on Vercel without Supabase settings (tried on the built server: every page gives an error and the log says why). On any other host without them it starts, but pays only for requests to this computer or a private network address. That second check reads the Host header, which an attacker can fake on a host that does not check it, so use Vercel or set Supabase.
+- On Vercel, `READING_SIGNING_KEY` is needed in practice mode too.
+- The hourly limits for each phone are still in memory. On Vercel `x-forwarded-for` cannot be faked (https://vercel.com/docs/headers/request-headers). On other hosts it can.
+- When the daily limit is reached, the emergency card still opens and shows its text and numbers. Its sound plays if this server has made it before, because the safety sounds are kept in memory. Otherwise it cannot be heard.
+
+## Phase 7.5: getting ready to submit (27 December 2026)
+
+- `pnpm dev` and `pnpm start` now read `.env.local` in the main folder. Before, Next.js looked only in `apps/web`, so live mode would not have found the keys. Tried: the live app starts with them, and no call was made.
+- `READING_SIGNING_KEY` is not in `.env.local` yet. Live mode does not start without it.
+- Whole git history, 62 commits: gitleaks found nothing. No sound, photo, PDF or file from `private/` was ever committed, and no file is larger than 200 KB. The only Sarvam models named are the ones in CLAUDE.md and one older translation model that is in the public docs. The program that looked did not know the name of the preview voice model, so it listed every Sarvam model name in place of searching for that one.
+- Every commit carries the owner's email address, which is public on GitHub.
+- The privacy screen can be read but not heard. Hearing it needs a new fixed text, and a test lists all fixed texts, so that line would have to change.
+
+## Phase 9.1: say it back, with mocks (27 December 2026)
+
+- Up to three questions: the amount in one tank (only after the tank screen gave one), what to wear, and the days before harvest. A waiting period in hours, or none, is not asked about.
+- **Numbers:** Sarvam 105B pulls out the amount, but code reads the same words itself, in digits and in English, Hindi and Telugu number words. Both must be right. An amount in a tank needs its unit, because "six" can be six spoons. A second amount in the answer, or a word such as "double", "a few" or "per acre", counts as not understood.
+- **Added to SPEC 13:** Prism also judges the meaning of number answers, because "harvest within 14 days" has the right number and the wrong meaning. It can only make the check stricter.
+- **Different from SPEC 13:** the list of gear is not pulled out by 105B first. Prism judges the person's own words, because a list would turn "I do not need gloves" into "gloves". Every point must score 0.7 or more: skin, eyes, nose and mouth, and each printed item. 0.7 is a starting value and has not been tuned.
+- Of a printed range of days, the longer wait is the right answer.
+- Every answer is checked for emergency and distress before anything else. "A cloth on my face" no longer opens the emergency card here. A Hindi keyword also matched inside the word for cloth, for every question, and was narrowed.
+- The explanation is the same checked sentence at 0.8 of the usual speed. SPEC asks for different words. That needs new reviewed sentences, so it is a question for the owner. The questions are on the screen and cannot be heard yet, for the same reason.
+- Everything ran with mocks. No real voice, no real model and no person has tried it. In practice mode every answer counts as right, and the screen says so.
+
+## Phase 9.2: picture card (27 December 2026)
+
+- Four points from the confirmed row: danger, gear, amount, days before harvest. The amount is for one tank when the person came from the tank screen, and the printed dose otherwise. The large values come from the same confirmed fields as the sentences.
+- The gear minimum is always there. A missing value shows no number, and the "could not find" sentence with a call button.
+- The drawings are ink only. Nobody has tried the card with a person who does not read, which the plan asks for. So 9.2 stays open.
+
+## Attacking it: fifteen rounds (27 December 2026)
+
+Each round was one new reviewer, a program that had not seen the work, with mocks only. Every finding that was fixed got a failing test first, except one test for a slow check, which was written just after its fix.
+
+| Round | On commit | Critical | Serious | Minor | Fixed in |
+|---|---|---|---|---|---|
+| 1 | 9022f75 | 3 | 7 | 5 | 0f2e157, 78b2a2e |
+| 2 | 78b2a2e | 1 | 3 | 7 | 8f3f2ff |
+| 3 | 8f3f2ff | 1 | 3 | 3 | cbfdf15 |
+| 4 | cbfdf15 | 0 | 3 | 8 | 38ad36d |
+| 5 | 38ad36d | 0 | 1 | 5 | 683a9a5 |
+| 6 | 683a9a5 | 0 | 1 | 5 | bbac36a |
+| 7 | bbac36a | 0 | 1 | 3 | fc4a315 |
+| 8 | fc4a315 | 0 | 1 | 4 | 248eb4d |
+| 9 | c726d44 | 0 | 3 | 8 | af02b3b |
+| 10 | af02b3b | 0 | 2 | 2 | 5c5ee0b |
+| 11 | 5c5ee0b | 0 | 2 | 2 | ef8fa67 |
+| 12 | ef8fa67 | 0 | 1 | 3 | 68731bb |
+| 13 | 68731bb | 0 | 2 | 2 | 78fb773 |
+| 14 | 78fb773 | 0 | 3 | 3 | 6735648 |
+| 15 | 6735648 | 0 | 0 | 3 | d5f88c9 |
+
+Round 15 is the first round that found nothing critical or serious. Its three small findings were fixed afterwards, and no reviewer has attacked those last fixes. The rating is the reviewer's own.
+
+### What changed
+
+- **Printed words are spoken only when code knows them** (`voice.ts`). Gear, storage, signal word, crop, pest and brand each have a list of allowed words or sentences. Before, a printed line such as first aid could stand in one of those fields and be read out. Of 238 crop and pest texts read from real leaflets, 3 are refused, but the list was made with the same leaflets. A real name with an unknown word gets no dose, and most long storage texts are not read out.
+- **An alarm stays on the screen until the person closes it.** `history.ts` ignores every other step while an alarm is open. Five earlier fixes closed one race each. This one closed the cause.
+- An alarm found after Back, or after the emergency card was opened, still reaches the screen. Two different alarms are both shown. An alarm whose sound was stopped by the emergency card goes on when that card is closed. Only one sound plays at a time.
+- The first check that finds an alarm is enough. The others get 2.5 seconds more. All checks together may take 25 seconds. After that the app says that it could not check, and points to Emergency.
+- Every Indian script that Translate knows now gets the second check in English (https://docs.sarvam.ai/api-reference/text/translate-text). Before, only Hindi and Telugu did, and the app did not say so. Other letters give "I could not check". Indian words in Latin letters get no translation.
+- A crop or pest that is printed on the label, or that is in the lists, never gets the amount of the confirmed row, in any spelling or number. A name that is in neither still gets the confirmed line, which begins with its own crop and pest. So does a synonym, such as "BPH" for "brown plant hopper".
+- Simpler words for storage are used only when every warning is still there, in the same place, and no two are joined. "Children, animals and food" had become "children and animal food", and a closed container had become a closed room.
+- One telling word of another printed row is enough to refuse, such as "blast" for "Blast disease". Before, the app had to recognise the whole name. Rows whose crop cell was read as blank now count too.
+- **Emergency and "I need to talk to someone" now play their message by themselves.** SPEC R6 and R7 ask for it, and twelve rounds missed that only the text opened. From the large photo the card was still silent, and with both alarms the kind words were never heard. Both were found in round 14. Without internet they still cannot play, and the card says so.
+- A busy Saaras can no longer hold a question for longer than 25 seconds.
+- "0" in a limit setting now stops the spending. Before, it gave the usual limit. The log never holds the words of an unknown error, because one of them could hold the database key.
+- The microphone stops when the person goes to another app.
+
+### The keyword lists alone
+
+Each reviewer wrote 20 emergency and 20 distress phrases and 20 ordinary questions in each language. From round 7 on the reviewers said that they wrote them before they opened the lists. Missed phrases, out of 20 (distress counts as missed when only the emergency card opened):
+
+| Round | Emergency en / hi / te | Distress en / hi / te | False alarms, of 60 |
+|---|---|---|---|
+| 3 | 2 / 3 / 3 | 6 / 12 / 9 | 0 |
+| 4 | 1 / 2 / 1 | 6 / 4 / 8 | 0 |
+| 5, had seen the lists | 2 / 2 / 1 | 9 / 6 / 8 | 0 |
+| 6 | 0 / 3 / 3 | 9 / 5 / 9 | 0 |
+| 7 | 0 / 2 / 2 | 6 / 3 / 7 | 0 |
+| 8 | 0 / 2 / 2 | 3 / 3 / 4 | 0 |
+| 9 | 0 / 1 / 1 | 2 / 3 / 5 | 0 |
+| 10 | 1 / 1 / 2 | 3 / 1 / 1 | 0 |
+| 11 | 0 / 0 / 0 | 1 / 4 / 2 | 2 |
+| 12 | 0 / 1 / 0 | 1 / 4 / 4 | 0 |
+| 13 | 0 / 1 / 0 | 5 / 4 / 5 | 0 |
+| 14 | 1 / 1 / 2 | 4 / 1 / 2 | 1 |
+| 15 | 0 / 2 / 0 | 4 / 2 / 2 | 0 |
+
+The missed phrases were added after each round, so each number is for new phrases. **The lists alone still miss new ways to say it, distress most of all.** In live mode Prism judges the same words, and their English translation. That has not been tried with these phrases, and the reviewers are programs, not farmers.
+
+### Not fixed
+
+- When the server changes between practice and live while a page is open, the page loads again and the question is lost, without a word about Emergency.
+- The confirmed crop printed in another form ("Tomatoes"), or with a second row for another pest, is refused in a question that names only the crop. That is the safe side. Question for the owner.
+- For an amount per volume of water, the water sentence leaves out "per hectare". An old safety test asks for the present words, so it is a question for the owner.
+- "Not checked" after the person pressed Back is not shown.
+- Back pressed in the same moment as an alarm opens closes the alarm. Emergency in the top bar stays.
+- An answer to "say it back" with the right number and a dangerous addition in words that code does not know rests on Prism.
+- Notes about a failed check can be read and not heard.
+
+### The screens
+
+- On 27 December in the morning, two full browser runs with three workers failed in four and one tests. Two were tests that watched the wrong sound. The others passed when they ran again. One was a start page that took more than 30 seconds to open on a busy computer. The text of the other two errors was not kept. The next full run, with two workers, passed all 128.
+- Every screen was walked at 360 px, with text at 100% and at 200%. Nothing is cut off, and nothing scrolls sideways.
+- GitHub failed on the commits from 38ad36d to 248eb4d. `recall.ts` had a mutation score of just above 80 here and fell below it there. The local total of 93 hid it. Tests for spoken numbers brought it to 87, and the limit was not changed.

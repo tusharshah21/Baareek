@@ -181,7 +181,8 @@ function collect(from: CheckedReading, confirmation: Confirmation): { facts: Fac
   const added = marked.flatMap(({ index, crop }) => (index === undefined ? { crop: crop ?? null, pest: null } : []));
   const others = [...unconfirmed, ...added].map(({ crop, pest }) => ({ crop: crop?.trim() ?? '', pest, row: null }));
   if (marked.length > 0 && others.some(({ crop }) => crop === '')) missing.push('the name of a missing crop');
-  const crops = [...rows.map(({ crop, pest }, row) => ({ crop, pest, row })), ...others.filter(({ crop }) => crop !== '')];
+  // Below a merged cell the crop can be blank. Its pest is still another one, and the dose of a confirmed row is not for it.
+  const crops = [...rows.map(({ crop, pest }, row) => ({ crop, pest, row })), ...others.filter(({ crop, pest }) => crop !== '' || (pest !== null && !rows.some((row) => row.pest === pest)))];
 
   return {
     missing,

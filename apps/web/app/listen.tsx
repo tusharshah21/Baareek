@@ -1,0 +1,149 @@
+'use client';
+
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import type { Say } from '../server/speak.ts';
+import { WhatHappened } from './judge.tsx';
+import { useWords } from './language.tsx';
+import { Icon } from './ui.tsx';
+
+type State = 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'failed';
+
+/** The checked visit, from which the server makes the words again. Null where only fixed texts can be heard. */
+export const Heard = createContext<object | null>(null);
+
+/** False when the person came back to a screen. Then only an alarm plays by itself: Back from "You are not alone" must not speak about a product (SPEC R7). */
+export const Opened = createContext(true);
+
+/** Sent when a person opens the emergency card. The microphone and a running question stop. */
+export const EMERGENCY_OPENS = 'emergency-opens';
+
+/** One sound at a time. */
+let current: HTMLAudioElement | null = null;
+/** Goes up with each stop, so a sound that was still on its way does not start later. */
+let stops = 0;
+export function stopSound(): void {
+  stops += 1;
+  current?.pause();
+}
+
+type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean; isSlow?: boolean; /** Also when it cannot be played. */ onEnd?: (() => void) | undefined };
+/** There is no download button: the sound must not be shared as a file (SPEC section 9). */
+export function Listen({ say, about, isMain = false, isAuto = false, isSlow = false, onEnd }: Props) {
+  const visit = useContext(Heard);
+  const { language, say: words } = useWords();
+  const { note } = useContext(WhatHappened);
+  const [state, setState] = useState<State>('ready');
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const isHere = useRef(true);
+  const button = useRef<HTMLButtonElement>(null);
+  /** By the emergency card, or by anything else that this button is not in. The card itself opens over all others, so only what opens inside it covers it. */
+  const isCovered = () => {
+    const card = button.current?.closest('dialog');
+    return Array.from(document.querySelectorAll('dialog[open]')).some((sheet) => (card ? card !== sheet && card.contains(sheet) : true));
+  };
+  const isAlarm = isAuto && (say === 'emergency' || say === 'distress');
+  const isWaiting = useRef(false);
+  const isNew = useContext(Opened);
+
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+      audio.current?.pause();
+      if (audio.current) URL.revokeObjectURL(audio.current.src);
+      audio.current = null;
+    };
+  }, []);
+
+  /** An alarm whose sound was stopped by the emergency card goes on as soon as the card is closed. */
+  const waitIfCovered = (made: HTMLAudioElement | null) => { if (isAlarm && !made?.ended && isCovered()) isWaiting.current = true; };
+
+  const load = async (): Promise<HTMLAudioElement> => {
+    const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language, isSlow }), signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) throw new Error('no sound');
+    note(response);
+    const made = new Audio(URL.createObjectURL(await response.blob()));
+    made.addEventListener('playing', () => { setState('playing'); });
+    made.addEventListener('pause', () => {
+      setState(made.ended ? 'ended' : 'paused');
+      waitIfCovered(made);
+    });
+    made.addEventListener('ended', () => {
+      setState('ended');
+      onEnd?.();
+    });
+    return made;
+  };
+
+  const press = async () => {
+    if (state === 'loading') return;
+    if (state === 'playing') {
+      stopSound();
+      return;
+    }
+    stopSound();
+    const turn = stops;
+    try {
+      if (!audio.current) {
+        setState('loading');
+        audio.current = await load();
+      }
+      if (!isHere.current) return;
+      if (turn !== stops && (!isAlarm || isCovered() || current?.paused === false)) {
+        waitIfCovered(audio.current);
+        setState('paused');
+        return;
+      }
+      // A later tap can have started another sound while this one was loading.
+      if (current !== audio.current) current?.pause();
+      current = audio.current;
+      await current.play();
+    } catch (error) {
+      // Some phones want a new tap when the sound took long to arrive. It is here now, so the next tap plays it.
+      // Or it was stopped before it began.
+      waitIfCovered(audio.current);
+      const isReady = audio.current && error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name);
+      setState(isReady ? 'paused' : 'failed');
+      if (!isReady && isHere.current) onEnd?.();
+    }
+  };
+
+  useEffect(() => {
+    if (!isAuto || !(isNew || isAlarm)) return undefined;
+    // Never over the emergency card, or anything else that covers the screen. An alarm waits for it to close.
+    const timer = setTimeout(() => {
+      if (isCovered()) isWaiting.current = isAlarm;
+      else void press();
+    }, 0);
+    // After the card has stopped its own sound.
+    const onClose = () => {
+      setTimeout(() => {
+        if (!isHere.current || !isWaiting.current || isCovered()) return;
+        isWaiting.current = false;
+        void press();
+      }, 0);
+    };
+    // `close` does not bubble.
+    document.addEventListener('close', onClose, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('close', onClose, true);
+    };
+    // Once, when the screen opens. `press` changes with each state.
+  }, []);
+
+  const label = words(state === 'failed' ? 'listen.ready' : `listen.${state}`);
+  return (
+    <>
+      <button ref={button} type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${label}: ${about}`} onClick={() => void press()}>
+        <Icon name={state === 'playing' ? 'pause' : 'sound'} />
+        <span>{label}</span>
+      </button>
+      {state === 'failed' && (
+        <p role="alert" className="note">
+          {words('listen.failed')}
+        </p>
+      )}
+    </>
+  );
+}

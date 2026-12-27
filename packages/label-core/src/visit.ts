@@ -110,13 +110,23 @@ export function finishVisit(from: CheckedReading, visit: FinishedVisit): Exclude
 /** Sentences that tell the person to ask someone. The screen shows a call button beside them. */
 const ASKS_SOMEONE: FixedText[] = ['noDanger', 'gearNotFound', 'noStorage', 'noWater', 'waterWords', 'noWaiting', 'waitingWords', 'noReentry', 'reentryWords', 'cropNotFound', 'cropNotConfirmed'];
 
+export const asksSomeone = (words: string, { language }: ReviewedLanguage): boolean => ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language]));
+
 export type Sentence = { topic: Topic; text: string; needsHelp: boolean };
 /** Every topic for the one confirmed row, in the order it is shown. */
 export function sentencesFor(label: Speakable, language: ReviewedLanguage): Sentence[] {
   return TOPICS.map((topic) => {
     const { text: words } = Speech.answer({ label, row: 0, topic, language });
-    return { topic, text: words, needsHelp: ASKS_SOMEONE.some((name) => words.includes(FIXED_TEXT[name][language.language])) };
+    return { topic, text: words, needsHelp: asksSomeone(words, language) };
   });
+}
+
+/** The parts of the summary that is played first: 20 seconds or less when the label has all of them (SPEC 7.1). */
+const SUMMARY: Topic[] = ['danger', 'gear', 'waiting'];
+/** What may be turned into sound for the one confirmed row: the summary, or one topic. */
+export function spokenFor(label: Speakable, what: Topic | 'summary', language: ReviewedLanguage): Speech[] {
+  const say = (topic: Topic) => Speech.answer({ label, row: 0, topic, language });
+  return what === 'summary' ? [...SUMMARY.map(say), Speech.fixed('aiVoice', language)] : [say(what)];
 }
 
 export type TankStep = {

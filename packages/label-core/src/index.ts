@@ -1,13 +1,18 @@
 export * from './blind.ts';
 export * from './calculator.ts';
+export * from './card.ts';
 export { asciiDigits } from './digits.ts';
 export * from './gate.ts';
 export * from './label.ts';
 export * from './numbers.ts';
+export * from './screens.ts';
 export * from './speech.ts';
+export * from './question.ts';
+export * from './recall.ts';
 export * from './rows.ts';
 export * from './strength.ts';
 export * from './text.ts';
 export * from './values.ts';
 export * from './visit.ts';
+export { gearToSay, storageToSay } from './voice.ts';
 export * from './words.ts';

@@ -1,9 +1,13 @@
-import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam } from 'sarvam';
+import { FIXED_TEXT } from 'label-core';
+import { EXTRACT_REPLY, MOCK_JOB, mockSarvam, Sarvam, soundPrice, speak } from 'sarvam';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Limits } from '../server/limits.ts';
-import { readPhoto } from '../server/read.ts';
-import { connect } from '../server/sarvam.ts';
+import { openReading, readPhoto } from '../server/read.ts';
+import { connect, connectSound } from '../server/sarvam.ts';
+import { isTooLarge, readJson, timing } from '../server/request.ts';
+import { openSample } from '../server/sample.ts';
 import { open, seal } from '../server/seal.ts';
+import { speechFor } from '../server/speak.ts';
 import { answerVisit } from '../server/visit.ts';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0]);
@@ -97,6 +101,10 @@ describe('the sealed reading', () => {
     expect(open('')).toBeNull();
     expect(open(text, Date.now() + 13 * 60 * 60 * 1000)).toBeNull();
   });
+
+  it('is refused when it holds something else that was sealed here', () => {
+    for (const value of [{ from: 'The label says: x', draft: { text: 'x', support: 1 } }, []]) expect(openReading(seal(value))).toBeNull();
+  });
 });
 
 describe('live mode', () => {
@@ -125,6 +133,21 @@ describe('limits', () => {
     expect(limits.start('b', 3, 1)).toBe('daily limit');
     limits.finish(3, 1);
     expect(limits.start('b', 3, 1)).toBeNull();
+  });
+
+  it('does not start the hour again at midnight', () => {
+    const limits = new Limits({ photosPerHour: 1, rupeesPerDay: 5 });
+    const evening = Date.parse('2026-12-27T23:55:00+05:30');
+    expect([0, 10, 61].map((minutes) => limits.start('a', 1, evening + minutes * 60_000))).toEqual([null, 'busy', null]);
+  });
+
+  it('does not take yesterday off today', () => {
+    const limits = new Limits({ photosPerHour: 99, rupeesPerDay: 5 });
+    const evening = Date.parse('2026-12-27T23:59:00+05:30');
+    limits.start('a', 5, evening);
+    expect(limits.start('a', 5, evening + HOUR)).toBeNull();
+    limits.finish(5, 0, evening);
+    expect(limits.start('a', 1, evening + HOUR)).toBe('daily limit');
   });
 
   it('starts again the next day in India', () => {
@@ -161,5 +184,112 @@ describe('a visit', () => {
     expect(answerVisit({ sealed: 'changed', visit })).toEqual({ next: 'start again' });
     const text = await sealed();
     for (const body of [null, 'text', {}, { sealed: text }, { sealed: text, visit: { ...visit, row: 'one' } }, { sealed: 5, visit }]) expect(answerVisit(body)).toBeNull();
+  });
+});
+
+describe('sound', () => {
+  const matches = { choice: 'matches' };
+  const typing = { dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' };
+  const answers = { formulation: matches, signalWord: matches, colour: matches, brand: matches, storage: matches, crop: matches, pest: matches, reentry: matches, isGearListComplete: true };
+  const visit = { row: 0, strengths: [matches], typings: [typing], isSecondTry: false, answers };
+  const words = (body: object | null) => {
+    const speech = speechFor(body);
+    return Array.isArray(speech) ? speech.map(({ text }) => text).join(' ') : speech;
+  };
+
+  it('is made again from the sealed reading, for the summary, one section or one tank', async () => {
+    const text = await sealed();
+    expect(words({ sealed: text, visit, say: 'summary' })).toContain('wait 14 days between the last spray and the harvest.');
+    expect(words({ sealed: text, visit, say: 'dose' })).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
+    expect(words({ sealed: text, visit: { ...visit, tank: { litres: 15, perAcre: 13.5 } }, say: 'tank' })).toContain('Put 6 g of the product');
+  });
+
+  it('never says words that the phone sends', async () => {
+    const text = await sealed();
+    expect(words({ sealed: text, visit, say: 'Use 900 g.' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'toString' })).toBeNull();
+    expect(words({ sealed: text, visit, say: 'dose', text: 'Use 900 g.' })).not.toContain('900');
+    expect(words({ sealed: text, visit, say: 'tank' })).toBeNull();
+    expect(words({ text: 'Use 900 g.' })).toBeNull();
+    expect(words(null)).toBeNull();
+  });
+
+  it('says nothing from a label that nobody finished checking', async () => {
+    const text = await sealed();
+    expect(words({ sealed: text, visit: { ...visit, answers: undefined }, say: 'dose' })).toBeNull();
+    expect(words({ sealed: text, visit: { ...visit, typings: [{ ...typing, dose: '900 g' }] }, say: 'dose' })).toBeNull();
+    expect(words({ sealed: `${text}A`, visit, say: 'dose' })).toBe('start again');
+  });
+
+  it('can say the fixed safety texts without a label', () => {
+    expect(words({ say: 'emergency' })).toBe(FIXED_TEXT.emergency.en);
+    expect(words({ say: 'distress' })).toBe(FIXED_TEXT.distress.en);
+  });
+
+  it('costs nothing in practice mode, and is a WAV file about as long as the words', async () => {
+    const speech = speechFor({ say: 'emergency' });
+    if (!Array.isArray(speech)) throw new Error('no speech');
+    const sound = await speak(connectSound(speech), speech);
+    expect(new TextDecoder().decode(sound.slice(0, 4))).toBe('RIFF');
+    expect(sound.length / 8000).toBeGreaterThan(8);
+    expect(soundPrice(speech)).toBeCloseTo((FIXED_TEXT.emergency.en.length * 2 * 1.18) / 1000);
+  });
+
+  it('counts towards the same daily limit as photos, with its own number for each hour', () => {
+    const limits = new Limits({ photosPerHour: 1, rupeesPerDay: 3, soundsPerHour: 2 });
+    expect(limits.start('a', 1, 1)).toBeNull();
+    expect(limits.start('a', 0, 1, 'sound')).toBeNull();
+    expect(limits.start('a', 1, 1, 'sound')).toBeNull();
+    expect(limits.start('a', 0, 1, 'sound')).toBe('busy');
+    expect(limits.start('b', 2, 1, 'sound')).toBe('daily limit');
+  });
+});
+
+describe('the language', () => {
+  it('is refused until a native speaker has reviewed it (SPEC R12)', () => {
+    expect(speechFor({ say: 'emergency', language: 'en' })).toHaveLength(1);
+    for (const language of ['hi', 'te', 'xx', 1, null]) expect(speechFor({ say: 'emergency', language })).toBeNull();
+  });
+
+  it('is refused for the written answer too', async () => {
+    const visit = { row: 0, strengths: [], typings: [], isSecondTry: false };
+    expect(answerVisit({ sealed: await sealed(), visit, language: 'hi' })).toBeNull();
+  });
+});
+
+describe('the sample label', () => {
+  it('goes through the same gate as every other label, and costs nothing', async () => {
+    const { sample, sarvam } = await openSample({ language: 'en' });
+    if (sample?.result.next !== 'result') throw new Error('no result');
+    expect(sample.isMadeUp).toBe(true);
+    expect(sample.result.sentences.find(({ topic }) => topic === 'dose')?.text).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
+    expect(answerVisit({ sealed: sample.label.sealed, visit: sample.visit })).toEqual(sample.result);
+    expect(sarvam.calls).toHaveLength(4);
+  });
+
+  it('is practice also when the app is live, so nothing is paid', async () => {
+    vi.stubEnv('SARVAM_LIVE', 'yes');
+    vi.stubEnv('READING_SIGNING_KEY', 'a'.repeat(64));
+    const send = vi.spyOn(globalThis, 'fetch');
+    expect((await openSample({})).sample?.result.next).toBe('result');
+    expect(send).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('names each Sarvam product with its time, and marks practice', async () => {
+    const { sarvam } = await openSample({});
+    expect(timing(sarvam, false)).toMatch(/^clef;dur=\d+;desc="practice", extract;dur=\d+;desc="practice"/);
+    expect(timing(sarvam, true)).not.toContain('practice');
+  });
+});
+
+describe('the size of a request', () => {
+  const sized = (headers: Record<string, string>) => new Request('http://x/', { method: 'POST', body: '{}', headers });
+  it('is refused when it is too large, or not known before it arrives', async () => {
+    expect(isTooLarge(sized({ 'content-length': '10' }), 10)).toBe(false);
+    for (const headers of [{ 'content-length': '11' }, { 'content-length': 'x' }, { 'transfer-encoding': 'chunked' }]) expect(isTooLarge(sized(headers), 10)).toBe(true);
+    expect(await readJson(sized({ 'content-length': '2' }))).toEqual({});
+    expect(await readJson(sized({ 'transfer-encoding': 'chunked' }))).toBeNull();
   });
 });

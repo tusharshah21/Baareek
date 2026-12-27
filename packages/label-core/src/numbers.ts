@@ -9,7 +9,7 @@ const SHORT_FORM = /(?<=[a-z])['\u{2019}](?:s|t|re|ll|ve|d|m)(?![a-z])/gu;
 const JOINED_BY_QUOTE = /[\p{L}\p{M}]['\u{2018}\u{2019}"\u{201C}\u{201D}]\p{L}/u;
 
 /** One spelling for each word: no dot below, and one kind of nasal sign. */
-const plainWord = (word: string): string => word.normalize('NFC').normalize('NFD').replaceAll('\u{93C}', '').replaceAll('\u{901}', '\u{902}').normalize('NFC');
+export const plainWord = (word: string): string => word.normalize('NFC').normalize('NFD').replaceAll('\u{93C}', '').replaceAll('\u{901}', '\u{902}').normalize('NFC');
 const list = (words: string): string[] => plainWord(words).split(' ');
 
 // A word that starts like a number, a part, a multiple, an order or a length of time is refused.
@@ -35,7 +35,8 @@ const TELUGU_START = list(
 /** Everyday words that only look like Telugu numbers: symptoms, substance, method, meaning, banana, outdoors. */
 const TELUGU_HARMLESS = new Set(list('లక్షణం లక్షణాలు లక్షణాల పదార్థం పదార్థాలు పద్ధతి పద్ధతిలో అర్థం అరటి ఆరుబయట'));
 
-function mayHideNumber(word: string): boolean {
+/** True for a word that may be a number, a part, an order, a unit or a length of time. */
+export function mayHideNumber(word: string): boolean {
   if (ENGLISH.test(word) || ENGLISH_INSIDE.test(word) || ROMANISED.has(word) || LONE_LETTER.test(word)) return true;
   if ((ROMAN.test(word) && !NOT_ROMAN.has(word)) || UNITS.has(word) || (TIME_WORDS.get(word) ?? 'filler') !== 'filler') return true;
   if (HINDI.has(word) || HINDI_END.test(word) || word === 'ఓ' || /^(?:प्रति|ప్రతి)/.test(word)) return true;

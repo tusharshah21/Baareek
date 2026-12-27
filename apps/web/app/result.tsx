@@ -1,41 +1,50 @@
 'use client';
 
-import { FIXED_TEXT, type Topic } from 'label-core';
+import { startBack } from './back.tsx';
+import { Call } from './call.tsx';
 import { Diamond, isColour } from './diamond.tsx';
+import { JudgePanel } from './judge.tsx';
+import { useWords } from './language.tsx';
+import { Listen } from './listen.tsx';
 import type { Go, Result } from './state.ts';
-import { Button, Call, Screen } from './ui.tsx';
-
-const HEADINGS: Record<Topic, string> = {
-  product: 'Product',
-  danger: 'Danger',
-  gear: 'What to wear',
-  dose: 'How much',
-  water: 'Water',
-  waiting: 'Before harvest',
-  reentry: 'Before going back into the field',
-  storage: 'Storage',
-};
+import { Button, keep, Screen } from './ui.tsx';
 
 /** Only sentences that label-core made from what the person confirmed. */
-export function ResultScreen({ result, go }: { result: Result; go: Go }) {
+export function ResultScreen({ result, go, isPractice }: { result: Result; go: Go; isPractice: boolean }) {
+  const { say, fixed } = useWords();
   return (
-    <Screen title="What the label says">
+    <Screen title={say('result.title')}>
+      <Listen say="summary" isMain />
+      <p>
+        {fixed('aiVoice')} {isPractice && say('practice.sound')}
+      </p>
       {result.sentences.map(({ topic, text, needsHelp }) => (
         <section key={topic} className="fact">
-          <h2>{HEADINGS[topic]}</h2>
+          <h2>{say(`topic.${topic}`)}</h2>
           {topic === 'danger' && isColour(result.colour) && <Diamond colour={result.colour} />}
-          <p className="large">{text}</p>
+          <p className="large">{keep(text)}</p>
+          <Listen say={topic} about={say(`topic.${topic}`)} />
           {needsHelp && <Call who="farming" />}
         </section>
       ))}
-      <p>{FIXED_TEXT.expiry.en}</p>
-      <p className="note">{FIXED_TEXT.notice.en}</p>
-      <Button icon="tank" isMain onClick={() => { go({ name: 'tank size', result }); }}>
-        How much for my tank?
+      <p>{fixed('expiry')}</p>
+      <p className="note">{fixed('notice')}</p>
+      <Button icon="mic" onClick={() => { go({ name: 'ask', result, note: null }); }}>
+        {say('ask.open')}
+      </Button>
+      <Button icon="tank" onClick={() => { go({ name: 'tank size', result }); }}>
+        {say('tank.open')}
+      </Button>
+      <Button icon="yes" onClick={() => { go({ name: 'back', ...startBack(result) }); }}>
+        {say('back.open')}
+      </Button>
+      <Button icon="gallery" onClick={() => { go({ name: 'card', result, card: result.card }); }}>
+        {say('card.open')}
       </Button>
       <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
-        Another crop on this label
+        {say('result.another')}
       </Button>
+      <JudgePanel />
     </Screen>
   );
 }

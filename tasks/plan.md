@@ -1,6 +1,6 @@
 # Plan
 
-Source: `SPEC.md`. Tasks, checks and progress are in `tasks/todo.md`. `packages/label-core` (Phase 4) and `packages/sarvam` with its first three adapters (Phase 5) are built and merged. There is no app yet.
+Source: `SPEC.md`. Tasks, checks and progress are in `tasks/todo.md`. `packages/label-core` (Phase 4) and `packages/sarvam` with its first three adapters (Phase 5) are built and merged. The app (Phases 6 and 7) is in `apps/web`.
 
 ## The goal and the deadline
 
@@ -75,9 +75,9 @@ Never paste a key or password into chat. Sources: https://supabase.com/docs/guid
 2. Data API settings (https://supabase.com/dashboard/project/_/integrations/data_api/settings): turn **Automatically expose new tables** off.
 3. Authentication, Sign In / Providers (https://supabase.com/dashboard/project/_/auth/providers): turn **Allow new users to sign up** off. Keep Email on, and set the minimum password length to 12.
 4. Not before 6.8: Authentication, Users (https://supabase.com/dashboard/project/_/auth/users): **Add user**, and create the reviewer with an email and a password, already confirmed.
-5. Settings, API Keys (https://supabase.com/dashboard/project/_/settings/api-keys): copy the publishable key (`sb_publishable_`) and a secret key (`sb_secret_`) into `.env.local`. Do not use the older `anon` and `service_role` keys.
-6. In 6.7 you get one SQL file to read. After your yes, paste it into the SQL Editor and run it. It makes only the daily limit table and its function, so do not make any by hand.
-7. Not before 6.8: add the reviewer's user ID to the `reviewers` table, with the line at the end of that file.
+5. Settings, API Keys (https://supabase.com/dashboard/project/_/settings/api-keys): copy a secret key (`sb_secret_`) into `.env.local`. The publishable key is not needed before 6.8. Do not use the older `anon` and `service_role` keys.
+6. Read `apps/web/server/daily_spend.sql`. If you agree with it, paste it into the SQL Editor and run it, then run the checks at its end. It makes only the daily limit table and its function, so do not make any by hand.
+7. Not before 6.8: add the reviewer's user ID to the `reviewers` table, with a line you will get in 6.8.
 
 A Free project is paused after 1 week without activity. Open it before the judging.
 
@@ -87,8 +87,7 @@ A Free project is paused after 1 week without activity. Open it before the judgi
 |---|---|---|
 | `SARVAM_API_KEY` | already there | no |
 | `READING_SIGNING_KEY` | random, made on your machine (needed from 6.4) | no |
-| `NEXT_PUBLIC_SUPABASE_URL` | the project URL | yes, that is safe |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | yes, that is safe |
+| `SUPABASE_URL` | the project URL | no |
 | `SUPABASE_SECRET_KEY` | `sb_secret_...` | never. It passes every access rule |
 
 This makes the signing key without showing it (PowerShell):
@@ -96,6 +95,39 @@ This makes the signing key without showing it (PowerShell):
 ```powershell
 cd C:\open\Baareek
 node -e "require('fs').appendFileSync('.env.local', '\nREADING_SIGNING_KEY=' + require('crypto').randomBytes(32).toString('hex') + '\n')"
+```
+
+## Putting it online with Vercel (you, 7.5)
+
+Nothing has been deployed. These steps come from the Vercel docs and have not been tried. Sources: https://vercel.com/docs/monorepos, https://vercel.com/docs/functions/configuring-functions/region, https://vercel.com/docs/environment-variables/sensitive-environment-variables and https://vercel.com/docs/functions/configuring-functions/duration. Button names can change.
+
+1. Merge `phase-7-night` into `main` when you are happy with it. Vercel publishes `main`.
+2. Make an account at https://vercel.com with your GitHub account. Check that the terms of the free Hobby plan fit a hackathon entry.
+3. **Add New, Project**, and import `Baareek`.
+4. **Root Directory**: press Edit and choose `apps/web`. If there is an option to include files outside this folder, leave it on, because the app uses `packages/`. Framework: Next.js. Leave the build and install commands as they are.
+5. **Environment Variables**, for Production. Choose the type Secret for the keys.
+
+| Name | Value | First deploy (practice) | Live |
+|---|---|---|---|
+| `READING_SIGNING_KEY` | 64 hex characters, new ones, not the ones on your computer | needed | needed |
+| `SARVAM_LIVE` | `yes` | leave out | needed |
+| `SARVAM_API_KEY` | your key | leave out | needed |
+| `SUPABASE_URL` | the project URL | leave out | needed |
+| `SUPABASE_SECRET_KEY` | `sb_secret_...` | leave out | needed |
+| `RUPEES_PER_DAY` | for example `50` | leave out | choose it |
+
+6. Press **Deploy**. If the install stops at `git config core.hooksPath`, set the Install Command to `pnpm install --ignore-scripts`.
+7. **Settings, Functions, Function Regions**: choose Mumbai (`bom1`), near your phone and your database. The usual one is in the USA. Deploy again.
+8. Check it in a private window on your phone: the start opens, **Try a made-up label** works, Emergency opens, and flight mode still opens Emergency. If Vercel asks you to log in, use the production address, or look at **Settings, Deployment Protection**.
+9. Only then turn on live mode: run the SQL first, add the other settings, and deploy again. If one is missing, every page gives an error and the log names the missing setting.
+10. Try one photo with live mode on. Look at the daily total in Supabase, and at your credits in Sarvam. To stop paying at once, remove `SARVAM_LIVE` and deploy again.
+
+Reading a photo took up to 26 seconds in our tests. The limit is 300 seconds on the Hobby plan.
+
+This makes a new signing key and copies it, without showing it (PowerShell):
+
+```powershell
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))" | Set-Clipboard
 ```
 
 ## Risks

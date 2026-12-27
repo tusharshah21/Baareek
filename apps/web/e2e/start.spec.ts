@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { expectGoodScreen } from './look.ts';
+import { toRow } from './steps.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -34,3 +36,42 @@ for (const width of [320, 412, 768]) {
     }
   });
 }
+
+test('the privacy screen says where the photo and the voice go, and comes back to the start', async ({ page }) => {
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What happens to your photo and voice');
+  await expect(page.locator('main')).toContainText('We do not save your voice or your words.');
+  await expect(page.locator('main')).toContainText('Sarvam is another company.');
+  await expectGoodScreen(page);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Read a pesticide label');
+});
+
+test('with text at twice the size, nothing is cut and Emergency is whole', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const large = () => page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const expectWhole = async () => {
+    const [scroll, box] = [await page.evaluate(() => document.documentElement.scrollWidth), await page.locator('.top .emergency').boundingBox()];
+    expect(scroll).toBeLessThanOrEqual(360);
+    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(360);
+    const cut = await page.locator('.top .emergency').evaluate((button) => button.scrollWidth > button.clientWidth);
+    expect(cut).toBe(false);
+  };
+  await large();
+  await expectWhole();
+  await page.getByRole('button', { name: 'Try a made-up label' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What the label says');
+  await expectWhole();
+  const [swap, zoom] = [await page.locator('.swap span').boundingBox(), await page.locator('.enlarge').boundingBox()];
+  expect((swap?.x ?? 999) + (swap?.width ?? 999)).toBeLessThanOrEqual(zoom?.x ?? 0);
+});
+
+test('with text at twice the size, a typed number is never cut', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await toRow(page);
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const field = page.getByLabel('Number', { exact: true });
+  await field.fill('12500');
+  expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

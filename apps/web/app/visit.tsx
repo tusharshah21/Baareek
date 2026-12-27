@@ -1,69 +1,167 @@
 'use client';
 
-import type { StrengthAnswer, Tank, Typing } from 'label-core';
+import { offeredLanguages, type Alarm, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
+import type { AskReply } from '../server/ask.ts';
+import type { BackReply } from '../server/back.ts';
 import type { Read } from '../server/read.ts';
+import type { Sample } from '../server/sample.ts';
 import type { VisitReply } from '../server/visit.ts';
+import { AlarmScreen, AnswerScreen, AskScreen } from './ask.tsx';
+import { BackScreen, startBack } from './back.tsx';
+import { CardScreen } from './card.tsx';
 import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.tsx';
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
+import { WhatHappened, workIn } from './judge.tsx';
+import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
+import { EMERGENCY_OPENS, Heard, Opened } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
+import { PrivacyScreen } from './privacy.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
 import { ResultScreen } from './result.tsx';
 import { TypeField } from './row.tsx';
-import { NOTHING, type Answers, type Data, type Result, type Side, type Step } from './state.ts';
+import { NOTHING, type Answers, type Back, type Data, type Result, type Side, type Step } from './state.ts';
 import { Strength } from './strength.tsx';
 import { TankAnswer, TankSize } from './tank.tsx';
 import { TakePhoto } from './take.tsx';
-import { Button, Screen, TakenPhotos, TopBar } from './ui.tsx';
+import { TakenPhotos, TopBar } from './emergency.tsx';
+import { Button, Screen } from './ui.tsx';
 
 const ALL_FIELDS = ['dose', 'basis', 'water', 'waiting'] as const;
 /** Fields to look for on the front of the pack first. */
 const ON_FRONT = new Set<keyof Answers>(['formulation', 'brand', 'signalWord', 'colour']);
 
-/** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
+const madeUp = (side: Side): string => `/made-up-${side}.svg`;
+
+/** What the server works everything out from again. */
+const sent = ({ label, row, strengths, typings, isSecondTry, answers }: Data, tank?: Tank) => ({
+  sealed: label?.sealed,
+  visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank }) },
+});
+
+/** Only reviewed languages (SPEC R12). With one, there is nothing to ask. */
+const OFFERED = offeredLanguages().map(({ language }) => language);
+
+/** Not while the emergency card is open: loading the page again would close it. */
+function reload(): void {
+  if (document.querySelector('dialog[open]')) document.addEventListener('close', reload, { capture: true, once: true });
+  else window.location.reload();
+}
+
 export function Visit({ isPractice }: { isPractice: boolean }) {
-  const { step, data, at, go } = useScreens();
+  const [language, setLanguage] = useState<Language | null>(OFFERED.length === 1 ? (OFFERED[0] ?? null) : null);
+  useEffect(() => {
+    if (language) document.documentElement.lang = language;
+  }, [language]);
+  return (
+    <InLanguage value={language ?? OFFERED[0] ?? 'en'}>
+      {language ? (
+        <Flow isPractice={isPractice} />
+      ) : (
+        <>
+          <TopBar />
+          <ChooseLanguage languages={OFFERED} onChoose={setLanguage} />
+        </>
+      )}
+    </InLanguage>
+  );
+}
+
+/** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
+function Flow({ isPractice }: { isPractice: boolean }) {
+  const { language, say } = useWords();
+  const { step, data, at, isNew, go } = useScreens();
   const [busy, setBusy] = useState<Picture | 'checking' | null>(null);
   /** The screen where the connection was lost. The note belongs to that screen only. */
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
-  const running = useRef<AbortController | null>(null);
+  const [work, setWork] = useState<ReturnType<typeof workIn>>([]);
+  const note = (response: Response) => { setWork((before) => [...before, ...workIn(response.headers.get('Server-Timing'))]); };
+  const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean; /** The server was there, so a missing answer is not a lost connection. */ hasReached: boolean } | null>(null);
+  /** Goes up with each alarm, so that what was started before it cannot cover it. */
+  const alarms = useRef(0);
+  const raise = (alarm: NonNullable<Alarm>) => {
+    alarms.current += 1;
+    go({ name: 'alarm', alarm });
+  };
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
     // Back during a request stops it, so a late answer cannot move the person forward.
-    const onBack = () => { running.current?.abort('back'); };
+    const onBack = () => {
+      if (running.current?.isQuestion) onEmergency();
+      else running.current?.control.abort('back');
+    };
+    // A question goes on behind the card, and after Back, only to find an alarm in it. Reading a photo goes on too, because it is paid for.
+    const onEmergency = () => {
+      if (!running.current?.isQuestion) return;
+      running.current.hasLeft = true;
+      setBusy(null);
+    };
     window.addEventListener('popstate', onBack);
-    return () => { window.removeEventListener('popstate', onBack); };
+    window.addEventListener(EMERGENCY_OPENS, onEmergency);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      window.removeEventListener(EMERGENCY_OPENS, onEmergency);
+    };
   }, []);
 
-  /** Null when there was no answer in time, and `back` when the person went back. */
+  /** Null when there was no answer in time, and `back` when the person went back. An alarm comes through also then. */
   const ask = async <T,>(url: string, body: BodyInit, seconds: number): Promise<T | 'back' | null> => {
     const control = new AbortController();
-    running.current = control;
-    const timer = setTimeout(() => { control.abort('slow'); }, seconds * 1000);
+    const request = { control, isQuestion: url === '/api/ask', hasLeft: false, hasReached: false };
+    running.current = request;
+    const timer = setTimeout(() => {
+      request.hasReached = true;
+      control.abort('slow');
+    }, seconds * 1000);
     try {
       const response = await fetch(url, { method: 'POST', body, signal: control.signal });
-      return (await response.json()) as T;
+      request.hasReached = true;
+      note(response);
+      const reply = (await response.json()) as T;
+      if ((reply as { next?: string }).next !== 'alarm') return request.hasLeft ? 'back' : reply;
+      // An alarm ends whatever else runs, so no later reply can cover it. Another question goes on, because it can hold an alarm too.
+      if (running.current !== request) {
+        if (running.current.isQuestion) running.current.hasLeft = true;
+        else running.current.control.abort('back');
+      }
+      setBusy(null);
+      return reply;
     } catch {
-      return control.signal.reason === 'back' ? 'back' : null;
+      return request.hasLeft || control.signal.reason === 'back' ? 'back' : null;
     } finally {
       clearTimeout(timer);
-      setBusy(null);
+      if (running.current === request && !request.hasLeft) setBusy(null);
     }
   };
 
   const look = async (side: Side, file: File) => {
+    const before = alarms.current;
     const picture = await prepare(file);
+    if (before !== alarms.current) return;
     // A new photo of the table clears the old reading and everything that was typed.
+    // The photo itself is for the doctor from now on, whether or not it can be read.
     const change = side === 'table' ? NOTHING : {};
-    go(picture ? { name: 'look', side, picture } : { name: 'problem', side, problem: 'not a photo', picture }, change);
+    const kept = side === 'table' ? {} : data.taken;
+    go(picture ? { name: 'look', side, picture } : { name: 'problem', side, problem: 'not a photo', picture }, { ...change, taken: picture ? { ...kept, [side]: picture.url } : data.taken });
+  };
+
+  const openSample = async () => {
+    setBusy('checking');
+    setOfflineAt(null);
+    setWork([]);
+    const sample = await ask<Sample | { problem: string }>('/api/sample', JSON.stringify({ language }), 30);
+    if (sample === 'back') return;
+    if (!sample || 'problem' in sample) setOfflineAt(at);
+    else go({ name: 'result', result: sample.result }, { ...NOTHING, ...sample.visit, label: sample.label, isMadeUp: sample.isMadeUp, pictures: { table: madeUp('table'), front: madeUp('front') } });
   };
 
   const read = async (side: Side, picture: Picture) => {
     setBusy(picture);
+    if (side === 'table') setWork([]);
     const form = new FormData();
     form.set('photo', picture.blob);
     form.set('side', side);
@@ -73,23 +171,23 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     if (reply === 'back') return;
     if ('problem' in reply) {
       if (reply.problem === 'reload') {
-        window.location.reload();
+        reload();
         return;
       }
-      if (reply.problem === 'start again') go({ name: 'too old' }, NOTHING);
+      if (reply.problem === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
       else go({ name: 'problem', side, problem: problemFrom(reply.problem), picture });
       return;
     }
-    const url = isPractice ? `/made-up-${side}.svg` : picture.url;
-    go(side === 'table' ? { name: 'front' } : { name: 'crop' }, { label: reply, pictures: { ...data.pictures, [side]: url }, taken: { ...data.taken, [side]: picture.url } });
+    const url = isPractice ? madeUp(side) : picture.url;
+    go(side === 'table' ? { name: 'front' } : { name: 'crop' }, { label: reply, pictures: { ...data.pictures, [side]: url } });
   };
 
   /** Sends the visit so far, and goes where the server says. */
   const send = async (change: Partial<Data>, tank?: { tank: Tank; result: Result }) => {
-    const { label, row, strengths, typings, isSecondTry, answers } = { ...data, ...change };
+    const { typings, isSecondTry } = { ...data, ...change };
     setBusy('checking');
     setOfflineAt(null);
-    const body = JSON.stringify({ sealed: label?.sealed, visit: { row, strengths, typings, isSecondTry, ...(areComplete(answers) && { answers }), ...(tank && { tank: tank.tank }) } });
+    const body = JSON.stringify({ ...sent({ ...data, ...change }, tank?.tank), language });
     const reply = await ask<VisitReply>('/api/visit', body, 30);
     if (reply === 'back') return;
     if (!reply) {
@@ -101,8 +199,49 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     else if (reply.next === 'confirm') go({ name: 'confirm' }, { ...change, confirm: reply, answers: answeredAlready(data) });
     else if (reply.next === 'tank' && tank) go({ name: 'tank', ...tank, reply });
     else if (reply.next === 'result') go({ name: 'result', result: reply }, change);
-    else if (reply.next === 'start again') go({ name: 'too old' }, NOTHING);
+    else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
     else go({ name: 'caution' }, change);
+  };
+
+  /** The clip is sent once and not kept. */
+  const askAloud = async (clip: Blob, result: Result) => {
+    setBusy('checking');
+    setOfflineAt(null);
+    const form = new FormData();
+    form.set('clip', clip);
+    form.set('about', JSON.stringify({ ...sent(data), language }));
+    form.set('mode', isPractice ? 'practice' : 'live');
+    const reply = await ask<AskReply | { problem: string }>('/api/ask', form, 60);
+    if (reply === 'back') return;
+    // Too slow, or an error page, is not offline: the note must point to Emergency.
+    if (!reply && !running.current?.hasReached) setOfflineAt(at);
+    else if (!reply || 'problem' in reply) {
+      if (reply?.problem === 'reload') reload();
+      else go({ name: 'ask', result, note: 'ask.notChecked' });
+    } else if (reply.next === 'alarm') raise(reply.alarm);
+    else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
+    else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
+    else go({ name: 'ask', result, note: ({ 'not heard': 'ask.notHeard', 'not checked': 'ask.notChecked', 'no answer': 'ask.noAnswer' } as const)[reply.next] });
+  };
+
+  const sayBack = async (clip: Blob, back: Back) => {
+    setBusy('checking');
+    setOfflineAt(null);
+    const form = new FormData();
+    form.set('clip', clip);
+    form.set('about', JSON.stringify({ ...sent(data, back.tank), language, back: back.asks[back.at]?.topic }));
+    form.set('mode', isPractice ? 'practice' : 'live');
+    const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
+    if (reply === 'back') return;
+    if (!reply && !running.current?.hasReached) setOfflineAt(at);
+    else if (!reply || 'problem' in reply) {
+      if (reply?.problem === 'reload') reload();
+      else go({ ...back, name: 'back', note: 'back.notChecked' });
+    } else if (reply.next === 'alarm') raise(reply.alarm);
+    else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
+    else if (reply.next === 'understood') go({ ...back, name: 'back', now: 'right' });
+    else if (reply.next === 'once more') go({ ...back, name: 'back', now: back.isSecond ? 'shopkeeper' : 'once more' });
+    else go({ ...back, name: 'back', note: reply.next === 'not heard' ? 'back.notHeard' : 'back.notChecked' });
   };
 
   const answerStrength = (answer: StrengthAnswer, index: number) => {
@@ -132,80 +271,103 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
   const [field] = step.name === 'type' ? step.fields : [];
 
   return (
-    <TakenPhotos value={Object.values(data.taken)}>
-      <TopBar />
-      {isPractice && <p className="practice">{data.label ? 'Practice. This is a made-up label, not your photo.' : 'Practice. Your photo is not read. You will use a made-up label.'}</p>}
-      {busy ? (
-        <Screen title={busy === 'checking' ? 'Checking' : 'Reading the label'}>
-          <p className="large" role="status">
-            {busy === 'checking' ? 'One moment.' : 'This can take one minute. Keep this page open.'}
-          </p>
-          {busy !== 'checking' && <img className="photo" src={busy.url} alt="Your photo" />}
-        </Screen>
-      ) : (
-        <div key={at} className="step">
-          {(step.name === 'strength' || step.name === 'type' || 'result' in step || question) && (
-            <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
-          )}
-          {offlineAt === at && (
-            <p role="alert" className="note">
-              There is no connection. Go where the signal is better, then try again.
+    <WhatHappened value={{ work, note }}>
+      <TakenPhotos value={Object.values(data.taken)}>
+        <TopBar />
+        {(isPractice || data.isMadeUp) && <p className="practice">{say(data.label ? 'practice.label' : 'practice.before')}</p>}
+        {busy ? (
+          <Screen title={say(busy === 'checking' ? 'common.checking' : 'reading.title')}>
+            <p className="large" role="status">
+              {say(busy === 'checking' ? 'common.moment' : 'reading.help')}
             </p>
-          )}
-          {step.name === 'start' && (
-            <Screen title="Read a pesticide label">
-              <p className="large">Find the English table of crops and doses. It is on the pack, or on the paper inside.</p>
-              <TakePhoto label="Take a photo of the table" onFile={again} />
-            </Screen>
-          )}
-          {step.name === 'look' && (
-            <Screen title={step.side === 'table' ? 'Can you read the small print?' : 'Is this the front of the same pack?'}>
-              <img className="photo" src={step.picture.url} alt="Your photo" />
-              <Button icon="yes" isMain onClick={() => void read(step.side, step.picture)}>
-                Yes, use this photo
-              </Button>
-              <Button icon="again" onClick={() => { window.history.back(); }}>
-                No, take it again
-              </Button>
-            </Screen>
-          )}
-          {step.name === 'problem' && (
-            <ProblemScreen problem={step.problem} onFile={(file) => void look(step.side, file)} onRetry={() => { if (step.picture) void read(step.side, step.picture); }} onSkip={step.side === 'front' ? () => { go({ name: 'crop' }); } : null} />
-          )}
-          {step.name === 'front' && (
-            <Screen title="Now the front of the pack">
-              <p className="large">Look for the product name and the coloured diamond.</p>
-              <TakePhoto label="Take a photo of the front" onFile={(file) => void look('front', file)} />
-              <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
-                I do not have the front
-              </Button>
-            </Screen>
-          )}
-          {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
-          {step.name === 'no crop' && <CannotSay title="Your crop is not on the list" text="cropNotFound" onFile={again} />}
-          {step.name === 'caution' && <CannotSay title="I cannot tell you this one" text="caution" onFile={again} />}
-          {step.name === 'too old' && (
-            <Screen title="Please start again">
-              <p className="large">This visit was open for too long.</p>
-              <TakePhoto label="Take a photo of the table" onFile={again} />
-            </Screen>
-          )}
-          {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
-          {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
-          {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
-          {step.name === 'result' && <ResultScreen result={step.result} go={go} />}
-          {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
-          {step.name === 'tank' && (
-            <TankAnswer
-              tank={step.tank}
-              reply={step.reply}
-              dose={step.result.sentences.find(({ topic }) => topic === 'dose')?.text ?? ''}
-              onTank={(tank) => void send({}, { tank, result: step.result })}
-              onChange={() => { go({ name: 'tank size', result: step.result }); }}
-            />
-          )}
-        </div>
-      )}
-    </TakenPhotos>
+            {busy !== 'checking' && <img className="photo" src={busy.url} alt={say('photo.yours')} />}
+          </Screen>
+        ) : (
+          <Opened value={isNew}>
+          <Heard key={at} value={{ ...sent(data, 'tank' in step ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
+            <div className="step">
+              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
+                <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
+              )}
+              {offlineAt === at && (
+                <p role="alert" className="note">
+                  {/* Nobody checked the words, and they may hold an emergency. */}
+                  {step.name === 'ask' && `${say('ask.notChecked')} `}
+                  {step.name === 'back' && `${say('back.notChecked')} `}
+                  {say('common.offline')}
+                </p>
+              )}
+              {step.name === 'privacy' && <PrivacyScreen />}
+              {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
+              {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
+              {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}
+              {step.name === 'card' && <CardScreen result={step.result} card={step.card} go={go} />}
+              {/* A second alarm begins again, so that its sound is the only one. */}
+              {step.name === 'alarm' && <AlarmScreen key={step.alarm} alarm={step.alarm} />}
+              {step.name === 'start' && (
+                <Screen title={say('start.title')}>
+                  <p className="large">{say('start.help')}</p>
+                  <TakePhoto label="photo.table" onFile={again} />
+                  <Button icon="next" onClick={() => void openSample()}>
+                    {say('judge.open')}
+                  </Button>
+                  <Button icon="lock" onClick={() => { go({ name: 'privacy' }); }}>
+                    {say('privacy.open')}
+                  </Button>
+                </Screen>
+              )}
+              {step.name === 'look' && (
+                <Screen title={say(step.side === 'table' ? 'look.table' : 'look.front')}>
+                  <img className="photo" src={step.picture.url} alt={say('photo.yours')} />
+                  <Button icon="yes" isMain onClick={() => void read(step.side, step.picture)}>
+                    {say('look.yes')}
+                  </Button>
+                  <Button icon="again" onClick={() => { window.history.back(); }}>
+                    {say('look.no')}
+                  </Button>
+                </Screen>
+              )}
+              {step.name === 'problem' && (
+                <ProblemScreen problem={step.problem} onFile={(file) => void look(step.side, file)} onRetry={() => { if (step.picture) void read(step.side, step.picture); }} onSkip={step.side === 'front' ? () => { go({ name: 'crop' }); } : null} />
+              )}
+              {step.name === 'front' && (
+                <Screen title={say('front.title')}>
+                  <p className="large">{say('front.help')}</p>
+                  <TakePhoto label="photo.front" onFile={(file) => void look('front', file)} />
+                  <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
+                    {say('front.missing')}
+                  </Button>
+                </Screen>
+              )}
+              {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
+              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text="cropNotFound" onFile={again} />}
+              {step.name === 'caution' && <CannotSay title="caution.title" text="caution" onFile={again} />}
+              {step.name === 'too old' && (
+                <Screen title={say('old.title')}>
+                  <p className="large">{say('old.help')}</p>
+                  <TakePhoto label="photo.table" onFile={again} />
+                </Screen>
+              )}
+              {step.name === 'strength' && <Strength data={data} step={step} onDone={(answer) => { answerStrength(answer, step.at); }} />}
+              {step.name === 'type' && field && <TypeField field={field} row={row} note={step.notRead?.includes(field) ? 'not read' : step.isAgain ? 'again' : null} onDone={(typed) => { answerField(typed, step); }} onCannot={() => { go({ name: 'caution' }); }} />}
+              {question && <Confirm question={question} data={data} onDone={answerQuestion} />}
+              {step.name === 'result' && <ResultScreen result={step.result} go={go} isPractice={isPractice} />}
+              {step.name === 'tank size' && <TankSize onDone={(litres) => void send({}, { tank: { litres, perAcre: null }, result: step.result })} />}
+              {step.name === 'tank' && (
+                <TankAnswer
+                  tank={step.tank}
+                  reply={step.reply}
+                  dose={step.result.sentences.find(({ topic }) => topic === 'dose')?.text ?? ''}
+                  onTank={(tank) => void send({}, { tank, result: step.result })}
+                  onChange={() => { go({ name: 'tank size', result: step.result }); }}
+                  onBack={() => { go({ name: 'back', ...startBack(step.result, step) }); }}
+                />
+              )}
+            </div>
+          </Heard>
+          </Opened>
+        )}
+      </TakenPhotos>
+    </WhatHappened>
   );
 }

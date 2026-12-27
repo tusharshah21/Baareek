@@ -2,6 +2,7 @@ import { calculateTank, isBackpack, type NoAmount, type Tank, type TankResult } 
 import { Speakable, type ConfirmedRow } from './gate.ts';
 import { numbersMatch } from './numbers.ts';
 import { FIXED_TEXT, ReviewedLanguage, WORDING, type FixedText, type Language } from './text.ts';
+import { brandToSay, gearToSay, isName, isStorage, keepsAll, signalToSay, storageToSay } from './voice.ts';
 import { spokenName } from './words.ts';
 
 export const TOPICS = ['product', 'danger', 'gear', 'dose', 'water', 'waiting', 'reentry', 'storage'] as const;
@@ -38,19 +39,22 @@ function template(label: Speakable, index: number | 'not confirmed' | null, topi
   const wording = WORDING[language];
   switch (topic) {
     case 'product':
-      // A number in a brand name can be heard as a dose, so it is not spoken (SPEC R4).
-      return wording.product(label.brand && !/\p{Nd}/u.test(label.brand) ? label.brand : null);
+      return wording.product(brandToSay(label));
     case 'danger': {
+      const signalWord = signalToSay(label);
       const colour = COLOURS.find((one) => one === label.colour);
-      const parts = [colour && wording.diamond(wording.colours[colour]), label.signalWord && wording.labelSays(endSentence(label.signalWord))];
+      const parts = [colour && wording.diamond(wording.colours[colour]), signalWord && wording.labelSays(endSentence(signalWord))];
       return parts.filter(Boolean).join(' ') || FIXED_TEXT.noDanger[language];
     }
     case 'gear': {
-      const minimum = FIXED_TEXT.gearMinimum[language];
-      return `${minimum} ${label.gear.length === 0 ? FIXED_TEXT.gearNotFound[language] : wording.labelAlsoSays(endSentence(label.gear.join(', ')))}`;
+      const said = gearToSay(label);
+      const isAll = said.length > 0 && said.length === label.gear.length;
+      return [FIXED_TEXT.gearMinimum[language], said.length > 0 && wording.labelAlsoSays(endSentence(said.join(', '))), !isAll && FIXED_TEXT.gearNotFound[language]].filter(Boolean).join(' ');
     }
-    case 'storage':
-      return label.storage ? wording.labelSays(endSentence(label.storage)) : FIXED_TEXT.noStorage[language];
+    case 'storage': {
+      const storage = storageToSay(label);
+      return storage ? wording.labelSays(endSentence(storage)) : FIXED_TEXT.noStorage[language];
+    }
     default: {
       if (index === null) return FIXED_TEXT.cropNotFound[language];
       const [row, words] = index === 'not confirmed' ? [] : [label.rows[index], label.record.words[index]];
@@ -59,8 +63,13 @@ function template(label: Speakable, index: number | 'not confirmed' | null, topi
   }
 }
 
+/** False when the name of the crop or the pest may not be said. */
+export const canSay = ({ crop, pest }: Pick<ConfirmedRow, 'crop' | 'pest'>): boolean => isName(crop) && isName(pest);
+
 type Words = Speakable['record']['words'][number];
 function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Words, language: Language): string {
+  // An amount or advice in the name of a crop or a pest would be heard as the dose.
+  if (!canSay(row)) return FIXED_TEXT.cropNotConfirmed[language];
   const wording = WORDING[language];
   const { dose, water, waiting, reentry } = row;
   const forUse = wording.forUse(spokenName('crop', row.crop, language), spokenName('pest', row.pest, language));
@@ -76,7 +85,8 @@ function rowTemplate(row: ConfirmedRow, words: Words, topic: 'dose' | keyof Word
 /** The one calculation behind both the sentence and the working on the screen. */
 export function tankOf(label: Speakable, index: number, tank: Tank): TankResult {
   const row = label.rows[index];
-  return calculateTank(row?.dose ?? null, row?.water ?? null, tank);
+  // As in rowTemplate: without a name that can be said there is no amount.
+  return calculateTank(row && canSay(row) ? row.dose : null, row?.water ?? null, tank);
 }
 
 /**
@@ -105,7 +115,8 @@ export class Speech {
     if (!label || !Speakable.isReal(label)) return Speech.fixed('caution', ask.language);
     const language = checkedLanguage(ask.language);
     const text = template(label, ask.row, topic, language);
-    const isDraftSafe = draft && label.storage && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language);
+    const printed = storageToSay(label);
+    const isDraftSafe = draft && printed && keepsAll(printed, draft.text) && MODEL_TOPICS.has(topic) && draft.text.trim() !== '' && draft.support >= LOWEST_SUPPORT && numbersMatch(draft.text, [text], language) && isStorage(draft.text.replace(text, 'Lock it.'));
     return new Speech(isDraftSafe ? draft.text : text, language);
   }
 
