@@ -496,7 +496,11 @@ The missed phrases were added after each round, so each number is for new phrase
 - Printed storage text that is not read out has its own sentence. "Could not find" is left for a label without any.
 - The questions of "say it back" are heard, and so is the sentence about the shopkeeper.
 - **Saving a checked label.** Only on localhost, and only what the person typed and confirmed: no photo, no other crop and nothing that only the AI read. The file goes through the same gate again before it is given out. A label from practice mode is marked as made up.
-- The live test of the questions sends text, not voice. It shows what the models find without the keywords, with and without the translation. **Not run.** It is worked out as ₹3.79 with GST, from the published prices and the token count of an old reply.
+- The live test of the questions sends text, not voice. It shows what the models find without the keywords, with and without the translation. Run once on 27 December 2026, 81 phrases:
+  - All 47 emergency and distress phrases raised the right alarm, by the models alone, and also without the translation. The keywords found all 47 too, but the phrases were written for them.
+  - No alarm that was needed came only from the translation. It added a second card to three distress phrases, and one of the three false alarms. The translation stays, by the project owner.
+  - 3 of 34 ordinary questions opened the emergency card, and 12 of the 47 opened both cards where one was expected. The project owner accepts both.
+  - The lowest score for a topic is 0.5, as before. In this run it stops 3 of 6 wrong topics and 4 of 28 right ones. Two of those four open the emergency card anyway. An unsure and harmful question gets the caution, any other unsure question gets "I can only answer questions about this label" with the question buttons.
 - E11 to E17 in `CONSTRAINTS.md` are the test lines that changed for the answers of the project owner.
 
 ### Attack round 16, on the work of the day
