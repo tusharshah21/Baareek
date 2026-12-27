@@ -263,3 +263,10 @@ for (const [width, size] of [[360, '100%'], [360, '200%'], [768, '100%']] as con
     expect((swap?.x ?? 0) + (swap?.width ?? 9999)).toBeLessThanOrEqual(zoom?.x ?? 0);
   });
 }
+
+test('there is a way back to the list from "My crop is not here"', async ({ page }) => {
+  await toCrops(page);
+  await press(page, 'My crop is not here');
+  await press(page, 'Back');
+  await expect(title(page)).toHaveText('Which crop will you spray?');
+});

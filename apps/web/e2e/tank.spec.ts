@@ -70,3 +70,15 @@ test('without printed water there is no amount', async ({ page }) => {
   await press(page, 'Next');
   await expect(page.getByText("I can't work out an amount for your tank.")).toBeVisible();
 });
+
+test('there is a way back to the label from the amount for one tank', async ({ page }) => {
+  await page.goto('/');
+  await press(page, 'No pack? Try a made-up label');
+  await press(page, 'How much for my tank?');
+  await page.getByLabel('15 litres').check();
+  await press(page, 'Next');
+  await press(page, 'Yes, about that many');
+  await expect(title(page)).toHaveText('For one tank');
+  await press(page, 'Back to the label');
+  await expect(title(page)).toHaveText('What the label says');
+});

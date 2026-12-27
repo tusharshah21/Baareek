@@ -348,7 +348,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                 </Screen>
               )}
               {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
-              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text="cropNotFound" onFile={again} />}
+              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text="cropNotFound" onFile={again} onBack={() => { window.history.back(); }} />}
               {step.name === 'caution' && <CannotSay title="caution.title" text="caution" onFile={again} />}
               {step.name === 'too old' && (
                 <Screen title={say('old.title')}>
@@ -369,6 +369,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   onTank={(tank) => void send({}, { tank, result: step.result })}
                   onChange={() => { go({ name: 'tank size', result: step.result }); }}
                   onBack={() => { go({ name: 'back', ...startBack(step.result, step) }); }}
+                  onLabel={() => { go({ name: 'result', result: step.result }); }}
                 />
               )}
             </div>

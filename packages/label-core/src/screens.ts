@@ -104,6 +104,7 @@ export const SCREEN_TEXT = {
   'crop.notRead': t('A crop I could not read', 'एक फ़सल जो पढ़ी नहीं जा सकी', 'చదవలేకపోయిన పంట'),
   'crop.pestNotRead': t('pest not read', 'कीट पढ़ा नहीं जा सका', 'పురుగు పేరు చదవలేకపోయింది'),
   'crop.missing': t('My crop is not here', 'मेरी फ़सल यहाँ नहीं है', 'నా పంట ఇక్కడ లేదు'),
+  'crop.blocked': t('Not safe to read out. Ask an expert.', 'इसे पढ़कर सुनाना सुरक्षित नहीं है। किसी जानकार से पूछें।', 'దీన్ని చదివి వినిపించడం సురక్షితం కాదు. నిపుణుడిని అడగండి.'),
   'crop.missingTitle': t('Your crop is not on the list', 'आपकी फ़सल सूची में नहीं है', 'మీ పంట జాబితాలో లేదు'),
   'caution.title': t('I cannot tell you this one', 'इसके बारे में नहीं बताया जा सकता', 'దీని గురించి చెప్పలేను'),
 
@@ -133,6 +134,7 @@ export const SCREEN_TEXT = {
   'row.waiting.where': t('Look in the column "Waiting period".', '"Waiting period" वाले खाने में देखें।', '"Waiting period" వరుసలో చూడండి.'),
   'row.again': t('Please check this once more. Look at the photo again, then type what you see.', 'कृपया इसे एक बार और जाँचें। फ़ोटो फिर से देखें, फिर जो दिखे वह लिखें।', 'దయచేసి దీన్ని ఇంకోసారి చూడండి. ఫోటోను మళ్ళీ చూసి, కనిపించేది టైప్ చేయండి.'),
   'row.not read': t('I could not read this in the photo. Look at it closely, then type what you see once more.', 'फ़ोटो में यह पढ़ा नहीं जा सका। ध्यान से देखें, फिर जो दिखे वह एक बार और लिखें।', 'ఫోటోలో ఇది చదవలేకపోయింది. దగ్గరగా చూసి, కనిపించేది ఇంకోసారి టైప్ చేయండి.'),
+  'row.why': t('We ask twice to catch mistakes.', 'गलती पकड़ने के लिए हम दो बार पूछते हैं।', 'తప్పులు పట్టుకోవడానికి మేము రెండుసార్లు అడుగుతాము.'),
   'row.find': t('Find the row:', 'यह पंक्ति ढूँढें:', 'ఈ వరుసను వెతకండి:'),
   'row.chosen': t('the row you chose', 'जो पंक्ति आपने चुनी', 'మీరు ఎంచుకున్న వరుస'),
 
@@ -174,6 +176,7 @@ export const SCREEN_TEXT = {
 
   'confirm.crop': t('Is this the crop?', 'क्या यही फ़सल है?', 'పంట ఇదేనా?'),
   'confirm.crop.type': t('Type the crop', 'फ़सल का नाम लिखें', 'పంట పేరు టైప్ చేయండి'),
+  'confirm.crop.why': t('You chose this crop from what the AI read, and the AI can be wrong. Look at the photo.', 'आपने यह फ़सल AI के पढ़े हुए से चुनी, और AI गलत हो सकता है। फ़ोटो देखें।', 'మీరు ఈ పంటను AI చదివిన దాని నుండి ఎంచుకున్నారు, AI తప్పు కావచ్చు. ఫోటో చూడండి.'),
   'confirm.pest': t('Is this the pest?', 'क्या यही कीट है?', 'పురుగు ఇదేనా?'),
   'confirm.pest.type': t('Type the pest', 'कीट का नाम लिखें', 'పురుగు పేరు టైప్ చేయండి'),
   'confirm.pest.help': t('It can be an insect, a disease or a weed.', 'यह कीड़ा, बीमारी या खरपतवार हो सकता है।', 'అది పురుగు, తెగులు లేదా కలుపు కావచ్చు.'),

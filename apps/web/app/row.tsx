@@ -64,8 +64,8 @@ export function TypeField({ field, basis, row, note, onDone, onCannot }: Props) 
   };
   return (
     <Screen title={say(`row.${field}`)}>
-      {note === 'again' && <p className="note">{say('row.again')}</p>}
-      {note === 'not read' && <p className="note">{say('row.not read')}</p>}
+      {note === 'again' && <p className="note">{say('row.again')} {say('row.why')}</p>}
+      {note === 'not read' && <p className="note">{say('row.not read')} {say('row.why')}</p>}
       <p>
         {say('row.find')} <strong>{[row.crop, row.pest].filter(Boolean).join(', ') || say('row.chosen')}</strong>. {say(`row.${field}.where`)}
       </p>

@@ -18,13 +18,19 @@ export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
   return (
     <Screen title={say('crop.title')}>
       <ul className="choices">
-        {rows.map(({ crop, pest }, index) => (
+        {rows.map(({ crop, pest, isBlocked }, index) => (
           <li key={index}>
             <button type="button" className="button" onClick={() => { choose(index); }}>
               <span>
                 <strong>{crop ?? say('crop.notRead')}</strong>
                 <br />
                 {pest ?? say('crop.pestNotRead')}
+                {isBlocked && (
+                  <>
+                    <br />
+                    {say('crop.blocked')}
+                  </>
+                )}
               </span>
               <Icon name="next" />
             </button>
@@ -39,7 +45,7 @@ export function ChooseCrop({ data, go }: { data: Data; go: Go }) {
 }
 
 /** The approved words for a crop that was not read, or for a row that nobody can confirm. */
-export function CannotSay({ title, text, onFile }: { title: ScreenText; text: 'cropNotFound' | 'caution'; onFile: (file: File) => void }) {
+export function CannotSay({ title, text, onFile, onBack }: { title: ScreenText; text: 'cropNotFound' | 'caution'; onFile: (file: File) => void; onBack?: () => void }) {
   const { say, fixed } = useWords();
   return (
     <Screen title={say(title)}>
@@ -47,6 +53,11 @@ export function CannotSay({ title, text, onFile }: { title: ScreenText; text: 'c
       <Listen say={text} isAuto />
       <Call who="farming" />
       <TakePhoto label="photo.again" onFile={onFile} />
+      {onBack && (
+        <Button icon="again" onClick={onBack}>
+          {say('common.back')}
+        </Button>
+      )}
     </Screen>
   );
 }

@@ -51,8 +51,8 @@ const SCREENS: [string, ReactNode][] = [
   ['card', <CardScreen key="1" result={result} card={(['danger', 'gear', 'tank', 'dose', 'waiting'] as const).map((topic) => ({ topic, big: null, text: '', needsHelp: true }))} go={nothing} />],
   ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],
-  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
-  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
+  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} onLabel={nothing} />],
+  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} onLabel={nothing} />],
   ...QUESTIONS.map((question): [string, ReactNode] => [question, <Confirm key="1" question={question} data={EMPTY} onDone={nothing} />]),
   ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField basis="per 10 litres" key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
   ...PROBLEMS.flatMap((problem): [string, ReactNode][] => [
@@ -112,4 +112,30 @@ it('the privacy page says what goes to Sarvam when the app is live, and speaks o
   expect(words(false)).toContain('The words that the app reads aloud go to Sarvam, whose AI makes the voice.');
   expect(words(false)).toContain('The made-up label has no photo to send. Its words and your questions about it go to Sarvam in the same way.');
   for (const text of ['Your photo is made smaller on your phone', 'your voice goes to our server and to Sarvam', 'Sarvam is another company.']) expect(words(false)).toContain(text);
+});
+
+describe('what the screens say while a label is checked', () => {
+  const words = (screen: ReactNode) => wordsOf(renderToStaticMarkup(screen)).replaceAll(/\s+/g, ' ');
+  const row = { crop: 'Brinjal', pest: 'Borer' };
+
+  it('says why a number is asked a second time, and only then', () => {
+    const field = (note: 'again' | 'not read' | null) => words(<TypeField basis={undefined} field="dose" row={row} note={note} onDone={nothing} onCannot={nothing} />);
+    expect(field('again')).toContain('We ask twice to catch mistakes.');
+    expect(field('not read')).toContain('We ask twice to catch mistakes.');
+    expect(field(null)).not.toContain('We ask twice');
+  });
+
+  it('says why the crop is asked after the person picked it', () => {
+    const data: Data = { ...EMPTY, label: { sealed: '', rows: [{ ...row, isBlocked: false }], pack: { brand: null, formulation: null, signalWord: null, colour: null, gear: [], storage: null, strengths: [] } } };
+    expect(words(<Confirm question="crop" data={data} onDone={nothing} />)).toContain('You chose this crop from what the AI read, and the AI can be wrong. Look at the photo.');
+    expect(words(<Confirm question="pest" data={data} onDone={nothing} />)).not.toContain('You chose this crop');
+  });
+
+  it('a blocked row says so in the list, before anyone picks it', () => {
+    const data: Data = { ...EMPTY, label: { sealed: '', rows: [{ ...row, isBlocked: false }, { crop: 'Citrus', pest: 'Mites', isBlocked: true }], pack: { brand: null, formulation: null, signalWord: null, colour: null, gear: [], storage: null, strengths: [] } } };
+    const html = renderToStaticMarkup(<ChooseCrop data={data} go={nothing} />).split('<li>');
+    expect(html[1]).not.toContain('Not safe to read out');
+    expect(html[2]).toContain('Citrus');
+    expect(html[2]).toContain('Not safe to read out. Ask an expert.');
+  });
 });
