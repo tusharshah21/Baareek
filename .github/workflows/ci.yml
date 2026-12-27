@@ -26,4 +26,20 @@ jobs:
       - run: pnpm --filter web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: pnpm test:a11y
-      - run: pnpm mutation
+  # Beside the other checks, each half on its own computer. All in one job they took up to 45 minutes, and then the job was stopped.
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [dose, rest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm mutation:${{ matrix.half }}
