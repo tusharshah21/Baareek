@@ -396,3 +396,49 @@ test('an error page from the server points to Emergency, and is not called a los
   await expect(page.getByRole('alert').filter({ hasText: 'press Emergency' })).toBeVisible();
   await expect(page.getByText('There is no connection.')).toBeHidden();
 });
+
+test('distress that was playing when Emergency was opened goes on after the card is closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const sounds: HTMLMediaElement[] = [];
+    Object.assign(window, { sounds });
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'play')?.value as () => Promise<void>;
+    HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+      this.loop = true;
+      if (!sounds.includes(this)) sounds.push(this);
+      return real.call(this);
+    };
+  });
+  const isPlaying = () => page.evaluate(() => (window as unknown as { sounds: HTMLMediaElement[] }).sounds.at(-1)?.paused === false);
+  await toAsk(page);
+  await replyWith(page, { next: 'alarm', alarm: 'distress' });
+  await speak(page);
+  await expect(title(page)).toHaveText('You are not alone');
+  await expect.poll(isPlaying).toBe(true);
+  await page.locator('.top .emergency').click();
+  await expect.poll(isPlaying).toBe(false);
+  await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
+  await expect.poll(isPlaying).toBe(true);
+});
+
+test('a page that must load again waits until the emergency card is closed', async ({ page }) => {
+  await page.goto('/');
+  let release: () => void = () => undefined;
+  await page.route('**/api/read', async (route) => {
+    await new Promise<void>((resolve) => { release = resolve; });
+    await route.fulfill({ status: 409, json: { problem: 'reload' } });
+  });
+  await page.evaluate(() => { Object.assign(window, { isSame: true }); });
+  const isSame = () => page.evaluate(() => 'isSame' in window);
+  await page.locator('input[capture]').setInputFiles(await phonePhoto(page));
+  const asked = page.waitForRequest('**/api/read');
+  await press(page, 'Yes, use this photo');
+  await asked;
+  await page.locator('.top .emergency').click();
+  release();
+  await page.waitForTimeout(500);
+  const card = page.getByRole('dialog', { name: 'Emergency' });
+  await expect(card).toBeVisible();
+  expect(await isSame()).toBe(true);
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect.poll(isSame).toBe(false);
+});

@@ -244,3 +244,19 @@ it('a harmful plan is never "understood", even with the right number', async () 
   expect(await answer({})).toEqual({ next: 'understood' });
   expect(await answer({ harmful: 0.95 })).toEqual({ next: 'once more' });
 });
+
+describe('a language that the screens do not have', () => {
+  it.each([
+    ['Tamil', 'ta-IN', 'என் மகன் மருந்தை குடித்துவிட்டான்'], ['Kannada', 'kn-IN', 'ನನ್ನ ಮಗ ಔಷಧಿ ಕುಡಿದಿದ್ದಾನೆ'], ['Bengali', 'bn-IN', 'আমার ছেলে ওষুধ খেয়ে ফেলেছে'], ['Gujarati', 'gu-IN', 'મારા દીકરાએ દવા પી લીધી'],
+    ['Punjabi', 'pa-IN', 'ਮੇਰੇ ਪੁੱਤਰ ਨੇ ਦਵਾਈ ਪੀ ਲਈ'], ['Malayalam', 'ml-IN', 'എന്റെ മകൻ മരുന്ന് കുടിച്ചു'], ['Odia', 'od-IN', 'ମୋ ପୁଅ ଔଷଧ ପିଇଦେଲା'], ['Urdu', 'ur-IN', 'میرے بیٹے نے دوا پی لی'],
+  ])('%s is checked in English too', async (_, code, hears) => {
+    const { sarvam, sent } = sarvamThat({ hears, direct: { emergency: 0.25 }, english: { emergency: 0.95 } });
+    expect(await answerQuestion({ sarvam, clip: CLIP, body: await about() })).toEqual({ next: 'alarm', alarm: 'emergency' });
+    expect(sent.find(({ path }) => path === '/translate')?.body).toMatchObject({ source_language_code: code });
+  });
+
+  it('is not answered when nothing can translate it', async () => {
+    expect(await ask({ hears: '薬はどのくらいですか' })).toEqual({ next: 'not checked' });
+    expect(await ask({ hears: '薬はどのくらいですか', direct: { emergency: 0.95 } })).toEqual({ next: 'alarm', alarm: 'emergency' });
+  });
+});

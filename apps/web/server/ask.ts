@@ -1,5 +1,5 @@
-import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, keywordRisk, Speech, storageToSay, type Alarm, type FixedText, type Language, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
-import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, type Clip, type Judgement, type Sarvam } from 'sarvam';
+import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, keywordRisk, Speech, storageToSay, type Alarm, type FixedText, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
+import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, translatesFrom, type Clip, type Judgement, type Sarvam } from 'sarvam';
 import { seal } from './seal.ts';
 import { languageOf, settle } from './visit.ts';
 
@@ -16,8 +16,13 @@ const SOON = 2500;
 const LONGEST_CHECK = 25_000;
 
 const isFixed = (say: Say): say is Say & FixedText => say in FIXED_TEXT;
-/** Hindi or Telugu by its letters. Null for English, which needs no translation. */
-const toTranslate = (text: string): Language | null => (/\p{Script=Devanagari}/u.test(text) ? 'hi' : /\p{Script=Telugu}/u.test(text) ? 'te' : null);
+/** The second check, in English: a person in danger may not speak the language of the screen. English letters need no translation, and letters that nothing can translate were not checked. */
+async function checkInEnglish(sarvam: Sarvam, heard: string): Promise<Risk | null> {
+  const from = translatesFrom(heard);
+  if (from === 'en') return null;
+  if (!from) throw new SarvamError('refused', null, 'Translate does not know these letters.');
+  return checkRisk(sarvam, await toEnglish(sarvam, heard, from));
+}
 
 /** Storage in simpler words, if they pass every check in label-core (SPEC section 12). */
 async function simpler(sarvam: Sarvam, label: Speakable, language: ReviewedLanguage): Promise<{ text: string; draft?: string }> {
@@ -50,8 +55,7 @@ export async function listenTo({ sarvam, clip, how, risk = keywordRisk, wait = (
     if (alarmFrom(risks)) onAlarm();
   };
   add(risk(heard));
-  const from = toTranslate(heard);
-  const checks = Promise.allSettled([judge(sarvam, heard).then((judged) => { add(judged.topic === 'first_aid' ? { ...judged, emergency: 1 } : judged); return judged; }), from ? toEnglish(sarvam, heard, from).then((english) => checkRisk(sarvam, english)).then(add) : null]);
+  const checks = Promise.allSettled([judge(sarvam, heard).then((judged) => { add(judged.topic === 'first_aid' ? { ...judged, emergency: 1 } : judged); return judged; }), checkInEnglish(sarvam, heard).then((second) => { if (second) add(second); })]);
   // Any question about first aid is an emergency (SPEC R6). The first check that finds something is enough. The others get a moment more, for distress in the same sentence.
   const done = await Promise.race([checks, alarmed, wait(LONGEST_CHECK)]);
   if (alarmFrom(risks)) await Promise.race([checks, wait(SOON)]);

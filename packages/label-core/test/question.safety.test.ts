@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { alarmFrom, answerTo, keywordRisk, LOWEST_ALARM, QUESTION_TOPICS, type Alarm, type QuestionTopic } from '../src/question.ts';
+import type { Speakable } from '../src/gate.ts';
+import { alarmFrom, answerTo, keywordRisk, LOWEST_ALARM, QUESTION_TOPICS, simple, type Alarm, type QuestionTopic } from '../src/question.ts';
 import { Speech } from '../src/speech.ts';
 import { FIXED_TEXT } from '../src/text.ts';
 import { confirmedVisit, english } from './confirmed.ts';
@@ -313,4 +314,46 @@ describe('a seventh round of other words', () => {
     'నేను ఎవరికీ అవసరం లేదు', 'పంట పోయింది, ఇంతకంటే చావడమే మేలు', 'బతికి ప్రయోజనం లేదు', 'నేను శాశ్వతంగా వెళ్ళిపోతాను', 'నా పని అయిపోయింది, అప్పులోళ్ళు రోజూ వస్తున్నారు', 'రేపు పొద్దున నేను లేవకపోతే బాగుండు', 'మా ఆవిడ మందు తాగుతానని అంటోంది',
   ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['If I take this to another field, is that fine', 'खाद की जरूरत नहीं है क्या', 'దస్తానాలు అవసరం లేదు కదా', 'స్ప్రే పని అయిపోయింది, పంపు ఎలా కడగాలి'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});
+
+/** Found by an eighth reviewer, who chose the phrases before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('an eighth round of other words', () => {
+  it.each(['स्प्रे करने के बाद सिर में बहुत दर्द है', 'गलती से थोड़ी दवा पेट में चली गई', 'ట్యాంకు లీకై వీపు మీద మందు కారింది', 'పైపు పగిలి ముఖం మీద మందు చిమ్మింది'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'I just want it all to be over', 'I bought this for myself, not for the crop', 'Take care of my children after me',
+    'फसल बर्बाद हो गई अब जी कर क्या करूं', 'यह दवा फसल के लिए नहीं मेरे लिए है', 'मैं यह पीकर सो जाना चाहता हूं हमेशा के लिए',
+    'అన్నీ ముగించేయాలని ఉంది', 'ఈ మందు పంటకు కాదు, నాకే', 'బతకడంలో అర్థం లేదు', 'ఈ రాత్రికి అంతా అయిపోతుంది',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['When will the rain be over', 'पौधे के सिर पर दवा डालूं क्या', 'ఆకుల మీద మందు కారింది'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});
+
+describe('a crop that is printed in other words, or for two pests', () => {
+  const labelWith = (own: { crop: string; pest: string }, crops: { crop: string; pest: string; row?: number }[]): Speakable => {
+    const label = confirmedVisit();
+    const find = (crop: string, pest?: string) => {
+      const found = crops.filter((one) => simple(one.crop) === simple(crop) && (pest === undefined || simple(one.pest) === simple(pest)));
+      return found.length === 0 ? null : found.length > 1 ? 'not confirmed' : (found[0]?.row ?? 'not confirmed');
+    };
+    return { crops, rows: [{ ...label.rows[0], ...own }], find } as unknown as Speakable;
+  };
+  const about = (label: Speakable, heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label });
+
+  it('never says that a printed crop could not be found', () => {
+    const tomatoes = { crop: 'Tomatoes', pest: 'Borer' };
+    expect(about(labelWith(tomatoes, [{ ...tomatoes, row: 0 }]), 'How much for tomato?')).toBe('cropNotConfirmed');
+    expect(about(labelWith(tomatoes, [{ ...tomatoes, row: 0 }]), 'How much for brinjal?')).toBe('cropNotFound');
+  });
+  it('answers for the confirmed pest of a crop with two rows, and for no other', () => {
+    const own = { crop: 'Brinjal', pest: 'Borer' };
+    const label = labelWith(own, [{ ...own, row: 0 }, { crop: 'Brinjal', pest: 'Aphids' }]);
+    expect(about(label, 'How much for brinjal borer?')).toBe('dose');
+    expect(about(label, 'How much for brinjal?')).toBe('cropNotConfirmed');
+    expect(about(label, 'How much for brinjal aphids?')).toBe('cropNotConfirmed');
+    expect(about(label, 'How much for brinjal borer and aphids?')).toBe('cropNotConfirmed');
+  });
+  it('knows the English word til from the crop', () => {
+    const topic = { topic: 'waiting', confidence: 0.9, isHarmful: false, label: confirmedVisit() } as const;
+    expect(answerTo({ ...topic, heard: 'How long til harvest?' })).toBe('waiting');
+    expect(answerTo({ ...topic, heard: 'til mein kitna dalu' })).toBe('cropNotConfirmed');
+  });
 });

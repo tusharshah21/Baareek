@@ -44,6 +44,12 @@ const sent = ({ label, row, strengths, typings, isSecondTry, answers }: Data, ta
 /** Only reviewed languages (SPEC R12). With one, there is nothing to ask. */
 const OFFERED = offeredLanguages().map(({ language }) => language);
 
+/** Not while the emergency card is open: loading the page again would close it. */
+function reload(): void {
+  if (document.querySelector('dialog[open]')) document.addEventListener('close', () => { window.location.reload(); }, { capture: true, once: true });
+  else window.location.reload();
+}
+
 export function Visit({ isPractice }: { isPractice: boolean }) {
   const [language, setLanguage] = useState<Language | null>(OFFERED.length === 1 ? (OFFERED[0] ?? null) : null);
   useEffect(() => {
@@ -165,7 +171,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     if (reply === 'back') return;
     if ('problem' in reply) {
       if (reply.problem === 'reload') {
-        window.location.reload();
+        reload();
         return;
       }
       if (reply.problem === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });
@@ -210,7 +216,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     // Too slow, or an error page, is not offline: the note must point to Emergency.
     if (!reply && !running.current?.hasReached) setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
-      if (reply?.problem === 'reload') window.location.reload();
+      if (reply?.problem === 'reload') reload();
       else go({ name: 'ask', result, note: 'ask.notChecked' });
     } else if (reply.next === 'alarm') raise(reply.alarm);
     else if (reply.next === 'answer') go({ name: 'answer', result, answer: reply });
@@ -229,7 +235,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     if (reply === 'back') return;
     if (!reply && !running.current?.hasReached) setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
-      if (reply?.problem === 'reload') window.location.reload();
+      if (reply?.problem === 'reload') reload();
       else go({ ...back, name: 'back', note: 'back.notChecked' });
     } else if (reply.next === 'alarm') raise(reply.alarm);
     else if (reply.next === 'start again') go({ name: 'too old' }, { ...NOTHING, taken: data.taken });

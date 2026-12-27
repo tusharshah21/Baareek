@@ -45,13 +45,19 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
     };
   }, []);
 
+  /** An alarm whose sound was stopped by the emergency card goes on as soon as the card is closed. */
+  const waitIfCovered = (made: HTMLAudioElement | null) => { if (isAlarm && !made?.ended && document.querySelector('dialog[open]')) isWaiting.current = true; };
+
   const load = async (): Promise<HTMLAudioElement> => {
     const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language, isSlow }), signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error('no sound');
     note(response);
     const made = new Audio(URL.createObjectURL(await response.blob()));
     made.addEventListener('playing', () => { setState('playing'); });
-    made.addEventListener('pause', () => { setState(made.ended ? 'ended' : 'paused'); });
+    made.addEventListener('pause', () => {
+      setState(made.ended ? 'ended' : 'paused');
+      waitIfCovered(made);
+    });
     made.addEventListener('ended', () => { setState('ended'); });
     return made;
   };
@@ -70,10 +76,9 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
         audio.current = await load();
       }
       if (!isHere.current) return;
-      // An alarm whose sound was stopped by the emergency card plays as soon as the card is closed.
       const isCovered = document.querySelector('dialog[open]') !== null;
       if (turn !== stops && (!isAlarm || isCovered || current?.paused === false)) {
-        isWaiting.current = isAlarm && isCovered;
+        waitIfCovered(audio.current);
         setState('paused');
         return;
       }
@@ -81,7 +86,9 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
       await current.play();
     } catch (error) {
       // Some phones want a new tap when the sound took long to arrive. It is here now, so the next tap plays it.
-      setState(audio.current && error instanceof DOMException && error.name === 'NotAllowedError' ? 'paused' : 'failed');
+      // Or it was stopped before it began.
+      waitIfCovered(audio.current);
+      setState(audio.current && error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name) ? 'paused' : 'failed');
     }
   };
 
