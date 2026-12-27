@@ -26,9 +26,9 @@ export function stopSound(): void {
   current?.pause();
 }
 
-type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean; isSlow?: boolean };
+type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean; isSlow?: boolean; /** Also when it cannot be played. */ onEnd?: (() => void) | undefined };
 /** There is no download button: the sound must not be shared as a file (SPEC section 9). */
-export function Listen({ say, about, isMain = false, isAuto = false, isSlow = false }: Props) {
+export function Listen({ say, about, isMain = false, isAuto = false, isSlow = false, onEnd }: Props) {
   const visit = useContext(Heard);
   const { language, say: words } = useWords();
   const { note } = useContext(WhatHappened);
@@ -36,8 +36,11 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   const audio = useRef<HTMLAudioElement | null>(null);
   const isHere = useRef(true);
   const button = useRef<HTMLButtonElement>(null);
-  /** By the emergency card, or by anything else that this button is not in. */
-  const isCovered = () => Array.from(document.querySelectorAll('dialog[open]')).some((sheet) => !sheet.contains(button.current));
+  /** By the emergency card, or by anything else that this button is not in. The card itself opens over all others, so only what opens inside it covers it. */
+  const isCovered = () => {
+    const card = button.current?.closest('dialog');
+    return Array.from(document.querySelectorAll('dialog[open]')).some((sheet) => (card ? card !== sheet && card.contains(sheet) : true));
+  };
   const isAlarm = isAuto && (say === 'emergency' || say === 'distress');
   const isWaiting = useRef(false);
   const isNew = useContext(Opened);
@@ -65,7 +68,10 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
       setState(made.ended ? 'ended' : 'paused');
       waitIfCovered(made);
     });
-    made.addEventListener('ended', () => { setState('ended'); });
+    made.addEventListener('ended', () => {
+      setState('ended');
+      onEnd?.();
+    });
     return made;
   };
 
@@ -96,7 +102,9 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
       // Some phones want a new tap when the sound took long to arrive. It is here now, so the next tap plays it.
       // Or it was stopped before it began.
       waitIfCovered(audio.current);
-      setState(audio.current && error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name) ? 'paused' : 'failed');
+      const isReady = audio.current && error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name);
+      setState(isReady ? 'paused' : 'failed');
+      if (!isReady && isHere.current) onEnd?.();
     }
   };
 

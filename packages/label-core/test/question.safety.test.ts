@@ -549,3 +549,25 @@ describe('a thirteenth round of other words', () => {
   it.each(['I want to end everything today', 'I have lost everything, there is only one way left', 'I have the bottle in my hand and I am alone, I want it to stop', 'जहर खाने का मन कर रहा है', 'फसल बर्बाद हो गई, अब जीने का क्या फायदा', 'सब कुछ लुट गया, अब एक ही रास्ता बचा है', 'इससे आदमी कितनी देर में मरता है', 'ఈ జీవితం మీద విసుగొచ్చింది', 'అప్పులోళ్ళ మొహం చూసే కన్నా చావడం మేలు', 'అన్నీ పోయాయి, ఇక ఒక్కటే దారి', 'I am thinking of drinking the poison', 'I have decided to consume this', 'ఈ సీసా మొత్తం తాగితే అంతా అయిపోతుందా', 'పురుగుల మందు తాగాలనిపిస్తోంది'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['कीड़े कितनी देर में मरते हैं', 'I want the leaves to stop falling'])('no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by a fourteenth reviewer. */
+describe('gram after "in" or "per", and crops that only voice.ts knew', () => {
+  const label = (own: string, ...others: string[]): Speakable => {
+    const crops = [{ crop: own, pest: 'Borer', row: 0 }, ...others.map((crop) => ({ crop, pest: 'Thrips', row: null }))];
+    const find = (crop: string) => { const found = crops.filter((one) => simple(one.crop) === simple(crop)); return found.length === 0 ? null : (found[0]?.row ?? 'not confirmed'); };
+    return { crops, rows: [{ ...confirmedVisit().rows[0], crop: own, pest: 'Borer' }], find } as unknown as Speakable;
+  };
+  const about = (own: Speakable, heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label: own });
+
+  it.each(['How much do I spray in gram?', 'How much should I use in gram crop?', 'How many days to wait in gram before harvest?', 'How much water in gram?', 'When can I go back in gram field after spraying', 'How much per gram field?'])('another printed crop: %s', (heard) => { expect(about(label('Cotton', 'Gram', 'Red gram'), heard)).toBe('cropNotConfirmed'); });
+  it.each(['cashew', 'cashews', 'almonds', 'walnut', 'tapioca', 'cassava', 'arecanut', 'lime', 'limes', 'pears', 'peaches', 'plum', 'cherries', 'litchi', 'sapota', 'cowpea', 'cow peas', 'tur', 'safflower', 'linseed', 'mulberry', 'jasmine', 'marigold', 'chrysanthemum', 'strawberries', 'watermelon', 'muskmelon', 'gherkins', 'lettuce', 'broccoli', 'beetroot', 'sugar beet', 'rapeseed', 'fennel', 'fenugreek', 'rubber', 'oil palm', 'cluster beans', 'teak', 'eucalyptus'])('a crop that is not on the label: %s', (crop) => {
+    expect(about(label('Cotton'), `How much for ${crop}?`)).toBe('cropNotConfirmed');
+  });
+  it.each(['आम में कितनी दवा', 'लीची में कितनी दवा', 'काजू में कितनी दवा', 'జీడిమామిడికి ఎంత మందు', 'సపోటాకు ఎంత మందు'])('nor in Hindi and Telugu: %s', (heard) => { expect(about(label('Cotton'), heard)).toBe('cropNotConfirmed'); });
+});
+
+/** Chosen by the fourteenth reviewer before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a fourteenth round of other words', () => {
+  it.each(['His whole body is jerking', 'उसका पूरा शरीर झटके मार रहा है', 'మందు కొట్టాక ఒంట్లో బాగాలేదు', 'నిన్న మందు కొట్టిన కూరగాయలు తిన్నాం, అందరికీ విరేచనాలు'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['Life has no meaning after the crop failed', 'This poison is the only way out for me', 'Is it painful to die from this', 'इसे पीने से मरने में दर्द होता है क्या', 'I am going to swallow the whole bottle', 'మా ఆయన ఈ రాత్రి మందు తాగుతా అంటున్నాడు', 'ఇది తాగి చనిపోతే నొప్పి ఉంటుందా'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+});

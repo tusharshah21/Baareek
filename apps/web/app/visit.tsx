@@ -302,7 +302,8 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
               {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}
               {step.name === 'card' && <CardScreen result={step.result} card={step.card} go={go} />}
-              {step.name === 'alarm' && <AlarmScreen alarm={step.alarm} />}
+              {/* A second alarm begins again, so that its sound is the only one. */}
+              {step.name === 'alarm' && <AlarmScreen key={step.alarm} alarm={step.alarm} />}
               {step.name === 'start' && (
                 <Screen title={say('start.title')}>
                   <p className="large">{say('start.help')}</p>

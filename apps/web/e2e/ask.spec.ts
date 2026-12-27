@@ -59,7 +59,7 @@ test('distress opens the help lines only', async ({ page }) => {
   await expectGoodScreen(page);
 });
 
-test('both show the emergency first, and only one of them is played', async ({ page }) => {
+test('both show the emergency first, and are played one after the other', async ({ page }) => {
   await toAsk(page);
   await replyWith(page, { next: 'alarm', alarm: 'both' });
   const asked: string[] = [];
@@ -68,6 +68,11 @@ test('both show the emergency first, and only one of them is played', async ({ p
   await expect(page.locator('main a[href="tel:112"]').first()).toBeVisible();
   await expect(page.locator('main a[href="tel:14416"]')).toBeVisible();
   await expect.poll(() => asked).toEqual(['emergency']);
+  await expect(page.locator('main').getByRole('button', { name: 'Pause' })).toHaveCount(1);
+  expect(asked).toEqual(['emergency']);
+  // SPEC R7: the kind words are heard too, without a tap.
+  await expect.poll(() => asked, { timeout: 15_000 }).toEqual(['emergency', 'distress']);
+  await expect(page.locator('main').getByRole('button', { name: 'Pause' })).toHaveCount(1);
 });
 
 test('a question that could not be checked points to Emergency, and to the common questions', async ({ page }) => {
@@ -373,7 +378,7 @@ test('distress that was still loading when Emergency was opened is played after 
   await replyWith(page, { next: 'alarm', alarm: 'distress' });
   let release: () => void = () => undefined;
   await page.route('**/api/speak', async (route) => {
-    await new Promise<void>((resolve) => { release = resolve; });
+    if ((route.request().postDataJSON() as { say: string }).say === 'distress') await new Promise<void>((resolve) => { release = resolve; });
     await route.continue();
   });
   const before = await plays();
@@ -381,13 +386,15 @@ test('distress that was still loading when Emergency was opened is played after 
   await speak(page);
   await asked;
   await page.locator('.top .emergency').click();
+  // The card plays its own message.
+  await expect.poll(plays).toBe(before + 1);
   const arrived = page.waitForResponse('**/api/speak');
   release();
   await arrived;
   await page.waitForTimeout(500);
-  expect(await plays()).toBe(before);
+  expect(await plays()).toBe(before + 1);
   await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
-  await expect.poll(plays).toBe(before + 1);
+  await expect.poll(plays).toBe(before + 2);
 });
 
 test('an error page from the server points to Emergency, and is not called a lost connection', async ({ page }) => {
@@ -409,7 +416,8 @@ test('distress that was playing when Emergency was opened goes on after the card
       return real.call(this);
     };
   });
-  const isPlaying = () => page.evaluate(() => (window as unknown as { sounds: HTMLMediaElement[] }).sounds.at(-1)?.paused === false);
+  // The sound of the alarm is the first one. The card has its own.
+  const isPlaying = () => page.evaluate(() => (window as unknown as { sounds: HTMLMediaElement[] }).sounds[0]?.paused === false);
   await toAsk(page);
   await replyWith(page, { next: 'alarm', alarm: 'distress' });
   await speak(page);

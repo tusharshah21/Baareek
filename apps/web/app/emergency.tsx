@@ -10,7 +10,7 @@ import { Button, Icon } from './ui.tsx';
 export const TakenPhotos = createContext<string[]>([]);
 
 /** What to do now, in fixed words, with the photos for the doctor (SPEC R6). */
-export function EmergencyCard({ isAuto = false }: { isAuto?: boolean }) {
+export function EmergencyCard({ isAuto = false, onEnd }: { isAuto?: boolean; onEnd?: () => void }) {
   const photos = useContext(TakenPhotos);
   const { say, fixed } = useWords();
   return (
@@ -18,7 +18,7 @@ export function EmergencyCard({ isAuto = false }: { isAuto?: boolean }) {
       <p className="large">{fixed('emergency')}</p>
       <Call who="emergency" isMain />
       <Call who="poisons" />
-      <Listen say="emergency" isAuto={isAuto} />
+      <Listen say="emergency" isAuto={isAuto} onEnd={onEnd} />
       {photos.length > 0 && <p>{say('emergency.photo')}</p>}
       {photos.map((url) => (
         <img key={url} className="for-doctor" src={url} alt={say('emergency.photoName')} />

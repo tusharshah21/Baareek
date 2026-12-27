@@ -44,7 +44,7 @@ export function CannotSay({ title, text, onFile }: { title: ScreenText; text: 'c
   return (
     <Screen title={say(title)}>
       <p className="large">{fixed(text)}</p>
-      <Listen say={text} />
+      <Listen say={text} isAuto />
       <Call who="farming" />
       <TakePhoto label="photo.again" onFile={onFile} />
     </Screen>

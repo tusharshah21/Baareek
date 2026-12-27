@@ -129,3 +129,19 @@ test('the emergency card says so when it cannot play', async ({ page }) => {
   await expect(card(page).getByRole('alert')).toContainText('I cannot play the sound now.');
   await expect(card(page).getByRole('link', { name: 'Call 112' })).toBeVisible();
 });
+
+test('Emergency plays its message from the large photo too', async ({ page }) => {
+  await toRow(page);
+  await page.getByRole('button', { name: 'Make it bigger' }).click();
+  await page.locator('.viewer .emergency').click();
+  await expect(card(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+  await press(page, 'I need to talk to someone');
+  await expect(page.getByRole('dialog', { name: 'You are not alone' }).getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test('the caution is played when nobody can read the label (SPEC R3)', async ({ page }) => {
+  await toRow(page);
+  const spoken = page.waitForRequest('**/api/speak');
+  await press(page, "I can't read it");
+  expect((await spoken).postDataJSON()).toMatchObject({ say: 'caution' });
+});

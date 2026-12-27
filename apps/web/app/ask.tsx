@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { ScreenText } from 'label-core';
 import { Call } from './call.tsx';
 import { DistressCard, EmergencyCard, Talk } from './emergency.tsx';
@@ -66,13 +67,14 @@ export function AnswerScreen({ result, answer, go }: { result: Result; answer: A
 /** Opened by a question that sounds like an emergency or distress. It says nothing about the product (SPEC R6, R7). */
 export function AlarmScreen({ alarm }: { alarm: Extract<Step, { name: 'alarm' }>['alarm'] }) {
   const { say } = useWords();
+  /** With both, the kind words follow as soon as the emergency words have ended. */
+  const [isNext, setIsNext] = useState(false);
   return (
-    // A second alarm begins again, so that its sound is the only one.
-    <Screen key={alarm} title={say(alarm === 'distress' ? 'emergency.talkTitle' : 'emergency.button')}>
-      {alarm !== 'distress' && <EmergencyCard isAuto />}
+    <Screen title={say(alarm === 'distress' ? 'emergency.talkTitle' : 'emergency.button')}>
+      {alarm !== 'distress' && <EmergencyCard isAuto onEnd={() => { setIsNext(true); }} />}
       {alarm === 'emergency' && <Talk />}
       {alarm === 'both' && <h2>{say('emergency.talkTitle')}</h2>}
-      {alarm !== 'emergency' && <DistressCard isAuto={alarm === 'distress'} />}
+      {alarm !== 'emergency' && <DistressCard key={String(isNext)} isAuto={alarm === 'distress' || isNext} />}
       <Button icon="again" onClick={() => { window.history.back(); }}>
         {say('common.back')}
       </Button>
