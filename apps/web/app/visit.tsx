@@ -1,6 +1,6 @@
 'use client';
 
-import { offeredLanguages, type Alarm, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
+import { offeredLanguages, screenLanguages, type Alarm, type Language, type StrengthAnswer, type Tank, type Typing } from 'label-core';
 import { useEffect, useRef, useState } from 'react';
 import type { AskReply } from '../server/ask.ts';
 import type { BackReply } from '../server/back.ts';
@@ -15,7 +15,7 @@ import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
 import { MadeUp, WhatHappened, workIn } from './judge.tsx';
-import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
+import { ChooseLanguage, ChooseVoice, InLanguage, InVoice, useWords } from './language.tsx';
 import { EMERGENCY_OPENS, Heard, Opened } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { PrivacyScreen } from './privacy.tsx';
@@ -42,7 +42,8 @@ const sent = ({ label, row, strengths, typings, isSecondTry, answers }: Data, ta
 });
 
 /** Only reviewed languages (SPEC R12). With one, there is nothing to ask. */
-const OFFERED = offeredLanguages().map(({ language }) => language);
+const OFFERED = screenLanguages();
+const VOICES = offeredLanguages().map(({ language }) => language);
 
 /** Not while the emergency card is open: loading the page again would close it. */
 function reload(): void {
@@ -52,19 +53,22 @@ function reload(): void {
 
 export function Visit({ isPractice }: { isPractice: boolean }) {
   const [language, setLanguage] = useState<Language | null>(OFFERED.length === 1 ? (OFFERED[0] ?? null) : null);
+  const [voice, setVoice] = useState<Language | null>(null);
   useEffect(() => {
     if (language) document.documentElement.lang = language;
   }, [language]);
   return (
     <InLanguage value={language ?? OFFERED[0] ?? 'en'}>
-      {language ? (
-        <Flow isPractice={isPractice} />
-      ) : (
-        <>
-          <TopBar />
-          <ChooseLanguage languages={OFFERED} onChoose={setLanguage} />
-        </>
-      )}
+      <InVoice value={{ voice, voices: VOICES, choose: setVoice }}>
+        {language ? (
+          <Flow isPractice={isPractice} />
+        ) : (
+          <>
+            <TopBar />
+            <ChooseLanguage languages={OFFERED} onChoose={setLanguage} />
+          </>
+        )}
+      </InVoice>
     </InLanguage>
   );
 }
@@ -308,6 +312,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                 <Screen title={say('start.title')}>
                   <p className="large">{say('start.help')}</p>
                   <TakePhoto label="photo.table" onFile={again} />
+                  <ChooseVoice />
                   <Button icon="next" onClick={() => void openSample()}>
                     {say('judge.open')}
                   </Button>

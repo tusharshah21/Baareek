@@ -10,7 +10,7 @@ import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
 import { JudgePanel, MadeUp, WhatHappened, workIn } from '../app/judge.tsx';
-import { ChooseLanguage, InLanguage } from '../app/language.tsx';
+import { ChooseLanguage, ChooseVoice, InLanguage, InVoice } from '../app/language.tsx';
 import { Pictures } from '../app/pictures.tsx';
 import { PrivacyScreen } from '../app/privacy.tsx';
 import { ProblemScreen, type Problem } from '../app/problem.tsx';
@@ -95,4 +95,11 @@ describe('judge mode when the app is live', () => {
     expect(words(false)).toContain('Only this label is made up. The voice and the answers are real.');
     expect(words(true)).toContain('Practice. This is a made-up label, not your photo.');
   });
+});
+
+it('the voice is chosen apart from the screens, and there is no choice while only one is checked', () => {
+  const page = (voices: Language[]) => renderToStaticMarkup(<InVoice value={{ voice: 'hi', voices, choose: nothing }}><ChooseVoice /></InVoice>);
+  expect(page(['en'])).toBe('');
+  expect(wordsOf(page(['en', 'hi']))).toMatch(/Language of the voice.*English.*हिन्दी/);
+  expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
 });

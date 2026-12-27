@@ -6,8 +6,8 @@ import { Speakable, type Confirmation } from '../src/gate.ts';
 import { parseReading, type Reading } from '../src/label.ts';
 import { numbersMatch } from '../src/numbers.ts';
 import { Speech, TOPICS, type Topic } from '../src/speech.ts';
-import { FIXED_TEXT, HELPLINES, offeredLanguages, ReviewedLanguage, type FixedText, type Language, type LanguageReview } from '../src/text.ts';
-import { WORD_LIST, wordsFrom, spokenName, type Word } from '../src/words.ts';
+import { FIXED_TEXT, HELPLINES, offeredLanguages, ReviewedLanguage, screenLanguages, type FixedText, type Language, type LanguageReview } from '../src/text.ts';
+import { VOICE_NAMES, WORD_LIST, wordsFrom, spokenName, type Word } from '../src/words.ts';
 
 const LANGUAGES: Language[] = ['en', 'hi', 'te'];
 const review = (language: Language, change: Partial<LanguageReview> = {}): LanguageReview => ({ language, reviewer: 'native-speaker-1', date: '2026-12-26', emergency: true, distress: true, templates: true, ...change });
@@ -96,6 +96,11 @@ describe('languages', () => {
 
   it('are offered once every part is checked', () => {
     expect(offeredLanguages([review('hi'), review('te', { templates: false })]).map(({ language }) => language)).toEqual(['hi']);
+  });
+
+  it('offer a voice before the screens: the screens need their own check, and never come without the voice', () => {
+    expect(screenLanguages()).toEqual(['en']);
+    expect(screenLanguages([review('hi'), review('te', { screens: true }), review('en', { screens: true, emergency: false })])).toEqual(['te']);
   });
 
   it.each([{ emergency: false }, { distress: false }, { templates: false }, { reviewer: ' ' }, { date: '' }, { date: ' ' }])('are refused when one part is missing: %j', (change) => {
@@ -384,6 +389,18 @@ describe('crop and pest names', () => {
       expect([spokenName(kind, printed, 'en', done), spokenName(kind, printed, 'hi', done), spokenName(kind, printed, 'te', done)]).toEqual([en, hi, te].map((names) => names.split(', ')[0]));
       expect(wordsFrom(done)[kind](printed)).toBe(en.split(', ')[0]?.toLowerCase());
     }
+  });
+
+  it('that only the voice uses wait too, and have one name in Hindi each', () => {
+    const { length } = VOICE_NAMES;
+    expect(VOICE_NAMES.filter(({ reviewed: done }) => Object.keys(done).length > 0)).toEqual([]);
+    expect(new Set([...VOICE_NAMES, ...WORD_LIST].map(({ hi: [name] }) => name)).size).toBe(length + WORD_LIST.length);
+    expect(new Set([...VOICE_NAMES, ...WORD_LIST].map(({ id }) => id)).size).toBe(length + WORD_LIST.length);
+    expect(spokenName('pest', 'Fruit borer', 'hi')).toBe('Fruit borer');
+    const done = VOICE_NAMES.map((word) => ({ ...word, reviewed: { en: { by: 'native-speaker-1', on: '2026-12-26' }, hi: { by: 'native-speaker-1', on: '2026-12-26' } } }));
+    expect(spokenName('pest', 'Fruit & Shoot borer', 'hi', done)).toBe('फल और तना छेदक');
+    expect(spokenName('pest', 'Fruit borer', 'te', done)).toBe('Fruit borer');
+    expect(wordsFrom().pest('Fruit borer')).toBeNull();
   });
 
   it('in the built-in list wait for a native speaker, so none is used yet', () => {

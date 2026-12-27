@@ -190,10 +190,10 @@ export const UNREVIEWED: Partial<Record<FixedText, Record<'hi' | 'te', string>>>
 };
 
 /** Who checked a language, when, and which parts (SPEC R12). */
-export type LanguageReview = { language: Language; reviewer: string; date: string; emergency: boolean; distress: boolean; templates: boolean };
+export type LanguageReview = { language: Language; reviewer: string; date: string; emergency: boolean; distress: boolean; templates: boolean; /** Also every text in SCREEN_TEXT. Without it the language is only a voice. */ screens?: boolean };
 /** Add a row only after a native speaker has read every text above and every sentence in WORDING. */
 const REVIEWS: LanguageReview[] = [
-  { language: 'en', reviewer: 'Tushar Shah', date: '2026-12-26', emergency: true, distress: true, templates: true },
+  { language: 'en', reviewer: 'Tushar Shah', date: '2026-12-26', emergency: true, distress: true, templates: true, screens: true },
 ];
 
 /** A language that may be used. Only a full review can make one, so an unreviewed language cannot be spoken. */
@@ -216,8 +216,10 @@ export class ReviewedLanguage {
   }
 }
 
-/** The languages a user may see. */
+/** The languages a user may hear. Every spoken text has been checked. */
 export const offeredLanguages = (reviews = REVIEWS): ReviewedLanguage[] => reviews.flatMap((review) => ReviewedLanguage.from(review) ?? []);
+/** The languages of the screens, a part of those above. */
+export const screenLanguages = (reviews = REVIEWS): Language[] => offeredLanguages(reviews.filter(({ screens }) => screens)).map(({ language }) => language);
 
 type Colour = 'red' | 'yellow' | 'blue' | 'green';
 type Wording = {

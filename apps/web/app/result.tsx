@@ -4,7 +4,7 @@ import { startBack } from './back.tsx';
 import { Call } from './call.tsx';
 import { Diamond, isColour } from './diamond.tsx';
 import { JudgePanel } from './judge.tsx';
-import { useWords } from './language.tsx';
+import { ChooseVoice, useWords } from './language.tsx';
 import { Listen } from './listen.tsx';
 import type { Go, Result } from './state.ts';
 import { Button, keep, Screen } from './ui.tsx';
@@ -17,6 +17,7 @@ export function ResultScreen({ result, go, isPractice }: { result: Result; go: G
       <p>
         {fixed('aiVoice')} {isPractice && say('practice.sound')}
       </p>
+      <ChooseVoice />
       <Listen say="summary" isMain />
       <Button icon="mic" onClick={() => { go({ name: 'ask', result, note: null }); }}>
         {say('ask.open')}

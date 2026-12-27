@@ -32,6 +32,8 @@ export const SCREEN_TEXT = {
   'language.title': t('Choose your language', 'अपनी भाषा चुनें', 'మీ భాషను ఎంచుకోండి'),
   'language.name': t('English', 'हिन्दी', 'తెలుగు'),
 
+  'voice.title': t('Language of the voice', 'आवाज़ की भाषा', 'గొంతు భాష'),
+
   'listen.ready': t('Listen', 'सुनें', 'వినండి'),
   'listen.loading': t('One moment', 'एक पल रुकें', 'ఒక్క క్షణం'),
   'listen.playing': t('Pause', 'रोकें', 'ఆపండి'),

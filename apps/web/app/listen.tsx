@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Say } from '../server/speak.ts';
 import { WhatHappened } from './judge.tsx';
 import { useWords } from './language.tsx';
-import { Icon } from './ui.tsx';
+import { Icon, keep } from './ui.tsx';
 
 type State = 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'failed';
 
@@ -27,10 +27,17 @@ export function stopSound(): void {
 }
 
 type Props = { say: Say; /** What is heard, for a screen reader. */ about?: string; isMain?: boolean; /** Plays once when the screen opens. */ isAuto?: boolean; isSlow?: boolean; /** Also when it cannot be played. */ onEnd?: (() => void) | undefined };
+/** Another voice begins again, with another sound. */
+export function Listen(props: Props) {
+  return <Sound key={useWords().voice} {...props} />;
+}
+
 /** There is no download button: the sound must not be shared as a file (SPEC section 9). */
-export function Listen({ say, about, isMain = false, isAuto = false, isSlow = false, onEnd }: Props) {
+function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onEnd }: Props) {
   const visit = useContext(Heard);
-  const { language, say: words } = useWords();
+  const { language, voice, say: words } = useWords();
+  /** What is heard, when it is not in the language of the screen. */
+  const [heard, setHeard] = useState<string | null>(null);
   const { note } = useContext(WhatHappened);
   const [state, setState] = useState<State>('ready');
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -59,7 +66,9 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   const waitIfCovered = (made: HTMLAudioElement | null) => { if (isAlarm && !made?.ended && isCovered()) isWaiting.current = true; };
 
   const load = async (): Promise<HTMLAudioElement> => {
-    const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language, isSlow }), signal: AbortSignal.timeout(30_000) });
+    const ask = (more: object) => fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language: voice, isSlow, ...more }), signal: AbortSignal.timeout(30_000) });
+    if (voice !== language) void ask({ asWords: true }).then(async (reply) => { if (reply.ok) setHeard(((await reply.json()) as { words: string }).words); }).catch(() => undefined);
+    const response = await ask({});
     if (!response.ok) throw new Error('no sound');
     note(response);
     const made = new Audio(URL.createObjectURL(await response.blob()));
@@ -139,6 +148,11 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
         <Icon name={state === 'playing' ? 'pause' : 'sound'} />
         <span>{label}</span>
       </button>
+      {heard && (
+        <p className="large" lang={voice}>
+          {keep(heard)}
+        </p>
+      )}
       {state === 'failed' && (
         <p role="alert" className="note">
           {words('listen.failed')}
