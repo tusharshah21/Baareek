@@ -23,9 +23,13 @@ export function Mic({ onClip, refused = 'ask.refused' }: { onClip: (clip: Blob) 
       if (recorder.current?.state === 'recording') recorder.current.stop();
       setState('ready');
     };
+    // Also when the person goes to another app: nobody expects to be recorded there.
+    const onHidden = () => { if (document.hidden) drop(); };
     window.addEventListener(EMERGENCY_OPENS, drop);
+    document.addEventListener('visibilitychange', onHidden);
     return () => {
       window.removeEventListener(EMERGENCY_OPENS, drop);
+      document.removeEventListener('visibilitychange', onHidden);
       drop();
     };
   }, []);

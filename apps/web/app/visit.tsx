@@ -291,6 +291,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               )}
               {offlineAt === at && (
                 <p role="alert" className="note">
+                  {/* Nobody checked the words, and they may hold an emergency. */}
+                  {step.name === 'ask' && `${say('ask.notChecked')} `}
+                  {step.name === 'back' && `${say('back.notChecked')} `}
                   {say('common.offline')}
                 </p>
               )}

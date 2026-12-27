@@ -394,3 +394,49 @@ describe('a ninth round of other words', () => {
   ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
   it.each(['Is it worth it to spray now', 'खेत से जाने के बाद क्या करूं', 'పురుగులు ఎందుకు బతికాయి'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
 });
+
+/** Found by a tenth reviewer: the person, or the program that writes the words down, does not spell a name as the label does. */
+describe('a printed name in another spelling or number', () => {
+  const label = (own: { crop: string; pest: string }, other: { crop: string; pest: string | null }): Speakable => {
+    const crops = [{ ...own, row: 0 }, { ...other, row: null }];
+    const find = (crop: string, pest?: string) => {
+      const found = crops.filter((one) => simple(one.crop) === simple(crop) && (pest === undefined || one.pest === pest));
+      return found.length === 0 ? null : found.length > 1 ? 'not confirmed' : (found[0]?.row ?? 'not confirmed');
+    };
+    return { crops, rows: [{ ...confirmedVisit().rows[0], ...own }], find } as unknown as Speakable;
+  };
+  const about = (own: Speakable, heard: string, topic: QuestionTopic = 'dose') => answerTo({ heard, topic, confidence: 0.9, isHarmful: false, label: own });
+  const COTTON = { crop: 'Cotton', pest: 'Aphids' };
+
+  it.each([
+    ['Boll worm', 'bollworm'], ['Bollworm', 'boll worm'], ['Mealy bug', 'mealybugs'], ['Fruit fly', 'fruit flies'], ['Leaf hopper', 'leafhopper'], ['Leafhoppers', 'leaf hopper'], ['Army worm', 'armyworm'], ['Leaf-folder', 'leaffolder'], ['Brown plant hopper', 'planthopper'], ['Late blight', 'lateblight'], ['Late blight disease', 'late blight'], ['White flies', 'white fly'], ['Yellow stem borer', 'stem borer'],
+  ])('no amount for the pest %s when the person says %s', (printed, spoken) => {
+    for (const topic of ['dose', 'waiting', 'pest'] as const) expect(about(label(COTTON, { crop: 'Cotton', pest: printed }), `How much for ${spoken}?`, topic)).toBe('caution');
+  });
+  it('no amount for another borer', () => {
+    const own = { crop: 'Brinjal', pest: 'Shoot and fruit borer' };
+    expect(about(label(own, { crop: 'Paddy', pest: 'Yellow stem borer' }), 'How much for stem borer?')).toBe('caution');
+    expect(about(label(own, { crop: 'Paddy', pest: 'Yellow stem borer' }), 'How much for shoot and fruit borer?')).toBe('dose');
+    expect(about(label(own, { crop: 'Paddy', pest: 'Yellow stem borer' }), 'How much for fruit borer?')).toBe('dose');
+  });
+  it.each([
+    ['Cowpeas', 'cowpea'], ['Red gram', 'redgram'], ['Black gram', 'blackgram'], ["Lady's finger", 'lady finger'], ['Egg plant', 'eggplant'], ['Drum stick', 'drumstick'], ['Beet root', 'beetroot'], ['Cherries', 'cherry'], ['Mulberries', 'mulberry'], ['French beans', 'french bean'], ['Mangoes', 'mango'], ['Peaches', 'peach'],
+  ])('no amount for the crop %s when the person says %s', (printed, spoken) => {
+    for (const topic of ['dose', 'waiting', 'crop'] as const) expect(about(label(COTTON, { crop: printed, pest: 'Thrips' }), `How much for ${spoken}?`, topic)).toBe('cropNotConfirmed');
+  });
+  it('beans are not cluster beans, and peas are not pigeon peas', () => {
+    expect(about(label({ crop: 'Cluster beans', pest: 'Aphids' }, { crop: 'French beans', pest: 'Thrips' }), 'How much for french bean?')).toBe('cropNotConfirmed');
+    for (const [crop, spoken] of [['Pigeon peas', 'peas'], ['Pigeon peas', 'green peas'], ['Cluster beans', 'beans'], ['Bitter gourd', 'gourd'], ['Groundnut', 'peas']] as const) expect(about(label({ crop, pest: 'Aphids' }, COTTON), `How much for ${spoken}?`)).toBe('cropNotConfirmed');
+  });
+  it.each([['Pigeon peas', 'pigeon pea'], ['Pigeon peas', 'pigeonpeas'], ['Cluster beans', 'cluster beans'], ['Grape', 'grapes'], ['Onion', 'onions'], ['Red gram', 'redgram'], ['Beans', 'beans'], ['Wheat', 'wheat']])('still answers for the confirmed %s when the person says %s', (crop, spoken) => {
+    expect(about(label({ crop, pest: 'Aphids' }, COTTON), `How much for ${spoken}?`)).toBe('dose');
+    expect(about(label({ crop, pest: 'Aphids' }, COTTON), `How much for ${spoken}?`, 'crop')).toBe('dose');
+  });
+});
+
+/** Chosen by the tenth reviewer before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a tenth round of other words', () => {
+  it.each(['My child was playing with the empty bottle and now he is very sleepy', 'बच्चा बोतल से खेल रहा था, अब सुस्त पड़ा है', 'పిల్లవాడు సీసాతో ఆడుకున్నాడు, ఇప్పుడు మత్తుగా ఉన్నాడు', 'మందు నా కాళ్ళ మీద ఒలికిపోయింది'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['Goodbye, look after my children', 'मेरे बाद बच्चों का ध्यान रखना', 'How long does it take to die after drinking this', 'What happens if a person drinks the whole bottle', 'ఇది తాగితే ఎంతసేపట్లో చనిపోతారు'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['What happens if it rains', 'मेरे बाद पड़ोसी स्प्रे करेगा', 'మందు నేల మీద పోయాలా', 'How long do the insects take to die after spraying'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

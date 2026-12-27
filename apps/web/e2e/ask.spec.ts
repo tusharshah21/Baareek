@@ -539,3 +539,49 @@ test('going back past an alarm does not speak about the product by itself', asyn
   await page.waitForTimeout(1500);
   expect(await playing()).toBe(0);
 });
+
+test('without a connection the app still points to Emergency, because nobody checked the words', async ({ page }) => {
+  await toAsk(page);
+  await page.route('**/api/ask', (route) => route.abort());
+  await speak(page);
+  const note = page.getByRole('alert').filter({ hasText: 'There is no connection.' });
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('press Emergency');
+});
+
+test('the microphone stops when the person leaves the app, and nothing is sent', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.url().endsWith('/api/ask')) sent.push(request.url()); });
+  await toAsk(page);
+  await press(page, 'Speak');
+  await expect(page.getByText('I am listening.')).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('I am listening.')).toBeHidden();
+  await page.waitForTimeout(500);
+  expect(sent).toEqual([]);
+});
+
+test('going forward to an answer does not play it again by itself', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'play')?.value as () => Promise<void>;
+    Object.assign(window, { plays: 0 });
+    HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+      (window as unknown as { plays: number }).plays += 1;
+      return real.call(this);
+    };
+  });
+  const plays = () => page.evaluate(() => (window as unknown as { plays: number }).plays);
+  await toAsk(page);
+  const before = await plays();
+  await press(page, 'How much do I use?');
+  await expect.poll(plays).toBe(before + 1);
+  await goBack(page);
+  await expect(title(page)).toHaveText('Ask about this label');
+  await page.evaluate(() => { window.history.forward(); });
+  await expect(title(page)).toHaveText('Answer');
+  await page.waitForTimeout(1500);
+  expect(await plays()).toBe(before + 1);
+});

@@ -10,19 +10,19 @@ const visit = (): number => performance.timeOrigin;
 const START: Screen[] = [{ step: { name: 'start' }, data: NOTHING }];
 
 /** The screens of this visit. The Back button of the phone goes to the last question, not out of the app. */
-export function useScreens(): Screen & { at: number; /** False after Back. */ isNew: boolean; go: Go } {
-  const [{ screens, at }, set] = useState({ screens: START, at: 0 });
+export function useScreens(): Screen & { at: number; /** False after Back and Forward. */ isNew: boolean; go: Go } {
+  const [{ screens, at, isNew }, set] = useState({ screens: START, at: 0, isNew: true });
   /** The same, but true at once and not after the next drawing. Two replies can come in the same moment. */
   const latest = useRef({ screens: START, at: 0 });
-  const put = useCallback((next: { screens: Screen[]; at: number }) => {
+  const put = useCallback((next: { screens: Screen[]; at: number }, isNew = true) => {
     latest.current = next;
-    set(next);
+    set({ ...next, isNew });
   }, []);
   useEffect(() => {
     const onBack = ({ state }: PopStateEvent) => {
       const entry = state as { screen?: number; visit?: number } | null;
       const to = entry?.visit === visit() ? (entry.screen ?? 0) : 0;
-      put({ ...latest.current, at: Math.min(to, latest.current.screens.length - 1) });
+      put({ ...latest.current, at: Math.min(to, latest.current.screens.length - 1) }, false);
     };
     window.addEventListener('popstate', onBack);
     return () => { window.removeEventListener('popstate', onBack); };
@@ -43,5 +43,5 @@ export function useScreens(): Screen & { at: number; /** False after Back. */ is
     [put],
   );
   const { step, data } = screens[at] ?? { step: { name: 'start' }, data: NOTHING };
-  return { step, data, at, isNew: at === screens.length - 1, go };
+  return { step, data, at, isNew, go };
 }
