@@ -14,7 +14,7 @@ import { answeredAlready, areComplete, Confirm, nextQuestion } from './confirm.t
 import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
-import { WhatHappened, workIn } from './judge.tsx';
+import { MadeUp, WhatHappened, workIn } from './judge.tsx';
 import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
 import { EMERGENCY_OPENS, Heard, Opened } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
@@ -271,10 +271,10 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [field] = step.name === 'type' ? step.fields : [];
 
   return (
-    <WhatHappened value={{ work, note }}>
+    <WhatHappened value={{ work, note, isLive: !isPractice }}>
       <TakenPhotos value={Object.values(data.taken)}>
         <TopBar />
-        {(isPractice || data.isMadeUp) && <p className="practice">{say(data.label ? 'practice.label' : 'practice.before')}</p>}
+        {(isPractice || data.isMadeUp) && <MadeUp isPractice={isPractice} hasLabel={data.label !== null} />}
         {busy ? (
           <Screen title={say(busy === 'checking' ? 'common.checking' : 'reading.title')}>
             <p className="large" role="status">

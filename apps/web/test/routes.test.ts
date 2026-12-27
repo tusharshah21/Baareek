@@ -40,3 +40,36 @@ it('the reply about a question does not wait for the money to be counted', async
   for (const work of later) await work();
   expect(finish).toHaveBeenCalledOnce();
 });
+
+describe('the made-up label when the app is live', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it('plays the real voice, takes a real question, and sends real times', async () => {
+    vi.stubEnv('SARVAM_LIVE', 'yes');
+    vi.stubEnv('SARVAM_API_KEY', 'not a key');
+    vi.stubEnv('READING_SIGNING_KEY', 'a'.repeat(64));
+    vi.restoreAllMocks();
+    const { mockSarvam, PRISM_REPLY } = await import('sarvam');
+    const mock = mockSarvam({ '/v2/systemone': PRISM_REPLY });
+    const send = vi.spyOn(globalThis, 'fetch').mockImplementation(mock.fetch);
+    const { openSample } = await import('../server/sample.ts');
+    const { sample } = await openSample({});
+    if (!sample) throw new Error('no sample');
+    expect(send).not.toHaveBeenCalled();
+    const visit = { sealed: sample.label.sealed, visit: sample.visit, language: 'en' };
+
+    const heard = await speakPost(new Request('http://localhost/api/speak', { method: 'POST', headers: { host: 'localhost' }, body: JSON.stringify({ ...visit, say: 'dose' }) }));
+    expect(heard.status).toBe(200);
+    expect(heard.headers.get('Server-Timing')).toMatch(/^bulbul;dur=\d+$/);
+    expect(send).toHaveBeenCalledWith(expect.stringMatching(/\/text-to-speech$/), expect.anything());
+
+    const form = new FormData();
+    form.set('clip', new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1])]));
+    form.set('about', JSON.stringify(visit));
+    form.set('mode', 'live');
+    const answered = await askPost(new Request('http://localhost/api/ask', { method: 'POST', headers: { host: 'localhost' }, body: form }));
+    expect(await answered.json()).toMatchObject({ next: 'answer', say: 'dose' });
+    expect(answered.headers.get('Server-Timing')).toMatch(/saaras;dur=\d+/);
+    expect(answered.headers.get('Server-Timing')).not.toContain('practice');
+  });
+});

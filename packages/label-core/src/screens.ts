@@ -237,6 +237,8 @@ export const SCREEN_TEXT = {
   'judge.seconds': t('{seconds} seconds.', '{seconds} सेकंड।', '{seconds} సెకన్లు.'),
   'judge.notReal': t('Practice, so there is no real time.', 'अभ्यास है, इसलिए असली समय नहीं है।', 'ఇది సాధన, కాబట్టి నిజమైన సమయం లేదు.'),
   'judge.code': t('Numbers come from code, and a person checks each one against the photo. No AI writes a number.', 'संख्याएँ कोड से आती हैं, और एक व्यक्ति हर संख्या को फ़ोटो से मिलाता है। कोई AI संख्या नहीं लिखता।', 'సంఖ్యలు కోడ్ నుండి వస్తాయి, ఒక వ్యక్తి ప్రతి సంఖ్యను ఫోటోతో పోల్చి చూస్తారు. ఏ AI కూడా సంఖ్యను రాయదు.'),
+  'judge.madeUp': t('Only this label is made up. The voice and the answers are real.', 'सिर्फ़ यह लेबल बनावटी है। आवाज़ और जवाब असली हैं।', 'ఈ లేబుల్ మాత్రమే కల్పితం. గొంతు, సమాధానాలు నిజమైనవి.'),
+  'judge.notRead': t('No AI read this label, because it is made up.', 'यह लेबल बनावटी है, इसलिए इसे किसी AI ने नहीं पढ़ा।', 'ఈ లేబుల్ కల్పితం, కాబట్టి ఏ AI దీన్ని చదవలేదు.'),
   'judge.practice': t('This is practice. No Sarvam product was called, and the times are not real.', 'यह अभ्यास है। Sarvam के किसी उत्पाद का इस्तेमाल नहीं हुआ, और समय असली नहीं है।', 'ఇది సాధన. ఏ Sarvam ఉత్పత్తినీ వాడలేదు, సమయాలు నిజమైనవి కావు.'),
 
   'back.open': t('Check that I understood', 'देखें कि मैं समझ गया या नहीं', 'నాకు అర్థమైందో లేదో చూడండి'),
