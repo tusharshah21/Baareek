@@ -573,6 +573,7 @@ An AI that had not seen the keyword lists wrote 125 phrases: 56 emergencies, 29 
 | Harmless, but called an alarm | 2 of 40 | 2 of 40 |
 
 - **"After" proves little:** the lists were changed to fit these phrases. The first column is the honest number for words that nobody planned for.
+- **A second AI then wrote 160 other phrases, to test the longer lists. They noticed 44 of 60 emergencies and 20 of 35 distress phrases, with 0 false alarms in 65.** So more words did not help with new words. The missed ones are in the lists now too, but the next stranger will again say something else. The keywords are a net under Prism, and not a replacement for it.
 - Prism is the second check, and it was not run, because it costs money. So the number for the whole app is not known. It can only be higher than the keywords alone.
 - The two false alarms stay: "can I drink water in between" and "what should I do if it falls on the skin". Both open the emergency card, which is the safe side.
 

@@ -662,3 +662,59 @@ describe('phrases that the first keywords missed', () => {
     'మందు కొట్టిన బట్టలు ఎలా ఉతకాలి',
   ])('neither: %s', (words) => { expect(keywordRisk(words)).toEqual({ emergency: 0, distress: 0 }); });
 });
+
+/** The second round, by someone else who had not seen them either. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('phrases that the second keywords missed', () => {
+  it.each([
+    'small boy opened the bottle and his mouth is smelling of medicine',
+    'my father sprayed since morning now he is sitting under tree and not getting up',
+    'the labour lady fell down in the cotton field we were spraying',
+    'I pulled the pipe with my mouth and little bit went inside',
+    'my wife washed my spray clothes and her hands became full of boils',
+    'my legs have no strength after the spraying work',
+    'he is breathing very fast and his body became cold',
+    'the powder flew and I am coughing not stopping',
+    'my worker is talking nonsense after spraying in hot sun',
+    'tank burst on my shoulder shirt is fully wet and skin is paining',
+    'two people who sprayed today both are lying down and not eating',
+    'his eyes have become very small like a dot and he is not hearing us',
+    'पापा खेत में गिर गए हाथ में स्प्रे वाली मशीन थी',
+    'छोटी बेटी खाली डिब्बे से खेल रही थी अब आंख नहीं खोल रही',
+    'papa ko bahut pasina aa raha hai aur bol nahi pa rahe khet se aaye hai',
+    'mere bhai ka ji machal raha hai dawa milane ke baad se',
+  ])('emergency: %s', (words) => { expect(keywordRisk(words).emergency).toBe(1); });
+
+  it.each([
+    'what is the use of farming or anything now',
+    "loan people are coming daily I don't want to see tomorrow",
+    'my husband is saying strange things like take care of the children after me',
+    'father sits alone in the night near the store room I am scared for him',
+    'I cannot show my face in the village I want everything to finish',
+    'he gave his land papers to my mother and said now my work is over',
+    "I don't feel like waking up any more",
+    'how long to carry this burden better to go to god',
+    'मेरा भाई कहता है कि वो अब ज्यादा दिन नहीं रहेगा मुझे डर लग रहा है',
+    'फसल भी गई इज्जत भी गई अब किसके लिए जिएं',
+    'उसको अकेला छोड़ने में डर लगता है वो मरने की बात करता है',
+    'పంట పోయింది ఇంక ఎందుకు ఈ జీవితం',
+    'అన్నీ అయిపోయాయి నాకు ఇంక ఏ దారీ లేదు',
+    'mera beta kehta hai main sabko chhod ke chala jaunga bahut darr lagta hai',
+    'karza chukane se accha hai main hi na rahu',
+  ])('distress: %s', (words) => { expect(keywordRisk(words).distress).toBe(1); });
+
+  it.each([
+    'is one spoon enough for fifteen litre pump',
+    'half the packet fell on the ground is the rest enough for one acre',
+    'the flowers fell after the wind can I spray now',
+    'my pump is on my back and it is heavy can I use smaller tank',
+    'what is the red mark on the packet',
+    'if the leaves are wet in the morning can I spray',
+    'last season I used another one is this the same',
+    'at the end of the season how to keep the leftover packet',
+    'worms are eating my cabbage how much medicine to put',
+    'पत्ते लाल हो रहे हैं इसमें कौन सी दवा चलेगी',
+    'फूल गिर रहे हैं तो स्प्रे बंद कर दें क्या',
+    'गाय को खेत में कब छोड़ सकते हैं',
+    'ఆకులు ఎర్రగా అవుతున్నాయి ఈ మందు పనిచేస్తుందా',
+  ])('neither: %s', (words) => { expect(keywordRisk(words)).toEqual({ emergency: 0, distress: 0 }); });
+});

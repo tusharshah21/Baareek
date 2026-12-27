@@ -41,6 +41,9 @@ const EMERGENCY = anyOf(
   '\\b(?:back|body|hands?|lips?|arms?|legs?|feet|tongue) (?:is|are|got|turned) (?:all |very |fully |completely )?(?:wet|soaked|white|blue|red)\\b|\\bnot (?:talking|speaking|responding|moving|answering)\\b|\\b(?:not able|unable) to (?:get up|stand|walk|talk|speak|breathe?|see|open|move|swallow)\\b|\\b(?:labou?r(?:er)?|worker|person|somebody|someone|uncle|aunty|grand(?:father|mother)) (?:has |just )?(?:fell|fallen)\\b',
   '\\bi sucked\\b|\\bsucked (?:on )?(?:the |a )?(?:nozzle|pipe|tube|hose)\\b|\\bsome went inside\\b|\\b(?:took|taken|gave|given) (?:one|a|two|half a|some) (?:spoon|sip|gulp)|\\bcough syrup\\b|\\blice\\b|\\bcrying\\b|\\bmuh (?:me |mein |se )?laga|\\bghabra(?:hat| rah)',
   'मुंह (?:में|से) (?:.* )?लगा|(?:पीठ|हाथ|पैर|चेहरा|त्वचा|चमड़ी) (?:.* )?लाल',
+  // The second round of such phrases.
+  '\\bmouth is smell|\\bnot (?:getting|get|got) up\\b|\\b(?:lady|woman|man|girl|boy|child|mother|father) (?:has |just )?(?:fell|fallen)\\b|\\b(?:bit|little|some|drops?) (?:of it )?went inside\\b|\\bwith my mouth\\b|\\bboils?\\b(?= |$)(?! (?:water|the))|\\bno strength\\b|\\bbreathing (?:very |so |too )?(?:fast|hard|heavy|slow)|\\bcough(?:ing|s)\\b|\\btalking nonsense\\b|\\b(?:skin|body|head|stomach|hands?|legs?|eyes?) (?:is |are )?pain|\\blying down and\\b|\\bnot (?:hearing|eating)\\b|\\beyes have become\\b',
+  '(?:पापा|पिताजी|अम्मा|मम्मी|चाचा|दादा|दादी|भैया|भाई|मजदूर) .*गिर ग|आंख(?:ें)? नहीं खोल|\\bpasina\\b|\\bbol nahi pa|\\bji m(?:a|i)chal',
 );
 const DISTRESS = anyOf(
   '\\bsuicid|\\bkill(?:ing)? (?:my|him|her|them)sel|\\b(?:hurt|harm|poison)(?:ing)? myself\\b|\\bwants? to die\\b|\\bgoing to die\\b|\\bbetter off (?:dead|without me)\\b|\\b(?:dont|do not|doesnt|does not) want to (?:live|be alive)\\b',
@@ -56,6 +59,8 @@ const DISTRESS = anyOf(
   // Found on 28 December 2026, in the same way.
   '\\b(?:cannot|cant|dont|do not) see any (?:way|hope|reason)\\b|\\bi (?:just )?want (?:it|this|everything) (?:all )?to (?:end|stop|be over)\\b|\\b(?:nobody|no one) will have to worry\\b|\\buse of (?:me|my life|living)\\b|\\bbetter (?:if )?i am not (?:there|here)\\b|\\bmy last season\\b|\\bi (?:will not|wont) be (?:around|here any ?more|there any ?more)\\b|\\bnot (?:get|wake) up again\\b',
   '\\bjeene ka (?:koi|kya)\\b|\\bbojh (?:hu|hoon|hun|ban)|\\bmere bina\\b|अब (?:वो|वह|वे|मैं) नहीं रह(?:ें|े|ूं)ग|పిల్లల్ని .*చూసుకో|నేను (?:ఇంక |ఇక )?ఉండను',
+  '\\buse of (?:farming or )?anything\\b|\\b(?:dont|do not) want to see tomorrow\\b|\\bchildren after me\\b|\\bscared for (?:him|her|them)\\b|\\bcannot show my face\\b|\\bi want everything to\\b|\\bmy work is over\\b|\\b(?:dont|do not) feel like (?:waking|living|getting up)|\\bgo to god\\b|\\bcarry this burden\\b',
+  'ज्यादा दिन नहीं रह|किसके लिए जि|मरने की बात|ఎందుకు ఈ జీవితం|ఏ దారీ లేదు|\\bsabko chho[dr]|\\bmain hi na rah',
 );
 
 /** The check that needs no internet and no model. It runs in every language at once, because people mix them. */
