@@ -39,6 +39,7 @@ export const SCREEN_TEXT = {
   'listen.playing': t('Pause', 'रोकें', 'ఆపండి'),
   'listen.paused': t('Go on', 'आगे सुनें', 'కొనసాగించండి'),
   'listen.ended': t('Listen again', 'फिर से सुनें', 'మళ్ళీ వినండి'),
+  'listen.phone': t("This is the phone's own voice.", 'यह फ़ोन की अपनी आवाज़ है।', 'ఇది ఫోన్ సొంత గొంతు.'),
   'listen.failed': t('I cannot play the sound now. Please read the text, or ask someone to read it to you.', 'अभी आवाज़ नहीं चल रही। कृपया लिखा हुआ पढ़ें, या किसी से पढ़वा लें।', 'ఇప్పుడు శబ్దం రావడం లేదు. దయచేసి రాసినది చదవండి, లేదా ఎవరినైనా చదివి వినిపించమనండి.'),
 
   'start.title': t('Read a pesticide label', 'कीटनाशक का लेबल पढ़ें', 'పురుగుమందు లేబుల్ చదవండి'),

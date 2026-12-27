@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test';
+import { press } from './steps.ts';
+
+type Spoken = { text: string; lang: string };
+/** A phone with these voices. The real one makes sound outside of the page, so a test cannot hear it. */
+async function withVoices(page: Page, voices: { lang: string; localService: boolean }[]): Promise<void> {
+  await page.addInitScript((list) => {
+    const spoken: Spoken[] = [];
+    let now: SpeechSynthesisUtterance | null = null;
+    const tell = (one: SpeechSynthesisUtterance, name: 'start' | 'end') => { one.dispatchEvent(new Event(name)); };
+    const phone = Object.assign(new EventTarget(), {
+      getVoices: () => list,
+      speak: (one: SpeechSynthesisUtterance) => {
+        now = one;
+        spoken.push({ text: one.text, lang: one.lang });
+        setTimeout(() => { if (now === one) tell(one, 'start'); }, 10);
+      },
+      cancel: () => {
+        const last = now;
+        now = null;
+        if (last) last.dispatchEvent(Object.assign(new Event('error'), { error: 'interrupted' }));
+      },
+      end: () => { if (now) tell(now, 'end'); now = null; },
+      isSpeaking: () => now !== null,
+    });
+    class Utterance extends EventTarget {
+      text: string;
+      lang = '';
+      voice = null;
+      constructor(text: string) { super(); this.text = text; }
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: phone });
+    Object.assign(window, { SpeechSynthesisUtterance: Utterance, spoken });
+  }, voices);
+  await page.route('**/api/speak', (route) => route.abort('internetdisconnected'));
+  await page.goto('/');
+}
+const spokenOn = (page: Page) => page.evaluate(() => (window as unknown as { spoken: Spoken[] }).spoken);
+const phone = (page: Page, what: 'end' | 'isSpeaking') => page.evaluate((name) => (window.speechSynthesis as unknown as Record<string, () => unknown>)[name]?.(), what);
+const ENGLISH = [{ lang: 'en-IN', localService: true }];
+const FAILED = 'I cannot play the sound now. Please read the text, or ask someone to read it to you.';
+const OWN = "This is the phone's own voice.";
+
+test('without internet the phone itself reads the emergency card, and the screen says so', async ({ page }) => {
+  await withVoices(page, ENGLISH);
+  await press(page, 'Emergency');
+  const card = page.getByRole('dialog', { name: 'Emergency' });
+  await expect(card.getByText(OWN)).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Pause' })).toBeVisible();
+  const [first, ...more] = await spokenOn(page);
+  expect(more).toEqual([]);
+  expect(first?.lang).toBe('en-IN');
+  expect((await card.locator('.large').first().innerText()).replaceAll(String.fromCharCode(160), ' ')).toBe(first?.text);
+  await phone(page, 'end');
+  await expect(card.getByRole('button', { name: 'Listen again' })).toBeVisible();
+  await press(page, 'Listen again');
+  await expect(card.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await press(page, 'Close');
+  expect(await phone(page, 'isSpeaking')).toBe(false);
+});
+
+test('and the card for someone in distress, which takes over from the first', async ({ page }) => {
+  await withVoices(page, ENGLISH);
+  await press(page, 'Emergency');
+  await expect(page.getByText(OWN)).toBeVisible();
+  await press(page, 'I need to talk to someone');
+  await expect.poll(async () => (await spokenOn(page)).at(-1)?.text).toContain('You are not alone.');
+  await expect(page.getByRole('dialog', { name: 'You are not alone' }).getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test('nothing about a label is ever read by the phone', async ({ page }) => {
+  await withVoices(page, ENGLISH);
+  await press(page, 'Try a made-up label');
+  await press(page, 'Listen');
+  await expect(page.getByText(FAILED)).toBeVisible();
+  expect(await spokenOn(page)).toEqual([]);
+});
+
+test('a phone with no voice of its own in this language keeps the text and says that there is no sound', async ({ page }) => {
+  await withVoices(page, [{ lang: 'de-DE', localService: true }, { lang: 'en-US', localService: false }]);
+  await press(page, 'Emergency');
+  await expect(page.getByText(FAILED)).toBeVisible();
+  expect(await spokenOn(page)).toEqual([]);
+});

@@ -1,9 +1,11 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { FIXED_TEXT } from 'label-core';
 import type { Say } from '../server/speak.ts';
 import { WhatHappened } from './judge.tsx';
 import { useWords } from './language.tsx';
+import { ownVoice, PhoneVoice, type Player } from './phone-voice.ts';
 import { Icon, keep } from './ui.tsx';
 
 type State = 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'failed';
@@ -18,7 +20,7 @@ export const Opened = createContext(true);
 export const EMERGENCY_OPENS = 'emergency-opens';
 
 /** One sound at a time. */
-let current: HTMLAudioElement | null = null;
+let current: Player | null = null;
 /** Goes up with each stop, so a sound that was still on its way does not start later. */
 let stops = 0;
 export function stopSound(): void {
@@ -40,15 +42,17 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
   const [heard, setHeard] = useState<string | null>(null);
   const { note } = useContext(WhatHappened);
   const [state, setState] = useState<State>('ready');
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const audio = useRef<Player | null>(null);
+  const card = say === 'emergency' || say === 'distress' ? say : null;
+  const [isPhone, setIsPhone] = useState(false);
   const isHere = useRef(true);
   const button = useRef<HTMLButtonElement>(null);
   /** By the emergency card, or by anything else that this button is not in. The card itself opens over all others, so only what opens inside it covers it. */
   const isCovered = () => {
-    const card = button.current?.closest('dialog');
-    return Array.from(document.querySelectorAll('dialog[open]')).some((sheet) => (card ? card !== sheet && card.contains(sheet) : true));
+    const own = button.current?.closest('dialog');
+    return Array.from(document.querySelectorAll('dialog[open]')).some((sheet) => (own ? own !== sheet && own.contains(sheet) : true));
   };
-  const isAlarm = isAuto && (say === 'emergency' || say === 'distress');
+  const isAlarm = isAuto && card !== null;
   const isWaiting = useRef(false);
   const isNew = useContext(Opened);
 
@@ -63,15 +67,19 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
   }, []);
 
   /** An alarm whose sound was stopped by the emergency card goes on as soon as the card is closed. */
-  const waitIfCovered = (made: HTMLAudioElement | null) => { if (isAlarm && !made?.ended && isCovered()) isWaiting.current = true; };
+  const waitIfCovered = (made: Player | null) => { if (isAlarm && !made?.ended && isCovered()) isWaiting.current = true; };
 
-  const load = async (): Promise<HTMLAudioElement> => {
-    const ask = (more: object) => fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language: voice, isSlow, ...more }), signal: AbortSignal.timeout(30_000) });
-    if (voice !== language) void ask({ asWords: true }).then(async (reply) => { if (reply.ok) setHeard(((await reply.json()) as { words: string }).words); }).catch(() => undefined);
-    const response = await ask({});
-    if (!response.ok) throw new Error('no sound');
-    note(response);
-    const made = new Audio(URL.createObjectURL(await response.blob()));
+  const load = async (): Promise<Player> => {
+    const phone = card && (await ownVoice(voice));
+    // With a voice on the phone an alarm does not wait for a slow connection.
+    const ask = (more: object) => fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language: voice, isSlow, ...more }), signal: AbortSignal.timeout(phone ? 8000 : 30_000) });
+    if (voice !== language && card) setHeard(FIXED_TEXT[card][voice]);
+    else if (voice !== language) void ask({ asWords: true }).then(async (reply) => { if (reply.ok) setHeard(((await reply.json()) as { words: string }).words); }).catch(() => undefined);
+    const made: Player = await fromServer(ask({})).catch((error: unknown) => {
+      if (!card || !phone) throw error;
+      setIsPhone(true);
+      return new PhoneVoice(card, voice, phone);
+    });
     made.addEventListener('playing', () => { setState('playing'); });
     made.addEventListener('pause', () => {
       setState(made.ended ? 'ended' : 'paused');
@@ -82,6 +90,13 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
       onEnd?.();
     });
     return made;
+  };
+
+  const fromServer = async (reply: Promise<Response>): Promise<Player> => {
+    const response = await reply;
+    if (!response.ok) throw new Error('no sound');
+    note(response);
+    return new Audio(URL.createObjectURL(await response.blob()));
   };
 
   const press = async () => {
@@ -153,6 +168,7 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
           {keep(heard)}
         </p>
       )}
+      {isPhone && state !== 'failed' && <p className="note">{words('listen.phone')}</p>}
       {state === 'failed' && (
         <p role="alert" className="note">
           {words('listen.failed')}
