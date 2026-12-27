@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { keepsAll } from '../src/voice.ts';
 import { BlindRow } from '../src/blind.ts';
 import { Speakable, type Confirmation } from '../src/gate.ts';
 import { parseReading, type Reading } from '../src/label.ts';
@@ -544,3 +545,8 @@ describe('small gaps in the lists', () => {
 });
 
 it('no crop with something added to it', () => { for (const crop of ['Cotton with lime', 'Cotton with tobacco']) expect(say('dose', confirmed({ crop }))).toBe(FIXED_TEXT.cropNotConfirmed.en); });
+
+describe('simpler words that move a word to another warning', () => {
+  it.each([['Bury empty containers. Do not reuse containers', 'Bury containers. Do not reuse empty containers'], ['Keep tightly closed. Keep locked.', 'Keep tightly locked. Keep closed.']])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
+  it('are used when the warnings are the same', () => { expect(keepsAll('Keep locked up and out of the reach of children.', 'Lock it. Keep it out of reach of children.')).toBe(true); });
+});

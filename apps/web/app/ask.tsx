@@ -67,7 +67,8 @@ export function AnswerScreen({ result, answer, go }: { result: Result; answer: A
 export function AlarmScreen({ alarm }: { alarm: Extract<Step, { name: 'alarm' }>['alarm'] }) {
   const { say } = useWords();
   return (
-    <Screen title={say(alarm === 'distress' ? 'emergency.talkTitle' : 'emergency.button')}>
+    // A second alarm begins again, so that its sound is the only one.
+    <Screen key={alarm} title={say(alarm === 'distress' ? 'emergency.talkTitle' : 'emergency.button')}>
       {alarm !== 'distress' && <EmergencyCard isAuto />}
       {alarm === 'emergency' && <Talk />}
       {alarm === 'both' && <h2>{say('emergency.talkTitle')}</h2>}

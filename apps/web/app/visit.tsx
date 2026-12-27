@@ -16,7 +16,7 @@ import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
 import { WhatHappened, workIn } from './judge.tsx';
 import { ChooseLanguage, InLanguage, useWords } from './language.tsx';
-import { EMERGENCY_OPENS, Heard } from './listen.tsx';
+import { EMERGENCY_OPENS, Heard, Opened } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { PrivacyScreen } from './privacy.tsx';
 import { ProblemScreen, problemFrom } from './problem.tsx';
@@ -46,7 +46,7 @@ const OFFERED = offeredLanguages().map(({ language }) => language);
 
 /** Not while the emergency card is open: loading the page again would close it. */
 function reload(): void {
-  if (document.querySelector('dialog[open]')) document.addEventListener('close', () => { window.location.reload(); }, { capture: true, once: true });
+  if (document.querySelector('dialog[open]')) document.addEventListener('close', reload, { capture: true, once: true });
   else window.location.reload();
 }
 
@@ -72,7 +72,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
 /** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
 function Flow({ isPractice }: { isPractice: boolean }) {
   const { language, say } = useWords();
-  const { step, data, at, go } = useScreens();
+  const { step, data, at, isNew, go } = useScreens();
   const [busy, setBusy] = useState<Picture | 'checking' | null>(null);
   /** The screen where the connection was lost. The note belongs to that screen only. */
   const [offlineAt, setOfflineAt] = useState<number | null>(null);
@@ -283,6 +283,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
             {busy !== 'checking' && <img className="photo" src={busy.url} alt={say('photo.yours')} />}
           </Screen>
         ) : (
+          <Opened value={isNew}>
           <Heard key={at} value={{ ...sent(data, 'tank' in step ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
             <div className="step">
               {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
@@ -360,6 +361,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               )}
             </div>
           </Heard>
+          </Opened>
         )}
       </TakenPhotos>
     </WhatHappened>

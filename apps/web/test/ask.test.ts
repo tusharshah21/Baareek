@@ -260,3 +260,9 @@ describe('a language that the screens do not have', () => {
     expect(await ask({ hears: '薬はどのくらいですか', direct: { emergency: 0.95 } })).toEqual({ next: 'alarm', alarm: 'emergency' });
   });
 });
+
+it('translates mixed letters from the language with the most of them', async () => {
+  const { sarvam, sent } = sarvamThat({ hears: 'mama குடித்து விட்டான் दवा', english: { emergency: 0.95 } });
+  expect(await answerQuestion({ sarvam, clip: CLIP, body: await about() })).toEqual({ next: 'alarm', alarm: 'emergency' });
+  expect(sent.find(({ path }) => path === '/translate')?.body).toMatchObject({ source_language_code: 'ta-IN' });
+});

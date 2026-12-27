@@ -12,8 +12,10 @@ export const MOST_FOR_ONE_PHOTO = 3;
 const MOST_FOR_ONE_SOUND = 6;
 
 const number = (name: string, usual: number): number => {
-  const value = Number(process.env[name]);
-  return value > 0 ? value : usual;
+  const set = process.env[name]?.trim();
+  const value = set ? Number(set) : usual;
+  // 0 stops the spending.
+  return value >= 0 ? value : usual;
 };
 export const RUPEES_PER_DAY = number('RUPEES_PER_DAY', 50);
 export const limits = new Limits({ photosPerHour: number('PHOTOS_PER_HOUR', 20), soundsPerHour: number('SOUNDS_PER_HOUR', 60), questionsPerHour: number('QUESTIONS_PER_HOUR', 60), rupeesPerDay: RUPEES_PER_DAY });

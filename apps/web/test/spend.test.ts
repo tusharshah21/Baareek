@@ -125,3 +125,23 @@ it('the SQL gives nothing to a stranger', () => {
   expect([...sql.matchAll(/\bgrant\b[^;]*\bto (\w+);/g)].map(([, role]) => role)).toEqual(['service_role', 'service_role']);
   expect(sql).not.toMatch(/create policy|security definer/);
 });
+
+describe('settings', () => {
+  it('0 stops the spending, and an empty or wrong setting gives the usual limit', async () => {
+    const limitWith = async (value: string) => {
+      vi.stubEnv('RUPEES_PER_DAY', value);
+      vi.resetModules();
+      return (await import('../server/sarvam.ts')).RUPEES_PER_DAY;
+    };
+    expect(await limitWith('0')).toBe(0);
+    expect(await limitWith('20')).toBe(20);
+    for (const wrong of ['', ' ', 'many', '-1']) expect(await limitWith(wrong)).toBe(50);
+  });
+  it('never writes the key in the log', async () => {
+    set({ ...LIVE, ...DATABASE, SUPABASE_SECRET_KEY: 'sb_secret_one\nsecond_line' });
+    expect(await reserve(asking('log'), 3, 'photo')).toEqual({ refused: 'no answer' });
+    const written = vi.mocked(console.error).mock.calls.flat().join(' ');
+    expect(written).toContain('Daily limit:');
+    expect(written).not.toMatch(/sb_secret|second_line/);
+  });
+});

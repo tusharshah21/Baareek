@@ -154,8 +154,8 @@ const NOT = wordy('\\b(?:not|dont|never|cannot|cant|wont)\\b|नहीं|मत
 const TOO_MUCH = wordy('\\b(?:every|each) (?!tank|pump|sprayer|time)|\\btoo (?:little|less|few)\\b|\\b(?:extra|mugs?|cups?|at least|over|above|minimum|urea|fertili[sz]er|bottles?|packets?|sachets?|other|another|second|whole|packs?|kerosene|diesel|petrol|taste|drink|unless)\\b|से (?:ज्यादा|अधिक|ऊपर)|कम से कम|यूरिया|खाद|दूसर|బాటిల్|యూరియా|ఎరువు|వేరే|ఇంకో|కనీసం|కంటే ఎక్కువ');
 const isOpposite = (words: string, isDays: boolean): boolean => (isDays ? NO_WAIT.test(words) || (BEFORE.test(words) && !NOT.test(words)) : TOO_MUCH.test(words));
 /** Words around a number that do not change a right answer. */
-const AT_LEAST = /\b(?:(?:not|no) less than|at least|or (?:more|longer)|not (?:earlier|sooner)|for the first|once(?=.* (?:over|passed|finished)\b)|(?:not|never|cannot|can['\u{2019}]?t|don['\u{2019}]?t|won['\u{2019}]?t) (?:harvest|pick|pluck|cut|sell|eat) (?:it |them |the crop |anything )?(?:within|inside))\b/giu;
-const AT_MOST = /\b(?:(?:not|no) (?:more than|over|above)|at most|no more|each time|(?:per|each|every|one|the first) (?:tank|pump|sprayer))\b|(?:प्रति|हर|एक) (?:टंकी|टैंक|पंप)|(?:ప్రతి|ఒక) ట్యాం\S*/giu;
+const AT_LEAST = /\b(?:(?:not|no) less(?: than)?|at least|or (?:more|longer)|not (?:earlier|sooner)|for the first|once(?=.* (?:over|passed|finished)\b)|(?:not|never|cannot|can['\u{2019}]?t|don['\u{2019}]?t|won['\u{2019}]?t) (?:harvest|pick|pluck|cut|sell|eat) (?:it |them |the crop |anything )?(?:within|inside))\b/giu;
+const AT_MOST = /\b(?:(?:not|no) (?:more than|over|above)|at most|(?:not|no) more|each time|(?:per|each|every|one|1|the first) (?:tank|pump|sprayer))\b|(?:प्रति|हर|एक) (?:टंकी|टैंक|पंप)|(?:ప్రతి|ఒక) ట్యాం\S*/giu;
 
 /** The model's number must be in the words, and must be the right one. Every other amount in the words must be harmless. */
 function saysAmount(heard: string, { number, unit }: Claim, { amount, alsoFine }: { amount: Amount; alsoFine: Amount[] }): boolean {

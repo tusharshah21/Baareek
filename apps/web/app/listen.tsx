@@ -11,6 +11,9 @@ type State = 'ready' | 'loading' | 'playing' | 'paused' | 'ended' | 'failed';
 /** The checked visit, from which the server makes the words again. Null where only fixed texts can be heard. */
 export const Heard = createContext<object | null>(null);
 
+/** False when the person came back to a screen. Then only an alarm plays by itself: Back from "You are not alone" must not speak about a product (SPEC R7). */
+export const Opened = createContext(true);
+
 /** Sent when a person opens the emergency card. The microphone and a running question stop. */
 export const EMERGENCY_OPENS = 'emergency-opens';
 
@@ -34,6 +37,7 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   const isHere = useRef(true);
   const isAlarm = isAuto && (say === 'emergency' || say === 'distress');
   const isWaiting = useRef(false);
+  const isNew = useContext(Opened);
 
   useEffect(() => {
     isHere.current = true;
@@ -82,6 +86,8 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
         setState('paused');
         return;
       }
+      // A later tap can have started another sound while this one was loading.
+      if (current !== audio.current) current?.pause();
       current = audio.current;
       await current.play();
     } catch (error) {
@@ -93,7 +99,7 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   };
 
   useEffect(() => {
-    if (!isAuto) return undefined;
+    if (!isAuto || !(isNew || isAlarm)) return undefined;
     // Never over the emergency card, or anything else that covers the screen. An alarm waits for it to close.
     const isCovered = () => document.querySelector('dialog[open]') !== null;
     const timer = setTimeout(() => {

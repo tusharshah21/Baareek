@@ -5,7 +5,7 @@ import { isLive, limits, RUPEES_PER_DAY } from './sarvam.ts';
 function database(): { url: string; secret: string } | null {
   const { SUPABASE_URL: url = '', SUPABASE_SECRET_KEY: secret = '' } = process.env;
   if (!url && !secret) return null;
-  if (!url || !secret) throw new Error('Set both SUPABASE_URL and SUPABASE_SECRET_KEY, or neither.');
+  if (!url || !secret) throw new SpendError('Set both SUPABASE_URL and SUPABASE_SECRET_KEY, or neither.');
   return { url, secret };
 }
 
@@ -22,11 +22,13 @@ async function addSpend({ url, secret }: { url: string; secret: string }, amount
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) throw new Error(`Supabase said ${String(response.status)}.`);
+  if (!response.ok) throw new SpendError(`Supabase said ${String(response.status)}.`);
   const reply: unknown = await response.json();
   return typeof reply === 'string' ? reply : null;
 }
-const why = (error: unknown): string => (error instanceof Error ? error.message : 'unknown');
+/** Only words from this file go in the log. The words of any other error can hold the key. */
+class SpendError extends Error {}
+const why = (error: unknown): string => (error instanceof SpendError ? error.message : 'Supabase did not answer, or its settings are wrong.');
 
 type Spend = { refused: 'busy' | 'daily limit' | 'no answer' } | { finish: (rupees: number) => Promise<void> };
 /** Takes the highest price before a paid call. `finish` gives back what was not used. Without a sure answer nothing is paid. */
@@ -40,7 +42,7 @@ export async function reserve(request: Request, highest: number, what: 'photo' |
   try {
     const base = database();
     if (!base) {
-      if (!NEAR.test(request.headers.get('host') ?? '')) throw new Error('no database for the daily limit');
+      if (!NEAR.test(request.headers.get('host') ?? '')) throw new SpendError('no database for the daily limit');
       return here;
     }
     const day = await addSpend(base, highest);

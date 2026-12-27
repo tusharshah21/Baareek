@@ -12,8 +12,12 @@ const LETTERS = [
   ['gu', /\p{Script=Gujarati}/u], ['pa', /\p{Script=Gurmukhi}/u], ['od', /\p{Script=Oriya}/u], ['ur', /\p{Script=Arabic}/u], ['sat', /\p{Script=Ol_Chiki}/u], ['mni', /\p{Script=Meetei_Mayek}/u],
 ] as const;
 export type Translated = (typeof LETTERS)[number][0];
-/** 'en' when every letter is Latin, and null for letters that Translate does not know. */
-export const translatesFrom = (text: string): Translated | 'en' | null => LETTERS.find(([, letters]) => letters.test(text))?.[0] ?? (/(?!\p{Script=Latin})\p{L}/u.test(text) ? null : 'en');
+/** The language with the most letters. 'en' when every letter is Latin, and null for letters that Translate does not know. */
+export function translatesFrom(text: string): Translated | 'en' | null {
+  const counted = LETTERS.map(([language, letters]) => ({ language, count: Array.from(text).filter((letter) => letters.test(letter)).length }));
+  const [most] = counted.filter(({ count }) => count > 0).sort((one, other) => other.count - one.count);
+  return most?.language ?? (/(?!\p{Script=Latin})\p{L}/u.test(text) ? null : 'en');
+}
 
 /** Only for the second check on emergency and distress. A translation is never shown or spoken (SPEC R13). https://docs.sarvam.ai/api-reference/text/translate-text */
 export function toEnglish(sarvam: Sarvam, text: string, from: Translated): Promise<string> {

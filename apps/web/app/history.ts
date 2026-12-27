@@ -10,7 +10,7 @@ const visit = (): number => performance.timeOrigin;
 const START: Screen[] = [{ step: { name: 'start' }, data: NOTHING }];
 
 /** The screens of this visit. The Back button of the phone goes to the last question, not out of the app. */
-export function useScreens(): Screen & { at: number; go: Go } {
+export function useScreens(): Screen & { at: number; /** False after Back. */ isNew: boolean; go: Go } {
   const [{ screens, at }, set] = useState({ screens: START, at: 0 });
   /** The same, but true at once and not after the next drawing. Two replies can come in the same moment. */
   const latest = useRef({ screens: START, at: 0 });
@@ -43,5 +43,5 @@ export function useScreens(): Screen & { at: number; go: Go } {
     [put],
   );
   const { step, data } = screens[at] ?? { step: { name: 'start' }, data: NOTHING };
-  return { step, data, at, go };
+  return { step, data, at, isNew: at === screens.length - 1, go };
 }

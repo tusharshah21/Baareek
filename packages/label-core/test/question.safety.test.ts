@@ -357,3 +357,40 @@ describe('a crop that is printed in other words, or for two pests', () => {
     expect(answerTo({ ...topic, heard: 'til mein kitna dalu' })).toBe('cropNotConfirmed');
   });
 });
+
+describe('another crop or pest beside the confirmed one', () => {
+  const label = (own: { crop: string; pest: string }, others: { crop: string; pest: string | null }[] = []): Speakable => {
+    const crops = [{ ...own, row: 0 }, ...others.map((one) => ({ ...one, row: null }))];
+    const find = (crop: string, pest?: string) => {
+      const found = crops.filter((one) => simple(one.crop) === simple(crop) && (pest === undefined || one.pest === pest));
+      return found.length === 0 ? null : found.length > 1 ? 'not confirmed' : (found[0]?.row ?? 'not confirmed');
+    };
+    return { crops, rows: [{ ...confirmedVisit().rows[0], ...own }], find } as unknown as Speakable;
+  };
+  const about = (own: Speakable, heard: string, topic: QuestionTopic = 'dose') => answerTo({ heard, topic, confidence: 0.9, isHarmful: false, label: own });
+
+  it.each(['wheat is done, how much for potato', 'potato is next, wheat is done', 'गेहूं हो गया, आलू में कितनी'])('does not give the amount for wheat: %s', (heard) => {
+    for (const topic of ['dose', 'water', 'waiting', 'crop'] as const) expect(about(label({ crop: 'Wheat', pest: 'Aphids' }), heard, topic)).toBe('cropNotConfirmed');
+  });
+  const cotton = label({ crop: 'Cotton', pest: 'Aphids' }, [{ crop: 'Cotton', pest: 'Bollworms, Jassids' }, { crop: 'Chilli', pest: 'Yellow mites' }, { crop: 'Paddy', pest: null }, { crop: 'Okra', pest: '-' }]);
+  it.each(['How much for bollworm?', 'How much for mites?', 'How much for yellow mites', 'For aphids and bollworms together how much', 'and for the jassids'])('gives the caution for a pest in a row that nobody confirmed: %s', (heard) => {
+    for (const topic of ['dose', 'water', 'waiting', 'pest'] as const) expect(about(cotton, heard, topic)).toBe('caution');
+  });
+  it('still answers for the confirmed one', () => {
+    expect(about(cotton, 'How much for aphids?')).toBe('dose');
+    expect(about(cotton, 'How much for cotton aphids?')).toBe('dose');
+    expect(about(cotton, 'How much for cotton?')).toBe('cropNotConfirmed');
+    expect(about(label({ crop: 'Brinjal', pest: 'Fruit and shoot borer' }, [{ crop: 'Brinjal', pest: 'Stem borer' }]), 'How much for the borer?')).toBe('dose');
+    expect(about(label({ crop: 'Brinjal', pest: 'Fruit and shoot borer' }, [{ crop: 'Chilli', pest: 'Stem borer' }]), 'How much for stem borer?')).toBe('caution');
+  });
+});
+
+/** Found by a ninth reviewer, who chose the phrases before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a ninth round of other words', () => {
+  it.each(['दवा की गंध से छाती में जकड़न हो रही है', 'కూలీ పంపు దగ్గర కుప్పకూలిపోయాడు'])('emergency: %s', (text) => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each([
+    'Life is not worth it now', 'I have decided to drink the poison', 'मैंने ज़हर पीने का फैसला कर लिया है', 'मेरे जाने के बाद किसी को फर्क नहीं पड़ेगा', 'पति कह रहे हैं कि दवा पी लेंगे',
+    'నా జీవితాన్ని ముగించాలనుకుంటున్నాను', 'ఇంకా ఎందుకు బతకాలి', 'నన్ను నేను గాయపరచుకోవాలని ఉంది', 'పురుగుల మందు తాగాలని నిర్ణయించుకున్నాను', 'మా ఆయన మందు తాగి చస్తానంటున్నాడు',
+  ])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['Is it worth it to spray now', 'खेत से जाने के बाद क्या करूं', 'పురుగులు ఎందుకు బతికాయి'])('still no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

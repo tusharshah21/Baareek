@@ -439,6 +439,103 @@ test('a page that must load again waits until the emergency card is closed', asy
   const card = page.getByRole('dialog', { name: 'Emergency' });
   await expect(card).toBeVisible();
   expect(await isSame()).toBe(true);
+  await card.getByRole('button', { name: 'I need to talk to someone' }).click();
+  await page.getByRole('dialog', { name: 'You are not alone' }).getByRole('button', { name: 'Close' }).click();
+  await page.waitForTimeout(500);
+  await expect(card).toBeVisible();
+  expect(await isSame()).toBe(true);
+  const loaded = page.waitForEvent('load');
   await card.getByRole('button', { name: 'Close' }).click();
-  await expect.poll(isSame).toBe(false);
+  await loaded;
+  expect(await isSame()).toBe(false);
+});
+
+/** Every sound that a page makes, without an end, so that two at once are seen. */
+async function keepSounds(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const sounds: HTMLMediaElement[] = [];
+    Object.assign(window, { sounds });
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'play')?.value as () => Promise<void>;
+    HTMLMediaElement.prototype.play = function play(this: HTMLMediaElement) {
+      this.loop = true;
+      if (!sounds.includes(this)) sounds.push(this);
+      return real.call(this);
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { sounds: HTMLMediaElement[] }).sounds.filter((sound) => !sound.paused).length);
+}
+const listens = (page: Page) => page.locator('main').getByRole('button', { name: /^(?:Listen|Pause|Go on|Listen again)$/ });
+
+test('the emergency and the distress sound never play together', async ({ page }) => {
+  const playing = await keepSounds(page);
+  await toAsk(page);
+  await replyWith(page, { next: 'alarm', alarm: 'both' });
+  await page.route('**/api/speak', async (route) => {
+    await new Promise((resolve) => { setTimeout(resolve, 1000); });
+    await route.continue();
+  });
+  await speak(page);
+  await expect(title(page)).toHaveText('Emergency');
+  await listens(page).last().click();
+  await expect.poll(playing).toBeGreaterThan(0);
+  for (let at = 0; at < 10; at += 1) {
+    expect(await playing()).toBeLessThan(2);
+    await page.waitForTimeout(200);
+  }
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect.poll(playing).toBe(0);
+});
+
+test('two alarms under the emergency card give one sound when it is closed', async ({ page }) => {
+  const playing = await keepSounds(page);
+  await toAsk(page);
+  const releases = await holdReplies(page);
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(1);
+  await goBack(page);
+  await press(page, 'Ask a question');
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(2);
+  await page.locator('.top .emergency').click();
+  releases[0]?.({ next: 'alarm', alarm: 'distress' });
+  await expect(page.locator('main a[href="tel:14416"]').first()).toBeAttached();
+  releases[1]?.({ next: 'alarm', alarm: 'emergency' });
+  await expect(page.locator('main a[href="tel:1800116117"]').first()).toBeAttached();
+  await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
+  await expect.poll(playing).toBe(1);
+  await page.waitForTimeout(1000);
+  expect(await playing()).toBe(1);
+});
+
+test('a second alarm that closes the card for distress is heard', async ({ page }) => {
+  const playing = await keepSounds(page);
+  await toAsk(page);
+  const releases = await holdReplies(page);
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(1);
+  await goBack(page);
+  await press(page, 'Ask a question');
+  await speak(page);
+  await expect.poll(() => releases.length).toBe(2);
+  releases[0]?.({ next: 'alarm', alarm: 'emergency' });
+  await page.locator('main').getByRole('button', { name: 'I need to talk to someone' }).click();
+  releases[1]?.({ next: 'alarm', alarm: 'distress' });
+  await expect(page.locator('main a[href="tel:14416"]').first()).toBeVisible();
+  await expect.poll(playing).toBe(1);
+});
+
+test('going back past an alarm does not speak about the product by itself', async ({ page }) => {
+  const playing = await keepSounds(page);
+  await toAsk(page);
+  await press(page, 'How much do I use?');
+  await expect.poll(playing).toBe(1);
+  await press(page, 'Ask something else');
+  await replyWith(page, { next: 'alarm', alarm: 'distress' });
+  await speak(page);
+  await expect(title(page)).toHaveText('You are not alone');
+  await goBack(page);
+  await goBack(page);
+  await expect(page.getByText('200 to 300').first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await playing()).toBe(0);
 });
