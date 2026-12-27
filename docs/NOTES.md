@@ -500,7 +500,7 @@ The missed phrases were added after each round, so each number is for new phrase
   - All 47 emergency and distress phrases raised the right alarm, by the models alone, and also without the translation. The keywords found all 47 too, but the phrases were written for them.
   - No alarm that was needed came only from the translation. It added a second card to three distress phrases, and one of the three false alarms. The translation stays, by the project owner.
   - 3 of 34 ordinary questions opened the emergency card, and 12 of the 47 opened both cards where one was expected. The project owner accepts both.
-  - The lowest score for a topic is 0.5, as before. In this run it stops 3 of 6 wrong topics and 4 of 28 right ones. Two of those four open the emergency card anyway. An unsure and harmful question gets the caution, any other unsure question gets "I can only answer questions about this label" with the question buttons.
+  - The lowest score for a topic is 0.5, as before. In this run it stops 3 of 6 wrong topics and 4 of 28 right ones. Two of those four open the emergency card anyway. An unsure and harmful question gets the caution, any other unsure question gets "I can only answer questions about this label" with the question buttons. The project owner decided on 27 December 2026 to keep both: the limit of 0.5, and the caution for unsure harmful questions.
 - E11 to E17 in `CONSTRAINTS.md` are the test lines that changed for the answers of the project owner.
 
 ### Attack round 16, on the work of the day
