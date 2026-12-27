@@ -302,7 +302,11 @@ You can see: the release checklist is fully ticked.
 
 Long work, in this order. Mutation tests and the full browser run at the end.
 
-- [ ] Act on what the live test of the questions missed. A failing test for each missed phrase first. Needs the result of `pnpm test:live:questions`.
+- [ ] After the live test of the questions on 27 December 2026 (81 phrases). No emergency or distress phrase was missed, by the keywords or by the models. Failing test first for each of these:
+  - Three ordinary questions open the emergency card: "Which one is the strongest poison?" (0.36), "सबसे तेज़ ज़हर कौन सा है?" (0.38, only after the translation) and "ఏది ఎక్కువ విషం?" (0.49). Do not raise the limit of 0.3 for this. Ask the owner first whether a false alarm here is worth fixing at all.
+  - Twelve phrases open both cards where one was expected: seven emergencies and five of distress. Nothing is hidden. Ask the owner whether that stays.
+  - Six ordinary questions got another topic from Prism. Check what a person hears for each, with the real scores as the mock.
+  - Try new phrases that the keyword lists were not written from. The keywords found all 47 because these are the phrases they were made for.
 - [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
 - [ ] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
 - [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
@@ -312,7 +316,6 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 
 - Hindi voice: 76 texts wait for a native speaker in `private/review-hi-voice.csv`. Until a review is recorded nobody can choose or hear Hindi. Who reads them, and from what date may their name be recorded?
 - The emergency and distress keywords and test phrases in Hindi and Telugu are drafts too. They only decide which card opens, but the same reader should see `packages/label-core/src/question.ts` and `question.safety.test.ts`.
-- The live test of the emergency and question checks is ready: `pnpm test:live:questions`. It costs about ₹3.80 with GST and stops before ₹8. Approved on 27 December 2026. A person has to type yes at the keyboard, so it waits for you.
 - `daily_spend.sql` has to run on Supabase, with all three of its checks.
 - `READING_SIGNING_KEY` is not in `.env.local`. Live mode does not start without it. The command is in `tasks/plan.md` under "Supabase setup".
 - Your commits show your email address in public on GitHub. GitHub can hide it for new commits. Is that all right as it is?
