@@ -57,6 +57,12 @@ Keep this list true as the project grows.
 - Never commit secrets, generated audio, or photos containing people.
 - Never invent results. If something was not run, say it was not run.
 
+## Day and night
+- Day: one small task per prompt, about 30 minutes. Run `pnpm check` and only the browser tests for what changed. No mutation tests, no attack rounds, no full browser run, and do not wait for GitHub. Push, report in 10 lines or less, and stop.
+- If a day task will clearly take longer than 45 minutes, do not start it. Say so and put it on the night list in `tasks/todo.md`.
+- Night: long work, mutation tests, attack rounds and the full browser run. The long report below is for the end of a night or a phase.
+- Safety rules and the safety tests are the same day and night.
+
 ## Keep the project small
 - `private/` is one flat folder for photos, audio, throwaway scripts and their output. It is never committed. No subfolders.
 - `docs/NOTES.md` is the only notes file: decisions, thresholds, test findings, Sarvam answers. Do not create separate reports.
