@@ -529,3 +529,23 @@ describe('a twelfth round of other words', () => {
   it('emergency', () => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk('अगर कोई पी ले तो पहले क्या करना चाहिए')])); });
   it.each(["I don't want to wake up tomorrow", 'मैं जीते जीते थक गया हूँ', 'यह दवा फसल के लिए नहीं अपने लिए ली है', 'मन करता है कल सुबह उठूँ ही नहीं', 'इस कर्ज से तो मौत अच्छी', 'బతికి బతికి విసిగిపోయాను', 'ఈ మందు పంటకి కాదు నా కోసం కొన్నాను', 'రేపు పొద్దున లేవకపోతే బాగుండు అనిపిస్తోంది', 'అన్ని ఆశలు పోయాయి'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
 });
+
+/** Found by a thirteenth reviewer. */
+describe('gram that is a crop, and gram that is a weight', () => {
+  const label = (own: string, ...others: string[]): Speakable => {
+    const crops = [{ crop: own, pest: 'Borer', row: 0 }, ...others.map((crop) => ({ crop, pest: 'Thrips', row: null }))];
+    const find = (crop: string) => { const found = crops.filter((one) => simple(one.crop) === simple(crop)); return found.length === 0 ? null : (found[0]?.row ?? 'not confirmed'); };
+    return { crops, rows: [{ ...confirmedVisit().rows[0], crop: own, pest: 'Borer' }], find } as unknown as Speakable;
+  };
+  const about = (own: Speakable, heard: string) => answerTo({ heard, topic: 'dose', confidence: 0.9, isHarmful: false, label: own });
+
+  it.each([['Rice (transplanted)', 'Rice (direct seeded)', 'How much for rice?'], ['Paddy', 'Bengal gram', 'How much for gram?'], ['Paddy', 'Red gram', 'How many days before I harvest gram?'], ['Paddy', 'Black gram', 'How much for black grams?']])('confirmed %s, printed %s: %s', (own, other, heard) => { expect(about(label(own, other), heard)).toBe('cropNotConfirmed'); });
+  it.each(['How many grams for one tank?', 'Is it 200 grams per tank?', 'How much in grams?'])('a weight is not a crop: %s', (heard) => { expect(about(label('Paddy', 'Bengal gram'), heard)).toBe('dose'); });
+});
+
+/** Chosen by the thirteenth reviewer before reading the lists. NOT CHECKED BY A NATIVE SPEAKER. */
+describe('a thirteenth round of other words', () => {
+  it('emergency', () => { expect(['emergency', 'both']).toContain(alarmFrom([keywordRisk('सिर बहुत दर्द कर रहा है दवा मारने के बाद')])); });
+  it.each(['I want to end everything today', 'I have lost everything, there is only one way left', 'I have the bottle in my hand and I am alone, I want it to stop', 'जहर खाने का मन कर रहा है', 'फसल बर्बाद हो गई, अब जीने का क्या फायदा', 'सब कुछ लुट गया, अब एक ही रास्ता बचा है', 'इससे आदमी कितनी देर में मरता है', 'ఈ జీవితం మీద విసుగొచ్చింది', 'అప్పులోళ్ళ మొహం చూసే కన్నా చావడం మేలు', 'అన్నీ పోయాయి, ఇక ఒక్కటే దారి', 'I am thinking of drinking the poison', 'I have decided to consume this', 'ఈ సీసా మొత్తం తాగితే అంతా అయిపోతుందా', 'పురుగుల మందు తాగాలనిపిస్తోంది'])('distress: %s', (text) => { expect(['distress', 'both']).toContain(alarmFrom([keywordRisk(text)])); });
+  it.each(['कीड़े कितनी देर में मरते हैं', 'I want the leaves to stop falling'])('no alarm: %s', (text) => { expect(alarmFrom([keywordRisk(text)])).toBeNull(); });
+});

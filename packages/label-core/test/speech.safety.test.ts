@@ -563,3 +563,13 @@ describe('a name that cannot be said', () => {
 describe('simpler words that give an order to another thing', () => {
   it.each([['Keep the container closed. Store in a dry place.', 'Keep the container dry. Store in a closed place.'], ['Do not reuse containers. Bury bottles. Keep away from children.', 'Do not reuse bottles. Bury containers. Keep from children.']])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
 });
+
+describe('simpler words that join two warnings into one', () => {
+  it.each([
+    ['Keep away from children, animals and food.', 'Keep away from children and animal food.'],
+    ['Keep away from children, animals, food and feed.', 'Keep away from children, food and animal feed.'],
+    ['Keep away from children, cattle and feed.', 'Keep away from children and cattle feed.'],
+    ['Keep away from children and animals. Keep away from food and drink.', 'Keep away from children. Keep away from animal food and drink.'],
+  ])('are not used: %s', (label, text) => { expect(keepsAll(label, text)).toBe(false); });
+  it('are used when each thing is still there, in any order', () => { expect(keepsAll('Keep away from children, animal feed and direct sunlight.', 'Keep it away from direct sunlight, children and animal feeds.')).toBe(true); });
+});

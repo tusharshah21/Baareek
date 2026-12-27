@@ -35,6 +35,9 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   const [state, setState] = useState<State>('ready');
   const audio = useRef<HTMLAudioElement | null>(null);
   const isHere = useRef(true);
+  const button = useRef<HTMLButtonElement>(null);
+  /** By the emergency card, or by anything else that this button is not in. */
+  const isCovered = () => Array.from(document.querySelectorAll('dialog[open]')).some((sheet) => !sheet.contains(button.current));
   const isAlarm = isAuto && (say === 'emergency' || say === 'distress');
   const isWaiting = useRef(false);
   const isNew = useContext(Opened);
@@ -50,7 +53,7 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   }, []);
 
   /** An alarm whose sound was stopped by the emergency card goes on as soon as the card is closed. */
-  const waitIfCovered = (made: HTMLAudioElement | null) => { if (isAlarm && !made?.ended && document.querySelector('dialog[open]')) isWaiting.current = true; };
+  const waitIfCovered = (made: HTMLAudioElement | null) => { if (isAlarm && !made?.ended && isCovered()) isWaiting.current = true; };
 
   const load = async (): Promise<HTMLAudioElement> => {
     const response = await fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language, isSlow }), signal: AbortSignal.timeout(30_000) });
@@ -80,8 +83,7 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
         audio.current = await load();
       }
       if (!isHere.current) return;
-      const isCovered = document.querySelector('dialog[open]') !== null;
-      if (turn !== stops && (!isAlarm || isCovered || current?.paused === false)) {
+      if (turn !== stops && (!isAlarm || isCovered() || current?.paused === false)) {
         waitIfCovered(audio.current);
         setState('paused');
         return;
@@ -101,7 +103,6 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   useEffect(() => {
     if (!isAuto || !(isNew || isAlarm)) return undefined;
     // Never over the emergency card, or anything else that covers the screen. An alarm waits for it to close.
-    const isCovered = () => document.querySelector('dialog[open]') !== null;
     const timer = setTimeout(() => {
       if (isCovered()) isWaiting.current = isAlarm;
       else void press();
@@ -126,7 +127,7 @@ export function Listen({ say, about, isMain = false, isAuto = false, isSlow = fa
   const label = words(state === 'failed' ? 'listen.ready' : `listen.${state}`);
   return (
     <>
-      <button type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${label}: ${about}`} onClick={() => void press()}>
+      <button ref={button} type="button" className={isMain ? 'button main-button' : 'button'} aria-label={about && `${label}: ${about}`} onClick={() => void press()}>
         <Icon name={state === 'playing' ? 'pause' : 'sound'} />
         <span>{label}</span>
       </button>

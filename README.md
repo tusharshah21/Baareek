@@ -60,7 +60,7 @@ The microphone works only on https or on localhost. The steps for putting the ap
 | Command | What it does |
 |---|---|
 | `pnpm test` | Unit and contract tests, without a network |
-| `pnpm test:safety` | The safety suite, with 81 phrases in English, Hindi and Telugu |
+| `pnpm test:safety` | The safety suite, with test phrases in English, Hindi and Telugu |
 | `pnpm check` | Types, lint, import boundaries, tests, coverage and the safety suite |
 | `pnpm test:e2e` and `pnpm test:a11y` | The app in a phone-sized browser, and accessibility checks |
 | `pnpm mutation` | Checks that the tests notice when the code is damaged |
@@ -126,6 +126,10 @@ The confidence that Extract gives did not find the reading errors, so the app do
 - The questions of "Check that I understood" can be read but not heard yet.
 - The app is in English. The Hindi and Telugu texts are drafts, and stay hidden until a native speaker has reviewed them.
 - The program that wrote the emergency keywords also wrote the test phrases. Passing them does not show how many real emergencies would be missed.
+- The word lists for emergency and distress still miss new ways to say it, distress most of all. With real calls a Sarvam model checks the same words too, but that has not been tried.
+- Only programs have attacked the app so far, with made-up replies. The findings are in `docs/NOTES.md`.
+- Printed words are spoken only when the app knows them. A crop or pest name with an unknown word gets no amount, and most long storage texts are not read out.
+- A crop or pest in a question that is neither printed on the label nor in the word lists gets the checked line. That line starts with its own crop and pest.
 - Checks find numbers that do not fit each other. If the reading and the person's typing are wrong in the same way, the app will say the wrong thing.
 - The calculator is for backpack sprayers of 5 to 25 litres.
 - Nobody has listened to the voice clips for mistakes yet.

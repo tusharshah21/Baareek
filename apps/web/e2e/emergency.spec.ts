@@ -97,12 +97,35 @@ test('closing the card stops its sound', async ({ page }) => {
   });
   const pauses = () => page.evaluate(() => (window as unknown as { pauses: number }).pauses);
   await page.goto('/');
-  await page.locator('.emergency').click();
   const played = page.waitForResponse('**/api/speak');
-  await card(page).getByRole('button', { name: 'Listen' }).click();
+  await page.locator('.emergency').click();
   await played;
   await page.waitForTimeout(200);
   const before = await pauses();
   await card(page).getByRole('button', { name: 'Close' }).click();
   await expect.poll(pauses).toBeGreaterThan(before);
+});
+
+test('both buttons play their message without another tap (SPEC R6, R7)', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => { if (request.url().endsWith('/api/speak')) asked.push((request.postDataJSON() as { say: string }).say); });
+  await page.goto('/');
+  await press(page, 'Emergency');
+  await expect(card(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+  await press(page, 'I need to talk to someone');
+  await expect(page.getByRole('dialog', { name: 'You are not alone' }).getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(card(page).locator('> button').getByText('Pause')).toHaveCount(0);
+  expect(asked).toEqual(['emergency', 'distress']);
+  await page.getByRole('dialog', { name: 'You are not alone' }).getByRole('button', { name: 'Close' }).click();
+  await card(page).getByRole('button', { name: 'Close' }).click();
+  await press(page, 'Emergency');
+  await expect(card(page).getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test('the emergency card says so when it cannot play', async ({ page }) => {
+  await page.route('**/api/speak', (route) => route.abort());
+  await page.goto('/');
+  await press(page, 'Emergency');
+  await expect(card(page).getByRole('alert')).toContainText('I cannot play the sound now.');
+  await expect(card(page).getByRole('link', { name: 'Call 112' })).toBeVisible();
 });

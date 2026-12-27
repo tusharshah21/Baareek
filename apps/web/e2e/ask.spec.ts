@@ -133,7 +133,6 @@ test('an answer that comes late never plays over the emergency card', async ({ p
   await speak(page);
   await press(page, 'Emergency');
   const card = page.getByRole('dialog', { name: 'Emergency' });
-  await card.getByRole('button', { name: 'Listen' }).click();
   await page.waitForTimeout(2500);
   expect(seen).toEqual(['clip', 'emergency']);
   await card.getByRole('button', { name: 'Close' }).click();
@@ -148,7 +147,8 @@ test('opening Emergency lets go of the microphone, and the clip is thrown away',
   await press(page, 'Emergency');
   await expect(page.getByText('I am listening.')).toHaveCount(0);
   await page.waitForTimeout(500);
-  expect(seen).toEqual([]);
+  // Its own sound, and no clip.
+  expect(seen).toEqual(['emergency']);
   await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
   await speak(page);
   await expect(title(page)).toHaveText('Answer');
@@ -317,9 +317,10 @@ test('distress that waited under the card is played when the card is closed', as
   await page.locator('.top .emergency').click();
   releases[0]?.({ next: 'alarm', alarm: 'distress' });
   await page.waitForTimeout(500);
-  expect(asked).toEqual([]);
+  // Only the card itself.
+  expect(asked).toEqual(['emergency']);
   await page.getByRole('dialog', { name: 'Emergency' }).getByRole('button', { name: 'Close' }).click();
-  await expect.poll(() => asked).toEqual(['distress']);
+  await expect.poll(() => asked).toEqual(['emergency', 'distress']);
 });
 
 test('two alarms in the same moment are both on the screen, and a tap in that moment does not cover them', async ({ page }) => {

@@ -69,7 +69,6 @@ test('opening Emergency stops the sound of the label, and the card can be heard'
   await press(page, 'Emergency');
   const card = page.getByRole('dialog', { name: 'Emergency' });
   await expect(summary(page)).toHaveText('Go on');
-  await card.getByRole('button', { name: 'Listen' }).click();
   await expect(card.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
 

@@ -42,19 +42,21 @@ export const storageToSay = ({ storage }: Pick<Speakable, 'storage'>): string | 
 
 /** Words that say the same without them. Everything else in the printed text is a warning, or part of one. */
 const FILLER = new Set('the a an it its their is in of up and or to so always find keep store away out reach from place product not never do label says'.split(' '));
-const stem = (word: string): string => word.replace(/(?:ed|s)$/, '');
+const stem = (word: string): string => word.replace(/(?:(?<!e)ed|s)$/, '');
 /** The only things that simpler words may add. */
 const EXTRA = new Set(['lock', 'cool']);
 const telling = (text: string): string[] => wordsOf(text).filter((word) => !FILLER.has(word)).map(stem);
 /** These belong to the words beside them: "never reuse empty containers" is another warning than "never reuse containers". */
 const BESIDE = /\b(?:empty|used|tightly|securely|closed|containers?|bottles?|packs?|packages?|re-?use)\b/;
 const sentencesOf = (text: string): string[] => text.toLowerCase().split(/[.;!]/);
+/** "Animals and food" are two things, and "animal food" is one. */
+const thingsOf = (text: string): string => Array.from(text.toLowerCase().matchAll(new RegExp(`\\b${THING}\\b`, 'g')), ([thing]) => wordsOf(thing).filter((word) => !FILLER.has(word)).map(stem).join(' ')).sort().join();
 /** A shorter sentence can be true and still leave out "away from children". Nothing may be missing, also not one of two "closed", and nothing may be new. */
 export function keepsAll(printed: string, simpler: string): boolean {
   const [from, to] = [telling(printed), telling(simpler)];
   const count = (words: string[], one: string) => words.filter((word) => word === one).length;
   const isTogether = (sentence: string) => sentencesOf(simpler).some((other) => telling(sentence).every((word) => telling(other).includes(word)));
-  return sentencesOf(printed).every((sentence) => !BESIDE.test(sentence) || isTogether(sentence)) && from.every((word) => count(to, word) >= count(from, word)) && to.every((word) => from.includes(word) || EXTRA.has(word));
+  return thingsOf(printed) === thingsOf(simpler) && sentencesOf(printed).every((sentence) => !BESIDE.test(sentence) || isTogether(sentence)) && from.every((word) => count(to, word) >= count(from, word)) && to.every((word) => from.includes(word) || EXTRA.has(word));
 }
 
 const SIGNAL_WORDS = /^(?:(?:danger|poison|warning|caution)[\s!.,/-]*)+$/i;

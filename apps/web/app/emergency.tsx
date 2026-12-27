@@ -54,7 +54,7 @@ export function Talk() {
       </Button>
       <dialog ref={talk} className="sheet" aria-labelledby={title} onClose={(event) => { event.stopPropagation(); stopSound(); setIsOpen(false); }}>
         <h2 id={title}>{say('emergency.talkTitle')}</h2>
-        {isOpen && <DistressCard />}
+        {isOpen && <DistressCard isAuto />}
         <Button icon="close" onClick={() => talk.current?.close()}>
           {say('common.close')}
         </Button>
@@ -77,19 +77,21 @@ export function EmergencyButton() {
 /** One card for all the buttons, in the top bar that is always there, so going back cannot close it. The words are fixed (SPEC R6, R7). */
 function Cards() {
   const card = useRef<HTMLDialogElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const { say } = useWords();
   useEffect(() => {
     const open = () => {
       stopSound();
       card.current?.showModal();
+      setIsOpen(true);
     };
     window.addEventListener(EMERGENCY_OPENS, open);
     return () => { window.removeEventListener(EMERGENCY_OPENS, open); };
   }, []);
   return (
-    <dialog ref={card} className="sheet" aria-label={say('emergency.button')} onClose={stopSound}>
+    <dialog ref={card} className="sheet" aria-label={say('emergency.button')} onClose={() => { stopSound(); setIsOpen(false); }}>
       <h2>{say('emergency.button')}</h2>
-      <EmergencyCard />
+      {isOpen && <EmergencyCard isAuto />}
       <Talk />
       <Button icon="close" onClick={() => card.current?.close()}>
         {say('common.close')}
