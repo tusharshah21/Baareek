@@ -137,7 +137,7 @@ The confidence that Extract gives did not find the reading errors, so the app do
 - Checks find numbers that do not fit each other. If the reading and the person's typing are wrong in the same way, the app will say the wrong thing.
 - The calculator is for backpack sprayers of 5 to 25 litres.
 - Nobody has listened to the voice clips for mistakes yet.
-- On the live site only the made-up label and its voice have been tried. The first sound took about 10 seconds, and Bulbul itself 4.1 of them.
+- On the live site only the made-up label and its voice have been tried. The first sound took about 10 seconds, 4.1 of them in Bulbul. After the server moved to Mumbai Bulbul took 2.0. The sound is MP3 since then, and its speed and quality on the live site are not measured yet.
 - The daily limit runs on Supabase. Two of its three checks were run, on Postgres 16. No result of the checks on Supabase is written down yet.
 - The helpline numbers come from official pages, and have not been test-dialled.
 - This reads the label. It does not replace the label or an expert.

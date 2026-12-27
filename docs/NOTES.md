@@ -345,7 +345,7 @@ Lesson: when two branches are merged one after the other, run the guard with the
 - The phone sends the name of what it wants to hear ("summary", "dose", "emergency"), never words. The server makes the `Speech` again from the sealed reading, so sound and text cannot differ.
 - Practice mode plays a quiet tone, about as long as the words would take. Emergency stops the sound of the label.
 - Sound counts towards the same daily limit as photos, and one phone may ask for 60 sounds in an hour.
-- Sound is WAV, about 44 KB for each second. A smaller format can be tried later on a slow connection.
+- Sound was WAV, about 44 KB for each second. It is MP3 since 27 December 2026.
 - Paid sound run, 27 December 2026, approved by the project owner with a stop at ₹20: the reviewed English fixed texts only. Worked out before it started: 25 texts, 3,116 characters, ₹7.35 with GST.
 - Really spent: ₹7.35 with GST, 25 calls, no errors. The voice speaks about 17 characters a second, so a complete summary of 250 characters takes about 15 seconds. Each clip took 0.2 to 1.6 seconds to make. No person has listened to the clips yet.
 
@@ -529,4 +529,7 @@ One new reviewer, mocks only. One critical, three serious and four small finding
 - `apps/web/vercel.json` now sets Mumbai (`bom1`). The free plan allows one region, and any one: https://vercel.com/docs/functions/configuring-functions/region.
 - In live mode the log of Vercel has one line for each call to Supabase, and one for each sound, question or photo: `Time: sound, bulbul 4100 ms, whole 4600 ms, 800 KB, server awake 2 s` (an example, not a measurement). No words, key or address. A server that is awake for only a few seconds had just started.
 - Supabase and Bulbul still run one after the other. Bulbul is paid, so it must wait for the yes of the daily limit. Giving back the unused money already happens after the reply.
-- Probably slow too, not measured yet: the sound is WAV, about 44 KB for each second, and the page plays it only when all of it has arrived. The summary of the made-up label has 268 characters, so it is probably about 800 KB. MP3 would be much smaller. It is on the night list.
+- After the move the project owner measured 2.0 seconds for Bulbul, and the page still waited for the download after it. So the sound is MP3 now, not WAV. The server refuses a reply that does not start like an MP3.
+- No bitrate is set. `output_audio_bitrate` works only on the streaming endpoints, and the one we use ignores it: https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-bitrate-for-output.md. The docs do not say which bitrate it gives. The size is in the log line `Time: sound`.
+- Practice mode plays its tone as MP3 too, 8 KB for each second, so it tries the same format on a phone for free.
+- Tried on 27 December 2026, without a phone. Chromium, the engine of Chrome on Android, plays the MP3 tone in the app, and the listen, emergency and phone voice tests pass. WebKit for Windows, a relative of the engine on an iPhone, plays no sound from the page at all, not even a plain WAV, so it proves nothing about an iPhone. In it the 10 listen and emergency tests that need sound fail, and the other 13 pass. No real MP3 from Bulbul has been heard yet.

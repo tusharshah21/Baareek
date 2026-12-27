@@ -45,7 +45,7 @@ if (sarvam) {
     }
     for (const language of offeredLanguages()) {
       const sound = await speak(sarvam, [Speech.fixed('gearMinimum', language), Speech.fixed('aiVoice', language)]);
-      if (!flags.mock) writeFileSync(`private/out-live-speech-${language.language}.wav`, sound);
+      if (!flags.mock) writeFileSync(`private/out-live-speech-${language.language}.mp3`, sound);
       console.log(`\nSpoken in ${language.language}: ${sound.length} bytes`);
     }
     if (offeredLanguages().length === 0) console.log('\nNothing was spoken: no language has a recorded review (SPEC R12).');

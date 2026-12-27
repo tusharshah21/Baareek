@@ -296,6 +296,7 @@ You can see: the release checklist is fully ticked.
 - Read waiting periods in weeks, after the owner decides how to say them.
 - Let a second person settle a row that one person corrected and no check could settle.
 - Tell a printed dash from a blank cell, because a lost dash rejects most right rows on some leaflets.
+- Stream the sound from Sarvam, so that it starts before all of it is made. The streaming endpoint also takes a bitrate of 64k, and the one we use does not.
 - Read the privacy page aloud. Not now, by the project owner.
 - A checked Hindi list for gear, warning words and storage. Printed words such as "Rubber gloves" and "DANGER" stay in English inside the Hindi sentences.
 
@@ -307,7 +308,6 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
 - [ ] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
 - [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
-- [ ] Make the sound smaller, if the times in the log show that the download is slow: MP3 in place of WAV (`output_audio_codec` in `bulbul.ts`). It needs a yes for three changed test lines, and one paid clip to listen to.
 - [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
 
 ## Questions

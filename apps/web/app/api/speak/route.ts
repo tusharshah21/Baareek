@@ -7,7 +7,7 @@ import { speechFor } from '../../../server/speak.ts';
 
 /** The two safety cards, made once and kept in memory, so that they play for free, also when a limit is used up. They say nothing about a person or a label. */
 const kept = new Map<string, Uint8Array<ArrayBuffer>>();
-const HEADERS = { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' };
+const HEADERS = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' };
 const no = (problem: string, status: number): Response => Response.json({ problem }, { status });
 
 /** The sound of words that label-core made from a checked label, or of a fixed safety text. */
