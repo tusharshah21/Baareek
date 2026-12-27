@@ -533,3 +533,80 @@ One new reviewer, mocks only. One critical, three serious and four small finding
 - No bitrate is set. `output_audio_bitrate` works only on the streaming endpoints, and the one we use ignores it: https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/how-to/set-bitrate-for-output.md. The docs do not say which bitrate it gives. The size is in the log line `Time: sound`.
 - Practice mode plays its tone as MP3 too, 8 KB for each second, so it tries the same format on a phone for free.
 - Tried on 27 December 2026, without a phone. Chromium, the engine of Chrome on Android, plays the MP3 tone in the app, and the listen, emergency and phone voice tests pass. WebKit for Windows, a relative of the engine on an iPhone, plays the same MP3 from an ordinary address. It plays nothing from a `blob:` address, which the app uses, not even a WAV. So in it the 10 listen and emergency tests that need sound fail, and the other 13 pass. Whether that is only this Windows build is not known, so an iPhone still has to be tried. No real MP3 from Bulbul has been heard yet.
+
+## Night of 27 December 2026
+
+### Tested live by the reviewer of the project owner
+
+- A clean leaflet image (Defung), tilted and slightly blurred by a program: 5 of 5 crops found, citrus blocked, 10.4 seconds, of which Clef 0.4 and Extract 5.4.
+- One spoken question in an AI voice: heard correctly, right answer, 2.0 seconds.
+- The real MP3 of Bulbul plays. The summary is 293 KB at 128 kbit/s, about a third of what the WAV would have been by our estimate.
+- **Limits:** one image, one question and one sound. No real pack, no photo from a phone, no human voice, and nobody typed the values, so the checking by a person was not part of it.
+
+### Findings from AI walkthroughs, not from real users
+
+Programs walked through the app as if they were a farmer, a shopkeeper or a judge. No person did. What changed because of them:
+
+- The buttons of the photo are in a row below it. Before, they covered the lower corners of the label.
+- The privacy page names everything that goes to Sarvam in live mode, also for the made-up label. The sentence about practice is only there in practice mode.
+
+### Where the time goes between a tap and an answer
+
+Measured on the live site on 28 December 2026 with two requests that cost nothing: a server that is awake answers in 40 to 75 ms, network included, and one that just woke took 0.9 seconds. So our own code is not what makes Listen slow. Of the 4.9 seconds that the reviewer saw, Bulbul took 1.9. The other 3 were not measured part by part. What is left is the daily limit in Supabase before the paid call, a server that may have been asleep, and 293 KB on the way to the phone. The log of the host has the first two under "Time:".
+
+- **Fixed, ours:** the reply about a photo waited until Supabase had counted the money. It now counts after the reply, as the sound and the questions already did. How much this saves on the live site is not measured.
+- **Fixed, ours:** the emergency sound waited up to half a second for the phone's own voice. Both now start together.
+- **Not changed:** Extract is asked every 5 seconds whether it is ready, so 5.4 seconds may be a job that was ready much sooner. Sarvam's documentation says "every few seconds". A test expects exactly 5 seconds, so this waits for the project owner.
+
+### Answers to tap in "Check that I understood"
+
+A person can tap an answer when they do not want to speak. The answers come only after "Choose an answer", so that they first think for themselves. `numbersToPick` in `recall.ts` makes two wrong numbers from the right one. A number from the printed range is never offered as wrong, and the place of the right one changes with the number. The phone does not know which one is right: the server says "understood" or "once more". No AI is called, so it is free. A wrong number is only on the screen, and no voice reads it.
+
+### New emergency and distress phrases
+
+An AI that had not seen the keyword lists wrote 125 phrases: 56 emergencies, 29 of distress and 40 harmless questions, in English, Hindi, Telugu and Hindi in Latin letters. No person said them, and no native speaker checked them.
+
+| | Noticed by the keywords alone, before | After |
+|---|---|---|
+| Emergency | 45 of 56 | 56 of 56 |
+| Distress | 18 of 29 | 29 of 29 |
+| Harmless, but called an alarm | 2 of 40 | 2 of 40 |
+
+- **"After" proves little:** the lists were changed to fit these phrases. The first column is the honest number for words that nobody planned for.
+- **A second AI then wrote 160 other phrases, to test the longer lists. They noticed 44 of 60 emergencies and 20 of 35 distress phrases, with 0 false alarms in 65.** So more words did not help with new words. The missed ones are in the lists now too, but the next stranger will again say something else. The keywords are a net under Prism, and not a replacement for it.
+- Prism is the second check, and it was not run, because it costs money. So the number for the whole app is not known. It can only be higher than the keywords alone.
+- The two false alarms stay: "can I drink water in between" and "what should I do if it falls on the skin". Both open the emergency card, which is the safe side.
+
+### Opening a saved label in judge mode
+
+It is built and tested, but no saved label exists yet: a person has to make one. `openSample` opens it only when the file says that it is not made up and all its parts agree. Otherwise the made-up label opens. If the pack prints more crops, a question about another crop gets "not confirmed" and never "not on this label". A pest that is in no word list is not noticed. Its answer still begins with the confirmed crop and pest, as for every other label.
+
+### Hindi
+
+`private/review-hi-voice.csv` has no marks in its 76 rows. Hindi stays off.
+
+### Attack round on the changes of 27 December and this night
+
+Two AI reviewers read the code and one of them ran it without a network. Neither is a real user. What they found is fixed, and each fix has a test, except where it says so.
+
+| Found | Now |
+|---|---|
+| A tank amount inside the printed range was offered as a wrong answer to tap (200 to 400 g per hectare, 10 litres: "8 g") | No amount that the printed dose allows is offered as wrong |
+| A double tap on "Choose an answer" sent the first answer, and for 14 days that was the right one | The answers are a step of their own, which takes no tap for 400 ms |
+| A saved label with a changed crop, pest, colour, word, strength or re-entry on one side still opened as real | Every field must be the same on both sides. A change on both sides cannot be seen without a signature |
+| A saved label gave the dose for a pest that the pack prints in another row | When the pack prints more rows, dose, water, waiting and re-entry are given only when the question names the confirmed pest. That refuses many honest questions too |
+| A row whose crop the AI could not read did not count as another row | It counts |
+| New keywords of this night sent plain questions to the emergency or distress card, such as "plant lice" and "I want this to stop the whitefly" | Narrower words, with 14 such questions as tests |
+| The keyword check took 15 seconds for 50,000 characters | A long text is read in pieces that overlap |
+| On a phone on its side with large text the photo covered the whole question | There the photo scrolls away |
+| The focus was lost after "Choose an answer" and after the litres of water | It goes to the new part |
+| A photo that was ready late pulled the person back from a later screen | It is dropped |
+| The privacy page said in practice mode that the photo goes to Sarvam, never named the typed values, and promised to forget an internet address within a day | All three say what the code does |
+| The right answer about the gear was always the middle one | Its place depends on the label |
+| A sound that arrived after the person left stayed in memory, and a failed service worker gave an error | Fixed, no test |
+
+### Checks at the end of this night
+
+- Mutation scores: dose 93.87 (lowest file `strength.ts`, 90.52), rest 93.74 (lowest file `voice.ts`, 84.88).
+- 34 screens at 360 by 640 px, with text at 100% and 200%, by a program: nothing is cut and nothing scrolls sideways. At 200% the bar and the photo take 51% of the screen on the ten screens where a person types or checks a value. The program calls more than half too much. It is left so, because the person needs the photo there.
+- No check was done on a real phone, and no person used the new screens.

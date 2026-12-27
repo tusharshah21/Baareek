@@ -2,7 +2,9 @@ import type { Tank } from './calculator.ts';
 import type { Speakable } from './gate.ts';
 import { mayHideNumber, plainWord } from './numbers.ts';
 import { keywordRisk, simple, type Risk } from './question.ts';
+import { screenText } from './screens.ts';
 import { canSay, tankOf } from './speech.ts';
+import type { Language } from './text.ts';
 import { normalise, TIME_WORDS, toNumber, UNITS } from './values.ts';
 import { gearToSay } from './voice.ts';
 
@@ -133,6 +135,36 @@ export function recallOf(label: Speakable, topic: RecallTopic, tank: Tank | unde
   // Of a printed range, the longer wait is the safe one.
   const shorter: Amount[] = waiting.min === waiting.max ? [] : [{ value: waiting.min, unit: null }, { value: waiting.min, unit: 'day' }];
   return { points: [`Wait ${String(waiting.max)} days between the last spray and the harvest.`], amount: { value: waiting.max, unit: 'day' }, alsoFine: shorter };
+}
+
+/** The right number and two wrong ones, from small to large. Its place depends on the number, so it says nothing. `least` and `most`: the printed range. A number from the range is never offered as wrong. */
+export function numbersToPick(right: number, least: number, isWhole: boolean, most = right): number[] {
+  const place = right % 3;
+  const times = place < 1 ? [0.25, 0.5] : place < 2 ? [0.5, 2] : [2, 3];
+  const wrong = new Set(times.map((time) => (isWhole ? Math.floor(right * time) : Number((right * time).toFixed(1)))).filter((one) => one > 0 && (one < least || one > most)));
+  for (let more = Math.floor(most) + 1; wrong.size < 2; more += 1) wrong.add(more);
+  return [right, ...wrong].sort((a, b) => a - b);
+}
+
+export type Picks = { all: string[]; right: string };
+/** Answers to tap, for a person who does not want to speak. Code makes the wrong ones and knows the right one. The phone gets only `all`. */
+export function picksFor(label: Speakable, topic: RecallTopic, tank: Tank | undefined, language: Language): Picks | null {
+  const recall = recallOf(label, topic, tank);
+  if (!recall) return null;
+  const { amount, alsoFine } = recall;
+  if (!amount) {
+    const right = screenText('back.gear.right', language);
+    const wrong = [screenText('back.gear.clothes', language), screenText('back.gear.gloves', language)];
+    // Not at the same place on every label.
+    return { all: wrong.toSpliced(gearToSay(label).length % 3, 0, right), right };
+  }
+  const isDays = amount.unit === 'day';
+  const write = (value: number): string => (isDays ? screenText(value === 1 ? 'back.day' : 'back.days', language, { days: String(value) }) : `${String(value)} ${String(amount.unit)}`);
+  const least = isDays ? Math.min(amount.value, ...alsoFine.map(({ value }) => value)) : amount.value;
+  // The app says the lowest printed dose, rounded. Up to the highest one, an amount for the tank is not wrong.
+  const dose = label.rows[0]?.dose;
+  const most = isDays || !dose ? amount.value : ((amount.value + 0.05) * dose.max) / dose.min;
+  return { all: numbersToPick(amount.value, least, isDays, most).map(write), right: write(amount.value) };
 }
 
 export const recallTopics = (label: Speakable, tank: Tank | undefined): RecallTopic[] => RECALL_TOPICS.filter((topic) => recallOf(label, topic, tank) !== null);

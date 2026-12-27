@@ -73,15 +73,20 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
   const waitIfCovered = (made: Player | null) => { if (isAlarm && !made?.ended && isCovered()) isWaiting.current = true; };
 
   const load = async (): Promise<Player> => {
-    const phone = card && (await ownVoice(voice));
-    // With a voice on the phone an alarm does not wait for a slow connection.
-    const ask = (more: object) => fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language: voice, isSlow, ...more }), signal: AbortSignal.timeout(phone ? 8000 : 30_000) });
+    const phone = card ? ownVoice(voice) : Promise.resolve(null);
+    const slow = new AbortController();
+    const stopAfter = (ms: number) => { setTimeout(() => { slow.abort(); }, ms); };
+    stopAfter(30_000);
+    // With a voice on the phone an alarm does not wait for a slow connection. The sound is asked for while the phone still looks.
+    void phone.then((own) => { if (own) stopAfter(8000); });
+    const ask = (more: object) => fetch('/api/speak', { method: 'POST', body: JSON.stringify({ ...visit, say, language: voice, isSlow, ...more }), signal: slow.signal });
     if (voice !== language && card) setHeard(FIXED_TEXT[card][voice]);
     else if (voice !== language) void ask({ asWords: true }).then(async (reply) => { if (reply.ok) setHeard(((await reply.json()) as { words: string }).words); }).catch(() => undefined);
-    const made: Player = await fromServer(ask({})).catch((error: unknown) => {
-      if (!card || !phone) throw error;
+    const made: Player = await fromServer(ask({})).catch(async (error: unknown) => {
+      const own = await phone;
+      if (!card || !own) throw error;
       setIsPhone(true);
-      return new PhoneVoice(card, voice, phone);
+      return new PhoneVoice(card, voice, own);
     });
     made.addEventListener('playing', () => { setState('playing'); });
     made.addEventListener('pause', () => {
@@ -116,7 +121,10 @@ function Sound({ say, about, isMain = false, isAuto = false, isSlow = false, onE
         setState('loading');
         audio.current = await load();
       }
-      if (!isHere.current) return;
+      if (!isHere.current) {
+        URL.revokeObjectURL(audio.current.src);
+        return;
+      }
       if (turn !== stops && (!isAlarm || isCovered() || current?.paused === false)) {
         waitIfCovered(audio.current);
         setState('paused');

@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { isOtherSite, isTooLarge, logTime, timing } from '../../../server/request.ts';
 import { readPhoto } from '../../../server/read.ts';
 import { connect, isLive, MOST_FOR_ONE_PHOTO } from '../../../server/sarvam.ts';
@@ -23,6 +24,7 @@ export async function POST(request: Request): Promise<Response> {
   const sarvam = connect(side);
   const spend = await reserve(request, MOST_FOR_ONE_PHOTO, 'photo');
   if ('refused' in spend) return no(spend.refused, 429);
+  // If the reading breaks off, the highest price stays counted.
   let spent = MOST_FOR_ONE_PHOTO;
   try {
     const reply = await readPhoto({ sarvam, bytes: new Uint8Array(await photo.arrayBuffer()), side, ...(typeof before === 'string' && { before }) });
@@ -30,6 +32,6 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(reply, { status: 'problem' in reply ? 422 : 200, headers: { 'Cache-Control': 'no-store', 'Server-Timing': timing(sarvam, isLive()) } });
   } finally {
     logTime('photo', started, sarvam, photo.size);
-    await spend.finish(spent);
+    after(() => spend.finish(spent));
   }
 }

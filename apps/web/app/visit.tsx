@@ -83,6 +83,8 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const [work, setWork] = useState<ReturnType<typeof workIn>>([]);
   const note = (response: Response) => { setWork((before) => [...before, ...workIn(response.headers.get('Server-Timing'))]); };
   const running = useRef<{ control: AbortController; isQuestion: boolean; hasLeft: boolean; /** The server was there, so a missing answer is not a lost connection. */ hasReached: boolean } | null>(null);
+  const shown = useRef(step);
+  useEffect(() => { shown.current = step; }, [step]);
   /** Goes up with each alarm, so that what was started before it cannot cover it. */
   const alarms = useRef(0);
   const raise = (alarm: NonNullable<Alarm>) => {
@@ -92,7 +94,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
 
   useEffect(() => {
     // Only on https or this computer. Without it the app still works, but not from the start in flight mode.
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') void navigator.serviceWorker.register('/sw.js');
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     // Back during a request stops it, so a late answer cannot move the person forward.
     const onBack = () => {
       if (running.current?.isQuestion) onEmergency();
@@ -145,7 +147,8 @@ function Flow({ isPractice }: { isPractice: boolean }) {
   const look = async (side: Side, file: File) => {
     const before = alarms.current;
     const picture = await prepare(file);
-    if (before !== alarms.current) return;
+    // A large photo takes a while on a slow phone. By then the person can be on another screen.
+    if (before !== alarms.current || shown.current !== step) return;
     // A new photo of the table clears the old reading and everything that was typed.
     // The photo itself is for the doctor from now on, whether or not it can be read.
     const change = side === 'table' ? NOTHING : {};
@@ -160,7 +163,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     const sample = await ask<Sample | { problem: string }>('/api/sample', JSON.stringify({ language }), 30);
     if (sample === 'back') return;
     if (!sample || 'problem' in sample) setOfflineAt(at);
-    else go({ name: 'result', result: sample.result }, { ...NOTHING, ...sample.visit, label: sample.label, isMadeUp: sample.isMadeUp, pictures: { table: madeUp('table'), front: madeUp('front') } });
+    else go({ name: 'result', result: sample.result }, { ...NOTHING, ...sample.visit, label: sample.label, isMadeUp: sample.isMadeUp, pictures: sample.isMadeUp ? { table: madeUp('table'), front: madeUp('front') } : {} });
   };
 
   const read = async (side: Side, picture: Picture) => {
@@ -235,7 +238,16 @@ function Flow({ isPractice }: { isPractice: boolean }) {
     form.set('clip', clip);
     form.set('about', JSON.stringify({ ...sent(data, back.tank), language, back: back.asks[back.at]?.topic }));
     form.set('mode', isPractice ? 'practice' : 'live');
-    const reply = await ask<BackReply | { problem: string }>('/api/ask', form, 60);
+    showBack(await ask<BackReply | { problem: string }>('/api/ask', form, 60), back);
+  };
+  const pickBack = async (pick: string, back: Back) => {
+    setBusy('checking');
+    setOfflineAt(null);
+    const body = JSON.stringify({ ...sent(data, back.tank), language, back: back.asks[back.at]?.topic, pick });
+    showBack(await ask<BackReply | { problem: string }>('/api/visit', body, 30), back);
+  };
+
+  const showBack = (reply: BackReply | { problem: string } | 'back' | null, back: Back) => {
     if (reply === 'back') return;
     if (!reply && !running.current?.hasReached) setOfflineAt(at);
     else if (!reply || 'problem' in reply) {
@@ -290,7 +302,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
           <Opened value={isNew}>
           <Heard key={at} value={{ ...sent(data, 'tank' in step ? step.tank : undefined), ...(step.name === 'answer' && { draft: step.answer.draft }) }}>
             <div className="step">
-              {(step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
+              {Object.keys(data.pictures).length > 0 && (step.name === 'strength' || step.name === 'type' || ('result' in step && step.name !== 'ask' && step.name !== 'card' && !(step.name === 'back' && step.now === 'ask')) || question) && (
                 <Pictures pictures={data.pictures} first={step.name === 'strength' || (question && ON_FRONT.has(question)) ? 'front' : 'table'} isFixed={!('result' in step)} />
               )}
               {offlineAt === at && (
@@ -301,10 +313,10 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   {say('common.offline')}
                 </p>
               )}
-              {step.name === 'privacy' && <PrivacyScreen />}
+              {step.name === 'privacy' && <PrivacyScreen isPractice={isPractice} />}
               {step.name === 'ask' && <AskScreen result={step.result} note={step.note} go={go} onClip={(clip) => void askAloud(clip, step.result)} isPractice={isPractice} />}
               {step.name === 'answer' && <AnswerScreen result={step.result} answer={step.answer} go={go} />}
-              {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} isPractice={isPractice} />}
+              {step.name === 'back' && <BackScreen back={step} go={go} onClip={(clip) => void sayBack(clip, step)} onPick={(pick) => void pickBack(pick, step)} isPractice={isPractice} />}
               {step.name === 'card' && <CardScreen result={step.result} card={step.card} go={go} />}
               {/* A second alarm begins again, so that its sound is the only one. */}
               {step.name === 'alarm' && <AlarmScreen key={step.alarm} alarm={step.alarm} />}
@@ -348,7 +360,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                 </Screen>
               )}
               {step.name === 'crop' && <ChooseCrop data={data} go={go} />}
-              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text="cropNotFound" onFile={again} />}
+              {step.name === 'no crop' && <CannotSay title="crop.missingTitle" text={data.label?.hasOtherRows ? 'cropNotConfirmed' : 'cropNotFound'} onFile={again} onBack={() => { window.history.back(); }} />}
               {step.name === 'caution' && <CannotSay title="caution.title" text="caution" onFile={again} />}
               {step.name === 'too old' && (
                 <Screen title={say('old.title')}>
@@ -369,6 +381,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   onTank={(tank) => void send({}, { tank, result: step.result })}
                   onChange={() => { go({ name: 'tank size', result: step.result }); }}
                   onBack={() => { go({ name: 'back', ...startBack(step.result, step) }); }}
+                  onLabel={() => { go({ name: 'result', result: step.result }); }}
                 />
               )}
             </div>

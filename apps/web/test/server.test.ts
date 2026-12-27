@@ -384,3 +384,51 @@ describe('the size of a request', () => {
     expect(await readJson(sized({ 'transfer-encoding': 'chunked' }))).toBeNull();
   });
 });
+
+describe('a saved label in judge mode', () => {
+  const matches = { choice: 'matches' };
+  const visit = { row: 0, strengths: [matches], typings: [{ dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' }], isSecondTry: false, answers: { formulation: matches, signalWord: matches, colour: matches, brand: matches, storage: matches, crop: matches, pest: matches, reentry: { choice: 'cannot read' }, isGearListComplete: true } };
+  /** Made from the practice label. Only this test says that it is real. */
+  const file = async (change = {}) => ({ ...labelFile({ sealed: await sealed(), visit }), isMadeUp: false, ...change });
+
+  it('opens at the result, is not called made up, and says that the pack prints more', async () => {
+    const { sample, sarvam } = await openSample({ language: 'en' }, await file());
+    expect(sample).toMatchObject({ isMadeUp: false, label: { hasOtherRows: true, rows: [{ crop: 'Brinjal', pest: 'Borer' }] }, result: { next: 'result' } });
+    expect(sample?.result.sentences.find(({ topic }) => topic === 'dose')?.text).toBe('For Brinjal, against Borer: 200 to 300 g of the product per hectare.');
+    expect(sarvam.calls).toEqual([]);
+    expect(labelFile({ sealed: sample?.label.sealed, visit: sample?.visit })).toMatchObject({ hasOtherRows: true, isMadeUp: false });
+  });
+
+  it('is refused when it is made up, was changed, or is no label, and the made-up one opens', async () => {
+    const good = await file();
+    const changed = { ...good, reading: { ...good.reading, uses: [{ ...good.reading?.uses[0], formulation_dose_text: '900 g' }] } };
+    for (const saved of [await file({ isMadeUp: true }), await file({ isMadeUp: undefined }), changed, null, 'text', {}]) expect((await openSample({ language: 'en' }, saved)).sample?.isMadeUp).toBe(true);
+  });
+
+  it('counts as having other rows when the file does not say', async () => {
+    expect((await openSample({ language: 'en' }, await file({ hasOtherRows: undefined }))).sample?.label.hasOtherRows).toBe(true);
+    expect((await openSample({ language: 'en' }, await file({ hasOtherRows: false }))).sample?.label.hasOtherRows).toBe(false);
+  });
+});
+
+it('a saved label is refused when only one of its two parts was changed, whichever field it is', async () => {
+  const matches = { choice: 'matches' };
+  const answers = { formulation: matches, signalWord: matches, colour: matches, brand: matches, storage: matches, crop: matches, pest: matches, reentry: { choice: 'cannot read' }, isGearListComplete: true };
+  const visit = { row: 0, strengths: [matches], typings: [{ dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' }], isSecondTry: false, answers };
+  const good = labelFile({ sealed: await sealed(), visit });
+  if (!good) return expect.fail('no file');
+  expect(openFile(good)).not.toBeNull();
+  const fixed = (text: string) => ({ choice: 'fixed', text });
+  const changes = { crop: fixed('Tomato'), pest: fixed('Aphids'), colour: fixed('green'), signalWord: fixed('CAUTION'), formulation: fixed('WP'), brand: fixed('Other'), storage: fixed('Anywhere.'), reentry: fixed('0 hours') };
+  for (const change of Object.entries(changes)) expect(openFile({ ...good, visit: { ...good.visit, answers: { ...good.visit.answers, ...Object.fromEntries([change]) } } }), change[0]).toBeNull();
+  expect(openFile({ ...good, visit: { ...good.visit, answers: { ...good.visit.answers, crop: matches } } })).toBeNull();
+  for (const strengths of [[fixed('50%')], [], [fixed('5%'), fixed('5%')]]) expect(openFile({ ...good, visit: { ...good.visit, strengths } })).toBeNull();
+});
+
+it('a saved label says that there are other rows, also when the AI could not read their crop', async () => {
+  const matches = { choice: 'matches' };
+  const answers = { formulation: matches, signalWord: matches, colour: matches, brand: matches, storage: matches, crop: matches, pest: matches, reentry: { choice: 'cannot read' }, isGearListComplete: true };
+  const visit = { row: 0, strengths: [matches], typings: [{ dose: '200-300 g', basis: 'per hectare', water: '500 L', waiting: '14 days' }], isSecondTry: false, answers };
+  const [own] = EXTRACT_REPLY.result.uses;
+  expect(labelFile({ sealed: await sealed(withResult({ uses: [own, { ...own, crop: null, formulation_dose_text: '900 g' }] })), visit })?.hasOtherRows).toBe(true);
+});

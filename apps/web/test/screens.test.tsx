@@ -45,13 +45,14 @@ const SCREENS: [string, ReactNode][] = [
   ...[{ isPractice: true, hasLabel: false }, { isPractice: true, hasLabel: true }, { isPractice: false, hasLabel: true }].map((props, at): [string, ReactNode] => [`made up ${String(at)}`, <MadeUp key="1" {...props} />]),
   ...(['ask.notHeard', 'ask.notChecked', 'ask.noAnswer'] as const).map((note): [string, ReactNode] => [note, <AskScreen key="1" result={result} note={note} go={nothing} onClip={nothing} isPractice={note === 'ask.noAnswer'} />]),
   ['answer', <AnswerScreen key="1" result={result} answer={{ say: 'dose', text: '', needsHelp: true, heard: '...' }} go={nothing} />],
-  ['privacy', <PrivacyScreen key="1" />],
-  ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} isPractice={at === 0} />]),
+  ['privacy', <PrivacyScreen key="1" isPractice />],
+  ['privacy live', <PrivacyScreen key="1" isPractice={false} />],
+  ...([{ note: 'back.notHeard' }, { note: 'back.notChecked' }, { asks: [{ topic: 'gear', text: '' }] }, { asks: [{ topic: 'waiting', text: '' }] }, { now: 'right' }, { now: 'once more' }, { now: 'shopkeeper' }] satisfies Partial<Back>[]).map((change, at): [string, ReactNode] => [`back ${String(at)}`, <BackScreen key="1" back={back(change)} go={nothing} onClip={nothing} onPick={nothing} isPractice={at === 0} />]),
   ['card', <CardScreen key="1" result={result} card={(['danger', 'gear', 'tank', 'dose', 'waiting'] as const).map((topic) => ({ topic, big: null, text: '', needsHelp: true }))} go={nothing} />],
   ['alarm', <AlarmScreen key="1" alarm="both" />],
   ['tank size', <TankSize key="1" onDone={nothing} />],
-  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
-  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} />],
+  ['tank', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={amount} dose="" onTank={nothing} onChange={nothing} onBack={nothing} onLabel={nothing} />],
+  ['tanks', <TankAnswer key="1" tank={{ litres: 15, perAcre: null }} reply={ask} dose="" onTank={nothing} onChange={nothing} onBack={nothing} onLabel={nothing} />],
   ...QUESTIONS.map((question): [string, ReactNode] => [question, <Confirm key="1" question={question} data={EMPTY} onDone={nothing} />]),
   ...(['dose', 'basis', 'water', 'waiting'] as const).map((field): [string, ReactNode] => [field, <TypeField basis="per 10 litres" key="1" field={field} row={{ crop: null, pest: null }} note="again" onDone={nothing} onCannot={nothing} />]),
   ...PROBLEMS.flatMap((problem): [string, ReactNode][] => [
@@ -102,4 +103,42 @@ it('the voice is chosen apart from the screens, and there is no choice while onl
   expect(page(['en'])).toBe('');
   expect(wordsOf(page(['en', 'hi']))).toMatch(/Language of the voice.*English.*हिन्दी/);
   expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
+});
+
+it('the privacy page says what goes to Sarvam when the app is live, and speaks of practice only in practice', () => {
+  const words = (isPractice: boolean) => wordsOf(renderToStaticMarkup(<PrivacyScreen isPractice={isPractice} />));
+  expect(words(true)).toContain('In practice mode nothing goes to Sarvam.');
+  expect(words(true)).not.toMatch(/to Sarvam, whose/);
+  expect(words(true)).toContain('your voice goes only to our server.');
+  for (const isPractice of [true, false]) expect(words(isPractice)).toContain('What you type and choose goes to our server');
+  expect(words(false)).not.toMatch(/practice/i);
+  expect(words(false)).toContain('The words that the app reads aloud go to Sarvam, whose AI makes the voice.');
+  expect(words(false)).toContain('The made-up label has no photo to send. Its words and your questions about it go to Sarvam in the same way.');
+  for (const text of ['Your photo is made smaller on your phone', 'your voice goes to our server and to Sarvam', 'Sarvam is another company.']) expect(words(false)).toContain(text);
+});
+
+describe('what the screens say while a label is checked', () => {
+  const words = (screen: ReactNode) => wordsOf(renderToStaticMarkup(screen)).replaceAll(/\s+/g, ' ');
+  const row = { crop: 'Brinjal', pest: 'Borer' };
+
+  it('says why a number is asked a second time, and only then', () => {
+    const field = (note: 'again' | 'not read' | null) => words(<TypeField basis={undefined} field="dose" row={row} note={note} onDone={nothing} onCannot={nothing} />);
+    expect(field('again')).toContain('We ask twice to catch mistakes.');
+    expect(field('not read')).toContain('We ask twice to catch mistakes.');
+    expect(field(null)).not.toContain('We ask twice');
+  });
+
+  it('says why the crop is asked after the person picked it', () => {
+    const data: Data = { ...EMPTY, label: { sealed: '', rows: [{ ...row, isBlocked: false }], pack: { brand: null, formulation: null, signalWord: null, colour: null, gear: [], storage: null, strengths: [] } } };
+    expect(words(<Confirm question="crop" data={data} onDone={nothing} />)).toContain('You chose this crop from what the AI read, and the AI can be wrong. Look at the photo.');
+    expect(words(<Confirm question="pest" data={data} onDone={nothing} />)).not.toContain('You chose this crop');
+  });
+
+  it('a blocked row says so in the list, before anyone picks it', () => {
+    const data: Data = { ...EMPTY, label: { sealed: '', rows: [{ ...row, isBlocked: false }, { crop: 'Citrus', pest: 'Mites', isBlocked: true }], pack: { brand: null, formulation: null, signalWord: null, colour: null, gear: [], storage: null, strengths: [] } } };
+    const html = renderToStaticMarkup(<ChooseCrop data={data} go={nothing} />).split('<li>');
+    expect(html[1]).not.toContain('Not safe to read out');
+    expect(html[2]).toContain('Citrus');
+    expect(html[2]).toContain('Not safe to read out. Ask an expert.');
+  });
 });

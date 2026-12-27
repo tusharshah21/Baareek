@@ -9,11 +9,13 @@
   /* With large system text, the parts that stay on the screen stop growing at a share of its width. */
   --bar: min(4.75rem, 24vw);
   --photo: 28vh;
+  /* The buttons of the photo, in a row below it. Large enough for a thumb on the smallest phone. */
+  --row: max(56px, min(3.5rem, 16vw));
 }
 
 html {
   /* A field that gets the focus is never hidden behind the photo. */
-  scroll-padding-top: calc(var(--bar) + var(--photo) + 1rem);
+  scroll-padding-top: calc(var(--bar) + var(--photo) + var(--row) + 1rem);
 }
 
 * {
@@ -212,7 +214,8 @@ h1:focus {
 }
 
 form,
-.choices {
+.choices,
+.answers {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
@@ -239,7 +242,7 @@ form,
   position: relative;
   display: block;
   width: 100%;
-  height: var(--photo);
+  height: calc(var(--photo) + var(--row));
   padding: 0;
   border: 0;
   background: var(--white);
@@ -249,19 +252,23 @@ form,
 }
 
 .picture img {
+  position: absolute;
+  inset: 0 0 auto;
   width: 100%;
-  height: 100%;
+  height: var(--photo);
   object-fit: contain;
 }
 
 .enlarge {
   position: absolute;
   right: 0.5rem;
-  bottom: 0.5rem;
+  /* In the middle of the row. */
+  bottom: calc(var(--row) / 2);
+  transform: translateY(50%);
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.25rem min(0.5rem, 2vw);
+  padding: 0.125rem min(0.5rem, 2vw);
   border: 2px solid var(--ink);
   background: var(--white);
   font-size: min(1.125rem, 4.4vw);
@@ -277,8 +284,12 @@ form,
   position: absolute;
   bottom: 0;
   left: 0.5rem;
-  min-height: 3.5rem;
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  padding: 0;
   border: 0;
+  line-height: 1.2;
   background: none;
   color: inherit;
   font: inherit;
@@ -333,10 +344,36 @@ form,
   white-space: normal;
 }
 
+/* Two by two. Below each other when the text is large. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.75rem;
+}
+
+.actions .button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  line-height: 1.2;
+}
+
 /* The photo stays while a person types. A result is read, so there it moves away. */
 .pictures.moves {
   position: relative;
   top: 0;
+}
+
+/* On a phone on its side the fixed photo would cover the question. Not with the keyboard open: a phone held upright is narrower. */
+@media (min-width: 480px) and (max-height: 480px) {
+  html {
+    scroll-padding-top: calc(var(--bar) + 1rem);
+  }
+
+  .pictures {
+    position: relative;
+    top: 0;
+  }
 }
 
 .viewer-photo {

@@ -135,3 +135,45 @@ test('playing the question again stops the recording, so it is never recorded', 
   await expect(page.getByText('I am listening.')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Speak', exact: true })).toBeVisible();
 });
+
+test('an answer can be tapped, wrong ones are there too, and none is marked', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('button', { name: 'Only gloves and a cap' })).toHaveCount(0);
+  await press(page, 'Choose an answer');
+  await expectGoodScreen(page);
+  await press(page, 'Only gloves and a cap');
+  await expect(title(page)).toHaveText('Let us go through it once more');
+  await press(page, 'Say it again');
+  await press(page, 'Choose an answer');
+  await press(page, 'Cover my skin, eyes, nose and mouth, and wear what the label says');
+  await expect(title(page)).toHaveText('Yes, that is right');
+  await press(page, 'Next');
+  await expect(title(page)).toHaveText(WAITING);
+  await press(page, 'Choose an answer');
+  const answers = page.getByRole('button', { name: /^[0-9]+.days$/ });
+  await expect(answers).toHaveCount(3);
+  const looks = await answers.evaluateAll((all) => all.map((one) => one.outerHTML.replaceAll(/[0-9]+/g, '')));
+  expect(new Set(looks).size).toBe(1);
+  await press(page, 'Emergency');
+  await expect(page.getByRole('dialog', { name: 'Emergency' })).toBeVisible();
+});
+
+test('two quick taps show the answers and choose none', async ({ page }) => {
+  await open(page);
+  await press(page, 'Skip this question');
+  await expect(title(page)).toHaveText(WAITING);
+  await page.waitForTimeout(500);
+  let asked = 0;
+  await page.route('**/api/visit', (route) => { asked += 1; return route.continue(); });
+  await page.getByRole('button', { name: 'Choose an answer' }).dblclick();
+  await expect(page.getByRole('group', { name: 'Choose an answer' })).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(title(page)).toHaveText(WAITING);
+  expect(asked).toBe(0);
+});
+
+test('the focus goes to the answers, and not to the first one', async ({ page }) => {
+  await open(page);
+  await press(page, 'Choose an answer');
+  await expect(page.getByRole('group', { name: 'Choose an answer' })).toBeFocused();
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alarmFrom } from '../src/question.ts';
-import { amountsIn, hasUnderstood, recallOf, recallRisk, recallTopics, type Claim } from '../src/recall.ts';
+import { amountsIn, hasUnderstood, numbersToPick, picksFor, recallOf, recallRisk, recallTopics, type Claim } from '../src/recall.ts';
 import type { Speakable } from '../src/gate.ts';
 import { confirmedVisit } from './confirmed.ts';
 
@@ -238,3 +238,73 @@ describe('right answers that a ninth reviewer gave', () => {
 });
 
 it.each(['I cannot touch my eyes, they hurt', "I can't touch my skin"])('someone who is hurt is an alarm, also in an answer about gear: %s', (heard) => { expect(alarmFrom([recallRisk(heard)])).toBe('emergency'); });
+
+describe('answers to tap', () => {
+  it('always has the right number once, and two wrong ones that a person can tell from it', () => {
+    const places = new Set<number>();
+    for (let right = 0; right <= 120; right += 1) {
+      const all = numbersToPick(right, right, true);
+      expect(all).toHaveLength(3);
+      expect(new Set(all).size).toBe(3);
+      expect(all.filter((one) => one === right)).toHaveLength(1);
+      expect(all).toEqual([...all].sort((a, b) => a - b));
+      expect(all.every((one) => Number.isInteger(one) && (one > 0 || one === right))).toBe(true);
+      places.add(all.indexOf(right));
+    }
+    // Its place says nothing.
+    expect(places).toEqual(new Set([0, 1, 2]));
+  });
+
+  it.each([
+    [6, false, [1.5, 3, 6]],
+    [7, false, [3.5, 7, 14]],
+    [8, false, [8, 16, 24]],
+    [1.5, false, [0.8, 1.5, 3]],
+    [0.1, false, [0.1, 1, 2]],
+    [14, true, [14, 28, 42]],
+    [7, true, [3, 7, 14]],
+    [21, true, [5, 10, 21]],
+    [3, true, [1, 3, 4]],
+    [1, true, [1, 2, 3]],
+    [0, true, [0, 1, 2]],
+  ])('for %s (whole days: %s) they are %s', (right, isWhole, all) => { expect(numbersToPick(right, right, isWhole)).toEqual(all); });
+
+  it('never offers a number from the printed range as a wrong one', () => {
+    expect(numbersToPick(10, 5, true)).toEqual([10, 11, 20]);
+    expect(numbersToPick(10, 6, true)).toEqual([5, 10, 20]);
+    expect(numbersToPick(4, 4, false, 8.1)).toEqual([2, 4, 9]);
+    expect(numbersToPick(2, 2, false, 6.15)).toEqual([2, 7, 8]);
+  });
+
+  it('never offers an amount for the tank that the printed dose allows', () => {
+    // 200 to 300 g per hectare in 500 litres: for 10 litres of water that is 4 to 6 g.
+    expect(numbersToPick(4, 4, false, 8)).toEqual([2, 4, 9]);
+    for (const litres of [5, 10, 12, 15, 16, 20]) {
+      const picks = picksFor(label, 'tank', { litres, perAcre: (TANK.perAcre * TANK.litres) / litres }, 'en');
+      const allowed = picks?.all.filter((pick) => pick !== picks.right && Number.parseFloat(pick) >= (litres * 200) / 500 && Number.parseFloat(pick) <= (litres * 300) / 500);
+      expect(picks?.all).toHaveLength(3);
+      expect(allowed).toEqual([]);
+    }
+  });
+
+  it('are made from the confirmed label, and code knows which one is right', () => {
+    expect(picksFor(label, 'tank', TANK, 'en')).toEqual({ all: ['1.5 g', '3 g', '6 g'], right: '6 g' });
+    expect(picksFor(label, 'waiting', undefined, 'en')).toEqual({ all: ['14 days', '28 days', '42 days'], right: '14 days' });
+    const gear = picksFor(label, 'gear', undefined, 'en');
+    expect(gear?.right).toBe('Cover my skin, eyes, nose and mouth, and wear what the label says');
+    expect(gear?.all.toSorted()).toEqual([gear?.right, 'My normal clothes are enough', 'Only gloves and a cap']);
+  });
+
+  it('do not always have the right gear at the same place', () => {
+    const placeOn = (one: Speakable) => { const gear = picksFor(one, 'gear', undefined, 'en'); return gear?.all.indexOf(gear.right); };
+    expect(placeOn(label)).not.toBe(placeOn(confirmedVisit({ isGearListComplete: 'left out' })));
+  });
+
+  it('says one day, not one days', () => {
+    expect(picksFor(confirmedVisit({ waiting: '1' }), 'waiting', undefined, 'en')?.all).toEqual(['1 day', '2 days', '3 days']);
+  });
+
+  it('are not there when the label does not support the question', () => {
+    expect(picksFor(label, 'tank', undefined, 'en')).toBeNull();
+  });
+});

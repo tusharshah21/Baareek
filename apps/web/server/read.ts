@@ -7,6 +7,8 @@ export type { Side };
 /** What the phone may see before anyone has typed the row: no dose, water, waiting or re-entry value. */
 export type Read = {
   sealed: string;
+  /** Only for a saved label: the pack prints more crops or pests than this. */
+  hasOtherRows?: boolean;
   rows: { crop: string | null; pest: string | null; isBlocked: boolean }[];
   pack: {
     brand: string | null;
@@ -19,7 +21,7 @@ export type Read = {
     storage: string | null;
   };
 };
-type Stored = CheckedReading & Pick<LabelReading, 'boxes'> & { /** Read by the mocks, and not from a photo. */ isMadeUp: boolean };
+type Stored = CheckedReading & Pick<LabelReading, 'boxes'> & { /** Read by the mocks, and not from a photo. */ isMadeUp: boolean; hasOtherRows?: boolean };
 
 const PROBLEMS: Record<SarvamFailure, string> = {
   'no credits': 'no credits',
@@ -59,11 +61,12 @@ export async function readPhoto({ sarvam, bytes, side, before, isMadeUp = !isLiv
   }
 }
 
-function answer({ reading, headings, boxes }: LabelReading, isMadeUp: boolean): Read {
+export function answer({ reading, headings, boxes }: LabelReading, isMadeUp: boolean, hasOtherRows = false): Read {
   const { rows: checks } = checkTable({ rows: reading.uses, headings, boxes, ingredients: reading.active_ingredients }, [], wordsFrom());
-  const stored: Stored = { reading, headings, boxes, checks, isMadeUp };
+  const stored: Stored = { reading, headings, boxes, checks, isMadeUp, hasOtherRows };
   return {
     sealed: seal(stored),
+    hasOtherRows,
     rows: reading.uses.map(({ crop, pest }, index) => ({ crop, pest, isBlocked: checks[index]?.blocked !== null })),
     pack: {
       brand: reading.brand_name,

@@ -48,7 +48,7 @@ export function Confirm({ question, data, onDone }: Props) {
   const done = (answer: Answer) => { onDone({ [question]: answer }); };
   switch (question) {
     case 'crop':
-      return <Check title={say(mustType ? 'confirm.crop.type' : 'confirm.crop')} read={mustType ? null : (row?.crop ?? null)} mustType={mustType} isNeeded onDone={done} />;
+      return <Check title={say(mustType ? 'confirm.crop.type' : 'confirm.crop')} hint={say('confirm.crop.why')} read={mustType ? null : (row?.crop ?? null)} mustType={mustType} isNeeded onDone={done} />;
     case 'pest':
       return <Check title={say(mustType ? 'confirm.pest.type' : 'confirm.pest')} hint={say('confirm.pest.help')} read={mustType ? null : (row?.pest ?? null)} mustType={mustType} isNeeded onDone={done} />;
     case 'reentry':

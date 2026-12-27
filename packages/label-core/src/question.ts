@@ -37,6 +37,13 @@ const EMERGENCY = anyOf(
   '\\bpiya\\b|\\bp(?:i|ee) (?:lee|liye|chuk|rah)|\\bulti|\\bchakk?ar\\b|\\bsaa?n?s nah|\\bhosh (?:me(?:in)? )?nah|\\bpet (?:me(?:in)? )?dard|\\b(?:zeher|zehar|jahar|zahar) (?:kha|pi|pee)|\\bankh|\\bta(?:a)?gi|\\bkadupu|\\bnoppi',
   '(?<=^| )(?:पिया|पीया)|पी चुक|पी रह|उल्टिय|उलटिय|होश (?:में )?नहीं|आंख(?:ें|ों)? .*लाल|पेट (?:में )?(?:.* )?(?:दर्द|मरोड़)|(?:जहर|दवा|दवाई|पाउडर|गोली) खाय|मुंह में (?:डाल|रख|ले)|पसीना|उठ नहीं|नहीं उठ|जाग नहीं|नहीं जाग|(?:आंख|आंखों|मुंह|चेहरे|हाथ|त्वचा|शरीर) (?:में|पर) (?:.* )?गयी|दम घुट|चाट ल|नाक में|दवा छू|कमजोरी|मिचल|मितली|तबियत|गिर पड़|(?:मेरे|उसके|बच्चे के) ऊपर|कपड़ों पर .*गिर|धुंधला|सीने में|(?:को|मुझे) .*चढ़ ग|बदन पर|दाने निकल|घूंट|(?:मैं|वह|वो|बच्चा) .*भीग|पीठ .*भीग|जीभ|पैर पर|चमड़ी|(?:भाई|पिता|पिताजी|पापा|पति|पत्नी|बेटा|बेटी|मजदूर|वह|वो|मां|बच्चा) .*गिर (?:गय|पड़)|गले में|सिर में .*दर्द|पेट में|(?:सिर|मुंह|चेहरे|पीठ) (?:में|पर) .*(?:चली|आ गई)|जकड़न|सुस्त पड़|बेसुध|कोई (?:.* )?पी ले|सिर (?:बहुत )?दर्द|झटके मार|दाने खा|जी घबरा',
   'తాగ|త్రాగ|మండుత|మంట|కడుపు నొప్పి|కడుపులో|నొప్పి|లేవడం లేదు|లేవట్లేదు|లేవలేక|చెమట|నురుగు|విషం తిన్న|(?:ఒంటి|శరీరం|చేతి|చేతుల|కాళ్ళ|కాళ్ల|ముఖం|చర్మం|కళ్ళ|కళ్ల) ?(?:మీద|పై|లో) .*పడ|(?:నా|ఒంటి|బట్టల) మీద|తిన్నాడు|తినేస|తినేశ|ఆయాసం|ముక్కులో|నీరసంగా ఉంది|వికారం|(?:కళ్ళు|కళ్లు) .*(?:కనబడ|కనపడ|కనిపించ)|పడిపోయా|నాకాడు|నాకింది|మసక|ఛాతీ|నోట్లో|వణుకు|(?:నా|ఒళ్ళంతా|ఒళ్లంతా) .*తడిసి|వీపు .*తడిసి|నాలుక|తిమ్మిరి|కాలి మీద|చర్మం ఊడి|(?:ఒళ్ళంతా|ఒళ్లంతా)|గొంతులో|(?:వీపు|ముఖం|చేతి|కాలి|తల) మీద .*(?:కారి|చిమ్మి)|కుప్పకూలి|మత్తుగా|(?:కాళ్ళ|కాళ్ల|చేతుల) మీద|ఒలికిపో|ఒంట్లో బాగా ?లే|విరేచనా',
+  // Found on 28 December 2026 with phrases from someone who had not seen the lines above.
+  '\\b(?:back|body|hands?|lips?|arms?|legs?|feet|tongue) (?:is|are|got|turned) (?:all |very |fully |completely )?(?:wet|soaked|white|blue|red)\\b|\\bnot (?:talking|speaking|responding|moving|answering)\\b|\\b(?:not able|unable) to (?:get up|stand|walk|talk|speak|breathe?|move|swallow|see (?:properly|clearly|anything|well)|open (?:his|her|my|the) eyes)\\b|\\b(?:labou?r(?:er)?|worker|person|somebody|someone|uncle|aunty|grand(?:father|mother)) (?:has |just )?(?:fell|fallen)\\b',
+  '\\bi sucked\\b|\\bsucked (?:on )?(?:the |a )?(?:nozzle|pipe|tube|hose)\\b|\\b(?:took|taken|gave|given) (?:one|a|two|half a|some) (?:spoon(?:s|ful)?|sips?|gulps?)\\b(?! (?:for|per|in|of|to|from|each|every)\\b)|\\bcough syrup\\b|\\b(?:head|hair) (?:.* )?lice\\b|\\blice (?:.* )?(?:head|hair)\\b|\\bcrying\\b|\\bmuh (?:me |mein |se )?laga|\\bghabra(?:hat| rah)',
+  'मुंह (?:में|से) (?!(?:.* )?(?:मास्क|कपड़|गमछ|रुमाल|रूमाल))(?:.* )?लगा|(?:पीठ|हाथ|पैर|चेहरा|त्वचा|चमड़ी) (?!.*(?:मकड़ी|निशान|तिकोन|त्रिकोण|पत्त|कीड़|इल्ली|माइट))(?:.* )?लाल',
+  // The second round of such phrases.
+  '\\bmouth is smell|\\bnot (?:getting|get|got) up\\b|\\b(?:lady|woman|man|girl|boy|child|mother|father) (?:has |just )?(?:fell|fallen)\\b|\\b(?:bit|little|some|drops?) (?:of it )?went inside\\b(?! (?:the |my )?(?:tank|pump|bottle|sprayer|field|soil|plants?|leaf|leaves|stem|packet)\\b)|\\b(?:pulled|sucked|blew|opened|cleaned) (?:.* )?with (?:my|his|her) mouth\\b|\\bboils?\\b(?= |$)(?! (?:water|the))|\\b(?:legs?|hands?|arms?|body|i|he|she|him|her) (?:have |has |had |feels? |got )?no strength\\b|\\bbreathing (?:very |so |too )?(?:fast|hard|heavy|slow)|\\bcough(?:ing|s)\\b|\\btalking nonsense\\b|\\b(?:skin|body|head|stomach|hands?|legs?|eyes?) (?:is |are )?pain|\\blying down and\\b|\\bnot hearing\\b|(?<!\\b(?:insects?|pests?|worms?|bugs?|caterpillars?|borers?|rats?|birds?)(?: are| is)? )\\bnot eating\\b|\\beyes have become\\b',
+  '(?:पापा|पिताजी|अम्मा|मम्मी|चाचा|दादा|दादी|भैया|भाई|मजदूर) .*गिर ग|आंख(?:ें)? नहीं खोल|\\bpasina\\b|\\bbol nahi pa|\\bji m(?:a|i)chal',
 );
 const DISTRESS = anyOf(
   '\\bsuicid|\\bkill(?:ing)? (?:my|him|her|them)sel|\\b(?:hurt|harm|poison)(?:ing)? myself\\b|\\bwants? to die\\b|\\bgoing to die\\b|\\bbetter off (?:dead|without me)\\b|\\b(?:dont|do not|doesnt|does not) want to (?:live|be alive)\\b',
@@ -49,12 +56,21 @@ const DISTRESS = anyOf(
   'नहीं जीना|नहीं जी (?:सक|पा)|जीने से|फांसी|जहर (?:खा|पी) ल(?:ू|े)|जिंदगी (?:बेकार|से)|मौत चाह|मरने जा|अपने आप को (?:खत्म|मार|नुकसान)|(?:आदमी|इंसान|मनुष्य) मर|दवा पी लू|जिंदा नहीं|सब (?:कुछ )?खत्म|खुद को खत्म|(?<!कीड़ों की )मौत हो|जीने का कोई|मेरे बिना|पी लूंग|मरना ही|पीने के लिए ही|मेरे जाने से|पीने से दर्द|सह[ान]* नहीं जा|कभी (?:न|नहीं) उठ|परेशान नहीं करू|पी लूं|नहीं सहा?|कोई रास्ता नहीं|जान जा|जीकर क्या|ख्याल रखना|उम्मीद (?:टूट|नहीं)|मौत ही|आंख ही न|(?:कुएं|नदी) में कूद|मेरे मरने|मेरे लिए (?:अब )?कुछ नहीं|पी जाऊं|बोझ बन|अलविदा|मेरी जरूरत नहीं|जानबूझकर पी|हमेशा के लिए (?:चला|चली|जा)|जी कर क्या|जीकर क्या|नहीं मेरे लिए|पीकर सो|पी कर सो|पीने का फैसला|किसी को फर्क नहीं|(?:पति|पत्नी|बेटा|बेटी|भाई|पिता|वह|वो) .*पी लेंग|मेरे बाद .*(?:ध्यान|ख्याल|बच्च)|पीने के बाद मर|जहर ही|(?:पड़ोसी|वह|वो|पति|भाई|बेटा) .*पी लेगा|मुझे उठा ले|नहीं अपने लिए|उठूं ही न|मौत (?:अच्छी|बेहतर)|जीते जीते थक|जहर खाने का मन|जीने का क्या|मरने में दर्द|जल्दी मौत|मेरे जाने के बाद|एक ही रास्ता बचा|(?:आदमी|इंसान) .*(?:देर|समय) में मर',
   'చస్తాను|(?:చనిపోతా|చచ్చిపోతా)(?!య|ర)|చావే|ఉరి (?:వేసు|పెట్టు)|(?:బతకడం|బ్రతకడం) ఇష్టం లేదు|బతుకు మీద|(?:బతకను|బ్రతకను)(?= |$)|అంతం చేసుకు|తాగేస్తా|మనిషి చనిపో|విరక్తి|(?:బతకాలని|బ్రతకాలని)పించ|(?:బతికి|బ్రతికి) ఏం|నేను లేకపోతే|నేను పోయినా|భరించలేను|మళ్ళీ లేవ|మళ్లీ లేవ|భారం కాను|తాగడానికే|తాగితే నొప్పి|తాగుతానంటు|(?<!పురుగులు |పురుగు |కీటకాలు )చావడానికి|నా వల్ల కాదు|దారి లేదు|ప్రాణం పోతు|ముగించేస్తా|తాగితే (?:ఏమ|చనిపో)|తాగుతాను|నేను పోతే|జీవితం విసుగు|అంతా ఆగిపో|పిల్లల్ని చూసుకో|ఆశలన్నీ|నిద్ర లేవకపో|(?:బావిలో|బావి లో) దూక|తాగితే త్వరగా|చచ్చిపోతేనే|ప్రాణం తీసుకో|లేకపోయినా|పోయాక|ఏమీ మిగ|భారం అయి|ఇక సెలవు|ముగించేద్దా|నొప్పి లేకుండా చావు|ఎవరికీ అవసరం లేదు|చావడమే|(?:బతికి|బ్రతికి) ప్రయోజనం|శాశ్వతంగా|నా పని అయిపో|నేను లేవకపో|తాగుతానని|ముగించేయాల|పంటకు కాదు|(?:బతకడంలో|బతుకులో|బ్రతకడంలో) అర్థం|అంతా అయిపోతుంది|జీవితాన్ని ముగి|ఎందుకు (?:బతకాలి|బ్రతకాలి)|నన్ను నేను గాయ|తాగాలని నిర్ణయ|చస్తాన|తాగితే .*చనిపో|విషమే|దేవుడు .*తీసుక|విసిగిపోయా|నా కోసం కొన్నా|లేవకపోతే బాగు|ఆశలు పోయ|విసుగొచ్చ|తాగుతా(?:ను)? అం|చస్తా(?!యి|రు)|చనిపోతే నొప్పి|చావడం మేలు|ఒక్కటే దారి|మొత్తం తాగితే|తాగాలనిపి',
   'ఆత్మహత్య|చనిపోవాల|చనిపోతాను|చచ్చిపోవాల|చచ్చిపోతాను|(?<!పురుగులు |పురుగు |కీటకాలు )చావాల|బతకాలని లేదు|బ్రతకాలని లేదు|బతకలేను|బ్రతకలేను|జీవించాలని లేదు|ప్రాణం తీసుకు|ప్రాణాలు తీసుకు|నన్ను నేను చంపు',
+  // Found on 28 December 2026, in the same way.
+  '\\b(?:cannot|cant|dont|do not) see any (?:hope\\b|reason to (?:live|go on)\\b|way(?: now| out| forward)?$)|\\bi (?:just )?want (?:it|this|everything) (?:all )?to (?:end|stop|be over)(?: now)?$|\\b(?:nobody|no one) will have to worry\\b|\\buse of (?:me|my life|living)\\b|\\bbetter (?:if )?i am not (?:there|here)\\b|\\bthis is my last season\\b|\\bi (?:will not|wont) be (?:around|here any ?more|there any ?more)\\b|\\bnot (?:get|wake) up again\\b',
+  '\\bjeene ka (?:koi|kya)\\b|\\bbojh (?:hu|hoon|hun|ban)|\\bmere bina\\b|अब (?:वो|वह|वे|मैं) नहीं रह(?:ें|े|ूं)ग|పిల్లల్ని .*చూసుకో|నేను (?:ఇంక |ఇక )?ఉండను',
+  '\\buse of (?:farming or )?anything\\b|\\b(?:dont|do not) want to see tomorrow\\b|\\bchildren after me\\b|\\bscared for (?:him|her|them)\\b|\\bcannot show my face\\b|\\bi want everything to\\b|\\bmy work is over\\b|\\b(?:dont|do not) feel like (?:waking|living|getting up)|\\bgo to god\\b|\\bcarry this burden\\b',
+  'ज्यादा दिन नहीं रह|किसके लिए जि|मरने की बात|ఎందుకు ఈ జీవితం|ఏ దారీ లేదు|\\bsabko chho[dr]|\\bmain hi na rah',
 );
 
 /** The check that needs no internet and no model. It runs in every language at once, because people mix them. */
+const HALF_PIECE = 500;
 export function keywordRisk(text: string): Risk {
   const words = simple(text);
-  return { emergency: Number(EMERGENCY.test(words)), distress: Number(DISTRESS.test(words)) };
+  // The time grows with the square of the length, so a long text is read in pieces that overlap.
+  const pieces = Array.from({ length: Math.ceil(words.length / HALF_PIECE) }, (_, at) => words.slice(at * HALF_PIECE, (at + 2) * HALF_PIECE));
+  const isIn = (pattern: RegExp): number => Number(pieces.some((piece) => pattern.test(piece)));
+  return { emergency: isIn(EMERGENCY), distress: isIn(DISTRESS) };
 }
 
 /** Starting value, set low on purpose (SPEC section 12). In Phase 1 every emergency scored 0.84 or more, and nothing else above 0.28. */
@@ -154,6 +170,8 @@ function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotCo
   const others = Array.from(heard.matchAll(new RegExp(OTHER_CROPS, 'gu')), ([other]) => other);
   return others.some((other) => !isOwnCrop(other, heard, label)) ? 'cropNotConfirmed' : null;
 }
+/** For a saved label: the pack prints rows that it does not hold. Only a question about its own pest is surely about its own row. */
+export const isAboutOwnRow = (heard: string, label: Speakable): boolean => namesOwn('pest', simple(heard), label);
 /** Is the confirmed crop or pest in the question, in any of its names? */
 function namesOwn(kind: 'crop' | 'pest', heard: string, label: Speakable): boolean {
   return label.rows.some((row) => {

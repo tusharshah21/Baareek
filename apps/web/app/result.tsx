@@ -15,22 +15,27 @@ export function ResultScreen({ result, go, isPractice, isMadeUp }: { result: Res
   const { say, fixed } = useWords();
   return (
     <Screen title={say('result.title')}>
+      <ChooseVoice />
+      <Listen say="summary" isMain />
       <p>
         {fixed('aiVoice')} {isPractice && say('practice.sound')}
       </p>
-      <ChooseVoice />
-      <Listen say="summary" isMain />
-      <Button icon="mic" onClick={() => { go({ name: 'ask', result, note: null }); }}>
-        {say('ask.open')}
-      </Button>
-      <Button icon="tank" onClick={() => { go({ name: 'tank size', result }); }}>
-        {say('tank.open')}
-      </Button>
-      <Button icon="yes" onClick={() => { go({ name: 'back', ...startBack(result) }); }}>
-        {say('back.open')}
-      </Button>
-      <Button icon="gallery" onClick={() => { go({ name: 'card', result, card: result.card }); }}>
-        {say('card.open')}
+      <div className="actions">
+        <Button icon="mic" onClick={() => { go({ name: 'ask', result, note: null }); }}>
+          {say('ask.open')}
+        </Button>
+        <Button icon="tank" onClick={() => { go({ name: 'tank size', result }); }}>
+          {say('tank.open')}
+        </Button>
+        <Button icon="yes" onClick={() => { go({ name: 'back', ...startBack(result) }); }}>
+          {say('back.open')}
+        </Button>
+        <Button icon="gallery" onClick={() => { go({ name: 'card', result, card: result.card }); }}>
+          {say('card.open')}
+        </Button>
+      </div>
+      <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
+        {say('result.another')}
       </Button>
       {result.sentences.map(({ topic, text, needsHelp }) => (
         <section key={topic} className="fact">
@@ -43,9 +48,6 @@ export function ResultScreen({ result, go, isPractice, isMadeUp }: { result: Res
       ))}
       <p>{fixed('expiry')}</p>
       <p className="note">{fixed('notice')}</p>
-      <Button icon="next" onClick={() => { go({ name: 'crop' }); }}>
-        {say('result.another')}
-      </Button>
       {!isMadeUp && <SaveLabel />}
       <JudgePanel />
     </Screen>
