@@ -297,13 +297,22 @@ You can see: the release checklist is fully ticked.
 - Tell a printed dash from a blank cell, because a lost dash rejects most right rows on some leaflets.
 - Read the privacy page aloud. Not now, by the project owner.
 - A checked Hindi list for gear, warning words and storage. Printed words such as "Rubber gloves" and "DANGER" stay in English inside the Hindi sentences.
-- Open a saved label file in judge mode (7.4). `openFile` in `apps/web/server/save.ts` checks one. Before that, refuse a file with `isMadeUp`, and refuse questions about other crops and pests when `hasOtherRows` is true.
+
+## Night
+
+Long work, in this order. Mutation tests and the full browser run at the end.
+
+- [ ] Act on what the live test of the questions missed. A failing test for each missed phrase first. Needs the result of `pnpm test:live:questions`.
+- [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
+- [ ] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
+- [ ] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
+- [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
 
 ## Questions
 
 - Hindi voice: 76 texts wait for a native speaker in `private/review-hi-voice.csv`. Until a review is recorded nobody can choose or hear Hindi. Who reads them, and from what date may their name be recorded?
 - The emergency and distress keywords and test phrases in Hindi and Telugu are drafts too. They only decide which card opens, but the same reader should see `packages/label-core/src/question.ts` and `question.safety.test.ts`.
-- The live test of the emergency and question checks is ready: `pnpm test:live:questions`. It costs about ₹3.80 with GST and stops before ₹8. May it run?
+- The live test of the emergency and question checks is ready: `pnpm test:live:questions`. It costs about ₹3.80 with GST and stops before ₹8. Approved on 27 December 2026. A person has to type yes at the keyboard, so it waits for you.
 - `daily_spend.sql` has to run on Supabase, with all three of its checks.
 - `READING_SIGNING_KEY` is not in `.env.local`. Live mode does not start without it. The command is in `tasks/plan.md` under "Supabase setup".
 - Your commits show your email address in public on GitHub. GitHub can hide it for new commits. Is that all right as it is?
