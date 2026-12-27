@@ -58,6 +58,9 @@ test('without internet the phone itself reads the emergency card, and the screen
   await press(page, 'Listen again');
   await expect(card.getByRole('button', { name: 'Pause' })).toBeVisible();
   await press(page, 'Close');
+  // The browser says that the card is closed a moment later. After that nothing may start again.
+  await expect.poll(() => phone(page, 'isSpeaking')).toBe(false);
+  await page.waitForTimeout(500);
   expect(await phone(page, 'isSpeaking')).toBe(false);
 });
 
