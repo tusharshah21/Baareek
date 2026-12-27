@@ -516,3 +516,9 @@ One new reviewer, mocks only. One critical, three serious and four small finding
 - Not tested: how the phones of real people report the end of a stopped voice. The code no longer listens to a voice that was stopped.
 - The 19 names for the Hindi voice had no test for each name. The mutation run found it, with `words.ts` at 54. Each name is fixed in a test now.
 - GitHub was red on `phase-7-day` from run 67 to run 76, while every check passed here. Two causes are known: the names without a test, and a browser test that looked for silence before the browser had reported that the card was closed. It now waits for silence and checks that it stays. What failed in the runs before those was not visible without a sign-in, so it is not known. Failed browser tests are now named on the page of the run.
+
+### The public link (27 December 2026)
+
+- https://baareek.vercel.app is online in practice mode. The one error in the console of the first page was a missing icon for the tab (`/favicon.ico`, 404). It was harmless, and the app has an icon now.
+- The start says in one line what the app does. "Find the English table..." moved below the buttons, so that every button is on the screen at 360 by 640. The new Hindi and Telugu words are drafts.
+- The image for shared links is drawn with `private/make-preview.mjs`. It shows no product, number or photo.

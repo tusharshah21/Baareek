@@ -34,7 +34,7 @@ test('with a checked Hindi voice the screens stay English, and the Hindi sentenc
   await expect(page.getByLabel('English')).toBeChecked();
   await page.getByLabel('हिन्दी').check();
   await expectGoodScreen(page);
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await expect(title(page)).toHaveText('What the label says');
   await expect(page.getByLabel('हिन्दी')).toBeChecked();
   const block = page.locator('section', { hasText: 'Before harvest' }).first();

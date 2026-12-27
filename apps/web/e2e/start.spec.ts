@@ -75,3 +75,26 @@ test('with text at twice the size, a typed number is never cut', async ({ page }
   expect(await field.evaluate((input) => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('says what the app does, with every button on a small phone without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await expect(page.getByText('The small print, out loud.')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Take a photo of a pesticide label. Check the numbers. Hear what it says.')).toBeInViewport({ ratio: 1 });
+  for (const name of ['Take a photo of the table', 'Choose a photo', 'No pack? Try a made-up label', 'Privacy']) await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  await expectGoodScreen(page);
+});
+
+test('has its own icon, and a title, a text and an image for a shared link', async ({ page, request }) => {
+  const content = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute('content');
+  expect(await content('og:title')).toBe('Baareek: the small print, out loud');
+  expect(await content('og:description')).toBe('Take a photo of a pesticide label. Check the numbers. Hear what it says.');
+  expect(await content('twitter:card')).toBe('summary_large_image');
+  const image = new URL((await content('og:image')) ?? '');
+  expect(image.origin).toBe('https://baareek.vercel.app');
+  const icon = (await page.locator('link[rel=icon]').first().getAttribute('href')) ?? '';
+  for (const [path, type] of [[image.pathname, 'image/png'], [icon, 'image/svg+xml']] as const) {
+    const reply = await request.get(path);
+    expect(reply.status()).toBe(200);
+    expect(reply.headers()['content-type']).toContain(type);
+  }
+});

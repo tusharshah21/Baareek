@@ -8,7 +8,10 @@ const latin = Anek_Latin({ subsets: ['latin'], variable: '--latin' });
 const devanagari = Anek_Devanagari({ subsets: ['devanagari'], variable: '--devanagari', preload: false });
 const telugu = Anek_Telugu({ subsets: ['telugu'], variable: '--telugu', preload: false });
 
-export const metadata: Metadata = { title: 'Baareek', description: 'The small print, out loud.' };
+const title = 'Baareek: the small print, out loud';
+const description = 'Take a photo of a pesticide label. Check the numbers. Hear what it says.';
+/** The icon and the image are icon.svg and opengraph-image.png beside this file. */
+export const metadata: Metadata = { metadataBase: new URL('https://baareek.vercel.app'), title, description, openGraph: { title, description, siteName: 'Baareek', type: 'website', url: '/' }, twitter: { card: 'summary_large_image' } };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default function Layout({ children }: { children: ReactNode }) {

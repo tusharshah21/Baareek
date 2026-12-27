@@ -144,7 +144,7 @@ test('a label that a person checked can be saved as a file on this computer, and
   for await (const chunk of await file.createReadStream()) chunks.push(chunk as Uint8Array);
   expect(JSON.parse(chunks.map((chunk) => new TextDecoder().decode(chunk)).join(''))).toMatchObject({ isMadeUp: true, reading: { uses: [{ crop: 'Brinjal', formulation_dose_text: '200-300 g' }] } });
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await expect(page.getByRole('button', { name: 'Picture card' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save this checked label as a file' })).toHaveCount(0);
 });

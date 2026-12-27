@@ -2,6 +2,8 @@
 
 The small print, out loud.
 
+**Try it: https://baareek.vercel.app** It is in practice mode for now: it uses a made-up label, does not read your photo, and plays a tone in place of a voice.
+
 Baareek reads the label on a pesticide pack from a photo, says the important parts aloud, and answers questions from that label only. A person checks every important value against the photo before the app says it.
 
 It is built for the Sarvam Year End Hackathon. It is not finished and not ready for use in a field. See "What is not built" and "Honest limits".
@@ -29,7 +31,7 @@ These are separate surveys with different samples. They are not national rates a
 7. "Check that I understood" asks up to three questions that you answer aloud, and explains once more, slowly, when an answer is not clear. A picture card shows the four key points.
 8. An emergency card with 112 and the National Poisons Information Centre is one tap away on every screen, also without internet after the first visit.
 
-There is also a made-up label, already filled in, for anyone without a pack: **Try a made-up label** on the first screen.
+There is also a made-up label, already filled in, for anyone without a pack: **No pack? Try a made-up label** on the first screen.
 
 ## Try it on your computer
 
@@ -55,7 +57,7 @@ For real calls to Sarvam, which cost money, put these in `.env.local` in the mai
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Keep the daily limit in a database. Live mode on Vercel does not start without them |
 | `RUPEES_PER_DAY` (50), `PHOTOS_PER_HOUR` (20), `SOUNDS_PER_HOUR` (60), `QUESTIONS_PER_HOUR` (60) | Limits. The numbers in brackets are used when nothing is set |
 
-The microphone works only on https or on localhost. The steps for putting the app online are in `tasks/plan.md`.
+The microphone works only on https or on localhost. The app is online in practice mode at https://baareek.vercel.app. The steps, and what live mode still needs, are in `tasks/plan.md`.
 
 | Command | What it does |
 |---|---|
