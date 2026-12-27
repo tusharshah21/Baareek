@@ -7,7 +7,7 @@ test.use({ permissions: ['microphone'], launchOptions: { args: ['--use-fake-devi
 
 async function toAsk(page: Page): Promise<void> {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await press(page, 'Ask a question');
   await expect(title(page)).toHaveText('Ask about this label');
 }

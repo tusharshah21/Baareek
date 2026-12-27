@@ -43,6 +43,8 @@ export const SCREEN_TEXT = {
   'listen.failed': t('I cannot play the sound now. Please read the text, or ask someone to read it to you.', 'अभी आवाज़ नहीं चल रही। कृपया लिखा हुआ पढ़ें, या किसी से पढ़वा लें।', 'ఇప్పుడు శబ్దం రావడం లేదు. దయచేసి రాసినది చదవండి, లేదా ఎవరినైనా చదివి వినిపించమనండి.'),
 
   'start.title': t('Read a pesticide label', 'कीटनाशक का लेबल पढ़ें', 'పురుగుమందు లేబుల్ చదవండి'),
+  'start.what': t('Take a photo of a pesticide label. Check the numbers. Hear what it says.', 'कीटनाशक के लेबल की फ़ोटो लें। नंबर जाँचें। लेबल क्या कहता है, सुनें।', 'పురుగుమందు లేబుల్ ఫోటో తీయండి. అంకెలు సరిచూడండి. అది ఏమి చెబుతుందో వినండి.'),
+  'start.tagline': t('The small print, out loud.', 'बारीक अक्षर, बोलकर।', 'చిన్న అక్షరాలు, బిగ్గరగా.'),
   'start.help': t('Find the English table of crops and doses. It is on the pack, or on the paper inside.', 'फ़सलों और मात्रा वाली अंग्रेज़ी की तालिका ढूँढें। यह पैक पर या अंदर के कागज़ पर होती है।', 'పంటలు, మోతాదులు ఉన్న ఇంగ్లీష్ పట్టికను వెతకండి. అది ప్యాక్‌పై లేదా లోపలి కాగితంపై ఉంటుంది.'),
   'photo.table': t('Take a photo of the table', 'तालिका की फ़ोटो लें', 'పట్టిక ఫోటో తీయండి'),
   'photo.front': t('Take a photo of the front', 'सामने की फ़ोटो लें', 'ముందు వైపు ఫోటో తీయండి'),
@@ -232,7 +234,7 @@ export const SCREEN_TEXT = {
 
   'save.button': t('Save this checked label as a file', 'जाँचा हुआ यह लेबल फ़ाइल में रखें', 'తనిఖీ చేసిన ఈ లేబుల్‌ను ఫైల్‌గా ఉంచండి'),
   'save.failed': t('I could not save the file.', 'फ़ाइल नहीं बन पाई।', 'ఫైల్ తయారు కాలేదు.'),
-  'judge.open': t('Try a made-up label', 'एक बनावटी लेबल आज़माएँ', 'కల్పిత లేబుల్‌తో ప్రయత్నించండి'),
+  'judge.open': t('No pack? Try a made-up label', 'पैक नहीं है? एक बनावटी लेबल आज़माएँ', 'ప్యాక్ లేదా? కల్పిత లేబుల్‌తో ప్రయత్నించండి'),
   'judge.title': t('What just happened', 'अभी क्या हुआ', 'ఇప్పుడు ఏమి జరిగింది'),
   'judge.clef': t('Clef checked that the photo is clear.', 'Clef ने देखा कि फ़ोटो साफ़ है।', 'ఫోటో స్పష్టంగా ఉందో లేదో Clef చూసింది.'),
   'judge.extract': t('Document AI Extract read the label.', 'Document AI Extract ने लेबल पढ़ा।', 'Document AI Extract లేబుల్ చదివింది.'),

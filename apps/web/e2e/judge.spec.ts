@@ -4,7 +4,7 @@ import { press, title } from './steps.ts';
 
 test('one tap from the start opens the made-up label, at the result', async ({ page }) => {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await expect(title(page)).toHaveText('What the label says');
   await expect(page.getByText('Practice. This is a made-up label, not your photo.')).toBeVisible();
   await expect(page.getByText('For Brinjal, against Borer: 200 to 300 g of the product per hectare.')).toBeVisible();
@@ -14,7 +14,7 @@ test('one tap from the start opens the made-up label, at the result', async ({ p
 
 test('a panel shows which Sarvam product did each step, and says that the times are not real', async ({ page }) => {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   const panel = page.locator('.judge');
   await expect(panel).toContainText('What just happened');
   await expect(panel.locator('li')).toHaveCount(2);
@@ -29,7 +29,7 @@ test('a panel shows which Sarvam product did each step, and says that the times 
 
 test('the rest of the journey goes on from the made-up label', async ({ page }) => {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await press(page, 'How much for my tank?');
   await page.getByLabel('15 litres').check();
   await press(page, 'Next');
@@ -44,7 +44,7 @@ test('the rest of the journey goes on from the made-up label', async ({ page }) 
 test('without a connection the start stays, and says so', async ({ page }) => {
   await page.goto('/');
   await page.route('**/api/sample', (route) => route.abort());
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await expect(page.getByText('There is no connection.')).toBeVisible();
   await expect(title(page)).toHaveText('Read a pesticide label');
 });

@@ -75,7 +75,7 @@ test('and the card for someone in distress, which takes over from the first', as
 
 test('nothing about a label is ever read by the phone', async ({ page }) => {
   await withVoices(page, ENGLISH);
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await press(page, 'Listen');
   await expect(page.getByText(FAILED)).toBeVisible();
   expect(await spokenOn(page)).toEqual([]);
@@ -91,7 +91,7 @@ test('a phone with no voice of its own in this language keeps the text and says 
 for (const alarm of ['distress', 'both']) {
   test(`an alarm in the phone's voice goes on after the emergency card is closed: ${alarm}`, async ({ page }) => {
     await withVoices(page, ENGLISH);
-    await press(page, 'Try a made-up label');
+    await press(page, 'No pack? Try a made-up label');
     await press(page, 'Ask a question');
     await page.route('**/api/ask', (route) => route.fulfill({ json: { next: 'alarm', alarm } }));
     await press(page, 'Speak');

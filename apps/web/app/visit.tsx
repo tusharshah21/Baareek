@@ -310,7 +310,9 @@ function Flow({ isPractice }: { isPractice: boolean }) {
               {step.name === 'alarm' && <AlarmScreen key={step.alarm} alarm={step.alarm} />}
               {step.name === 'start' && (
                 <Screen title={say('start.title')}>
-                  <p className="large">{say('start.help')}</p>
+                  <p>
+                    <strong>{say('start.tagline')}</strong> {say('start.what')}
+                  </p>
                   <TakePhoto label="photo.table" onFile={again} />
                   <ChooseVoice />
                   <Button icon="next" onClick={() => void openSample()}>
@@ -319,6 +321,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   <Button icon="lock" onClick={() => { go({ name: 'privacy' }); }}>
                     {say('privacy.open')}
                   </Button>
+                  <p>{say('start.help')}</p>
                 </Screen>
               )}
               {step.name === 'look' && (

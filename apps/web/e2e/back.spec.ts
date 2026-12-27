@@ -9,7 +9,7 @@ const WAITING = 'How many days will you wait between the last spray and the harv
 
 async function open(page: Page): Promise<void> {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await press(page, 'Check that I understood');
   await expect(title(page)).toHaveText(GEAR);
 }
@@ -24,7 +24,7 @@ const replyWith = (page: Page, next: object) => page.route('**/api/ask', (route)
 
 test('after the tank there are three questions, and the answer is not on the screen while one is asked', async ({ page }) => {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await press(page, 'How much for my tank?');
   await page.getByLabel('15 litres').check();
   await press(page, 'Next');
@@ -95,7 +95,7 @@ test('it never blocks emergency or the label, and every question can be skipped'
 
 test('the picture card has four points with the confirmed values, and each can be heard', async ({ page }) => {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   await press(page, 'Picture card');
   await expect(title(page)).toHaveText('Four things to remember');
   await expect(page.locator('.point')).toHaveCount(4);
@@ -112,7 +112,7 @@ test('the picture card has four points with the confirmed values, and each can b
 
 test('the question is heard, and after two unclear answers so is the sentence about the shopkeeper', async ({ page }) => {
   await page.goto('/');
-  await press(page, 'Try a made-up label');
+  await press(page, 'No pack? Try a made-up label');
   const question = page.waitForRequest(asksFor('back.gear'));
   await press(page, 'Check that I understood');
   await question;
