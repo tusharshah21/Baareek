@@ -172,6 +172,12 @@ function otherCrop(heard: string, label: Speakable): 'cropNotFound' | 'cropNotCo
 }
 /** For a saved label: the pack prints rows that it does not hold. Only a question about its own pest is surely about its own row. */
 export const isAboutOwnRow = (heard: string, label: Speakable): boolean => namesOwn('pest', simple(heard), label);
+/**
+ * "Against the semilooper": something after these words that no list knows, so it may be another pest.
+ * ponytail: English only. In other languages the answer asks for the pest instead, which gives no value either.
+ */
+export const namesUnknown = (heard: string, label: Speakable): boolean =>
+  Array.from(simple(heard).matchAll(/(?<=\b(?:for|against|kill|control) (?:(?:the|a|an|my|our|this|that|these|those|one|each|some) )*)(?!(?:the|a|an|my|our|this|that|these|those|one|each|some)\b)[a-z]+/g), ([word]) => word).some((word) => !ORDINARY.has(joined(word)) && !namesOwn('crop', word, label));
 /** Is the confirmed crop or pest in the question, in any of its names? */
 function namesOwn(kind: 'crop' | 'pest', heard: string, label: Speakable): boolean {
   return label.rows.some((row) => {

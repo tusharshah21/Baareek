@@ -211,7 +211,7 @@ Seven products, each doing real work. Do not add more just for points.
 ### API facts already checked
 - Header is `api-subscription-key`. The key lives only on the server.
 - Always set `model`.
-- Extract is an asynchronous job: submit, poll about every 5 seconds, fetch results. Terminal states: `completed`, `partially_completed`, `failed`, `rejected`.
+- Extract is an asynchronous job: submit, poll every 2 seconds for at most 3 minutes, fetch results. Terminal states: `completed`, `partially_completed`, `failed`, `rejected`.
 - Extract returns `result` and `annotations`. Each field has `confidence` (0 to 1) and `sources` with `page_num`, `filename` and either `bbox_norm` (exact) or only `region_norm` (a wider block, often the whole table). In Phase 1, on clean print files, only 128 of 395 critical values (32%) had an exact box. Some exact boxes sat on the wrong word, and a range printed over two lines was boxed only on its first number. So underline only when a reviewer has confirmed or redrawn an exact box. Otherwise highlight the wider area and say "look in this table". A field that is not found is `null`, but its confidence came back as 1 in Phase 1, so test for `null` and never for confidence.
 - Extract accepts JPEG and PNG, up to 10 files in one request, read together into one result. The `schema` is sent as a JSON string. Leave `model` out. `auto_orient` is available. Price is ₹1 per page in `basic` mode and ₹2.50 in `advanced`, before GST, and 30 jobs a minute on pay as you go. Use `basic`: `advanced` gave the same dose rows in our retest.
 - Speech to text over REST takes clips up to 30 seconds and up to 50 `keyterms`.
@@ -447,6 +447,7 @@ audio → Saaras → transcript
 - **Support check:** Prism is asked, for each sentence, "Is this fully supported by the label text?" Below 0.9 on any sentence, or any crop, product or safety instruction not in the field, discards the answer and uses the template. Tune the value on the test set.
 - A keyword match counts as the highest possible score. Lean towards caution: treat it as an emergency at a **low** probability. Set the threshold from the test set, aiming to miss none.
 - Mixing always gets this fixed reply: "I can't tell you to mix products. Please ask the shopkeeper or agriculture officer." If the leaflet mentions mixing, show that printed line but never speak it.
+- A saved label holds one confirmed row of a pack that may print more. Dose, water, waiting and re-entry are given only when the question names the confirmed pest. When it names none, the app says that the answer needs the pest and shows a button for the confirmed row. It never names a row that nobody confirmed.
 - Aim for a spoken reply within 4 seconds of the person finishing, on a warm connection. Measure and publish the real figure.
 
 ## 13. Say it back

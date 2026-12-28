@@ -11,7 +11,7 @@ export type Topic = (typeof TOPICS)[number];
 /** Words from a model, with the lowest support score of any sentence (SPEC section 12). */
 export type Draft = { text: string; support: number };
 
-export type SaidBack = `back.${'tank' | 'gear' | 'waiting' | 'shop'}`;
+export type SaidBack = `back.${'tank' | 'gear' | 'waiting' | 'shop' | 'pest'}`;
 
 /** Starting value from SPEC section 12. Tune it on the test set. */
 const LOWEST_SUPPORT = 0.9;

@@ -613,3 +613,17 @@ test('with both alarms, the kind words follow also when the emergency words are 
   await expect.poll(() => distress, { timeout: 15_000 }).toBe(2);
   await expect(main.getByRole('button', { name: 'Pause' })).toHaveCount(1);
 });
+
+test('an answer that needs the pest offers the confirmed crop and pest, and a tap gives and plays that answer', async ({ page }) => {
+  await toAsk(page);
+  await replyWith(page, { next: 'answer', heard: 'How much should I use?', say: 'back.pest', topic: 'dose', needsHelp: true, text: 'This answer needs the pest. If a button below shows your crop and pest, tap it. If not, ask the shopkeeper or agriculture officer.' });
+  await speak(page);
+  await expect(page.getByText('This answer needs the pest.')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('200 to 300 g');
+  await expectGoodScreen(page);
+  const spoken = page.waitForRequest((request) => request.url().endsWith('/api/speak') && (request.postDataJSON() as { say: string }).say === 'dose');
+  await press(page, 'Brinjal, Borer');
+  await expect(page.getByText('For Brinjal, against Borer: 200 to 300 g of the product per hectare.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Brinjal, Borer' })).toHaveCount(0);
+  await spoken;
+});

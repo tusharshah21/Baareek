@@ -620,6 +620,7 @@ describe('say it back, aloud', () => {
     ['back.gear', 'What will you wear when you spray?'],
     ['back.waiting', 'How many days will you wait between the last spray and the harvest?'],
     ['back.shop', 'Please ask the shopkeeper to go through this with you.'],
+    ['back.pest', 'This answer needs the pest. If a button below shows your crop and pest, tap it. If not, ask the shopkeeper or agriculture officer.'],
   ] as const)('%s has the approved words', (name, words) => {
     expect(Speech.back(name, EN, 15).text).toBe(words);
     expect(Speech.isReal(Speech.back(name, EN, 15))).toBe(true);

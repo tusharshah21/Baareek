@@ -59,10 +59,10 @@ describe('what is sent to Extract', () => {
 });
 
 describe('waiting for the job', () => {
-  it('asks every 5 seconds until it is done', async () => {
+  it('asks every 2 seconds until it is done', async () => {
     const { sarvam, waits } = setup(withStatus('pending', 'running', 'completed'));
     await readLabel(sarvam, PNG, 'en');
-    expect(waits).toEqual([5000, 5000]);
+    expect(waits).toEqual([2000, 2000]);
   });
 
   it.each(['failed', 'rejected', 'partially_completed'])('does not use a job that is %s', async (state) => {
