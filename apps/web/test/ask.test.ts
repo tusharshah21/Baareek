@@ -319,3 +319,20 @@ it('a saved label with more rows gives the values only when the question names i
   }
   expect(await say('what should I wear', 'gear')).toBe('gear');
 });
+
+it('a saved label with more rows says that the answer needs the pest, when the question names none', async () => {
+  const { sealed, visit } = await about();
+  const { labelFile } = await import('../server/save.ts');
+  const reply = async (hears: string, topic: string, hasOtherRows = true) => {
+    const { sample } = await openSample({ language: 'en' }, { ...labelFile({ sealed, visit }), isMadeUp: false, hasOtherRows });
+    return answerQuestion({ sarvam: sarvamThat({ hears, direct: { topic, confidence: 0.9 } }).sarvam, clip: CLIP, body: { sealed: sample?.label.sealed, visit: sample?.visit } });
+  };
+  for (const [hears, topic] of [['How much should I use?', 'dose'], ['How much for brinjal?', 'dose'], ['How much water for my tank?', 'water'], ['How many days before harvest?', 'waiting'], ['When can I go back into the field?', 'reentry']] as const) {
+    const said = await reply(hears, topic);
+    expect(said, hears).toMatchObject({ next: 'answer', say: 'back.pest', topic, needsHelp: true });
+    // No value, and no name of a row.
+    expect((said as { text: string }).text).not.toMatch(/\d|Brinjal|Borer|Chilli/);
+    expect(await reply(hears, topic, false), hears).toMatchObject({ say: topic });
+  }
+  for (const hears of ['How much for cotton?', 'How much for chilli?', 'How much against the semilooper?', 'How much to kill a semilooper?']) expect(await reply(hears, 'dose'), hears).toMatchObject({ say: 'cropNotConfirmed' });
+});

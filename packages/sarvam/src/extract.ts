@@ -7,7 +7,7 @@ import { INSTRUCTIONS, SCHEMA } from './schema.ts';
 
 /** Rupees for one page in basic mode, before GST: https://docs.sarvam.ai/doc-ai/resources/pricing */
 export const EXTRACT_PRICE = 1;
-const POLL_EVERY = 5000;
+const POLL_EVERY = 2000;
 const LONGEST_JOB = 180_000;
 
 const JobSchema = z.object({ job_id: z.string().regex(/^[\w-]+$/) });

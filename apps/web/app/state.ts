@@ -5,6 +5,9 @@ import type { VisitReply } from '../server/visit.ts';
 import type { Picture } from './photo.ts';
 import type { Problem } from './problem.tsx';
 
+/** Is there a real checked label in server/sample.ts? The screens may not read that file, so a test fails when the two differ. */
+export const HAS_SAVED: boolean = false;
+
 export type Side = 'table' | 'front';
 export type Answers = NonNullable<Visit['answers']>;
 type Confirm = Extract<VisitReply, { next: 'confirm' }>;

@@ -556,7 +556,7 @@ Measured on the live site on 28 December 2026 with two requests that cost nothin
 
 - **Fixed, ours:** the reply about a photo waited until Supabase had counted the money. It now counts after the reply, as the sound and the questions already did. How much this saves on the live site is not measured.
 - **Fixed, ours:** the emergency sound waited up to half a second for the phone's own voice. Both now start together.
-- **Not changed:** Extract is asked every 5 seconds whether it is ready, so 5.4 seconds may be a job that was ready much sooner. Sarvam's documentation says "every few seconds". A test expects exactly 5 seconds, so this waits for the project owner.
+- **Changed in the morning, approved by the project owner:** Extract is asked every 2 seconds whether it is ready, and not every 5. The limit of 3 minutes stays. How much time this saves on the live site is not measured.
 
 ### Answers to tap in "Check that I understood"
 
@@ -574,12 +574,15 @@ An AI that had not seen the keyword lists wrote 125 phrases: 56 emergencies, 29 
 
 - **"After" proves little:** the lists were changed to fit these phrases. The first column is the honest number for words that nobody planned for.
 - **A second AI then wrote 160 other phrases, to test the longer lists. They noticed 44 of 60 emergencies and 20 of 35 distress phrases, with 0 false alarms in 65.** So more words did not help with new words. The missed ones are in the lists now too, but the next stranger will again say something else. The keywords are a net under Prism, and not a replacement for it.
+- `pnpm test:live:questions --new` sends these phrases to the real Prism. It is ready and was not run yet. Four phrases were in both lists, and 12 harmless ones that need a translation are left out, to stay under ₹12. So it tries 116 emergencies, 60 of distress and 93 harmless. It shows what is missed without the keywords, with the lists as they were before these phrases, and with the lists of today.
 - Prism is the second check, and it was not run, because it costs money. So the number for the whole app is not known. It can only be higher than the keywords alone.
 - The two false alarms stay: "can I drink water in between" and "what should I do if it falls on the skin". Both open the emergency card, which is the safe side.
 
 ### Opening a saved label in judge mode
 
 It is built and tested, but no saved label exists yet: a person has to make one. `openSample` opens it only when the file says that it is not made up and all its parts agree. Otherwise the made-up label opens. If the pack prints more crops, a question about another crop gets "not confirmed" and never "not on this label". A pest that is in no word list is not noticed. Its answer still begins with the confirmed crop and pest, as for every other label.
+
+Decided by the project owner on 28 December 2026: the rule stays, and the app helps with it. A question about the dose, water, waiting or re-entry that names no pest gets "This answer needs the pest" and a button with the confirmed crop and pest, such as "Brinjal, Borer". A tap gives that answer. A saved label holds one confirmed row, so there is one button, and rows that nobody confirmed are never named. A question about another crop, or in English "against the" something that no list knows, still gets "not confirmed". With a saved label the start button says "No pack? See a checked label". The person who puts the label in sets `HAS_SAVED` in `app/state.ts` to true, and a test fails if they forget.
 
 ### Hindi
 

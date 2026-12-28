@@ -8,7 +8,7 @@ import { answerVisit, type VisitReply } from './visit.ts';
 /*
  * THE REAL CHECKED LABEL GOES HERE (task 7.4).
  * A person makes it: they read a real pack in the app, check every value and press "Save this checked label as a file".
- * No program may type its values. Put that file here as SAVED. The button on the start screen then needs another name than "made-up label".
+ * No program may type its values. Put that file here as SAVED. Set HAS_SAVED in app/state.ts to true, and the button on the start screen says "See a checked label".
  */
 const SAVED: unknown = null;
 
@@ -36,6 +36,9 @@ const VISIT: FinishedVisit = {
 const NO_PHOTO = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0]);
 
 export type Sample = { isMadeUp: boolean; label: Read; visit: FinishedVisit; result: Extract<VisitReply, { next: 'result' }> };
+
+/** The start button names what will open, so a file that would be refused does not count. */
+export const hasSaved = (saved: unknown = SAVED): boolean => openSaved(saved, { language: 'en' }) !== null;
 
 /** A label that is already filled in, for someone who has no pack. It goes through the same gate as every other label. */
 export async function openSample(body: unknown, saved: unknown = SAVED): Promise<{ sample: Sample | null; sarvam: Sarvam }> {

@@ -7,7 +7,7 @@ import { languageOf, settle } from './visit.ts';
 const FIXED = ['emergency', 'distress', 'caution', 'cropNotFound', 'cropNotConfirmed', 'mixing', 'ranking', 'expiry'] as const;
 const LABEL = [...TOPICS, 'summary', 'tank'] as const;
 /** The questions of "say it back". */
-const BACK = ['back.tank', 'back.gear', 'back.waiting', 'back.shop'] as const;
+const BACK = ['back.tank', 'back.gear', 'back.waiting', 'back.shop', 'back.pest'] as const;
 /** The phone picks a name from this list. It can never send words (SPEC R1). */
 export type Say = Topic | (typeof FIXED)[number] | (typeof LABEL)[number] | (typeof BACK)[number];
 
@@ -27,7 +27,7 @@ export function speechFor(body: unknown): Speech[] | 'start again' | null {
   const fixed = FIXED.find((name) => name === say);
   if (fixed) return [Speech.fixed(fixed, language)];
   const back = BACK.find((name) => name === say);
-  if (back === 'back.shop') return [Speech.back(back, language)];
+  if (back === 'back.shop' || back === 'back.pest') return [Speech.back(back, language)];
   if (back) {
     const question = asked({ ...(body as object), back: back.slice('back.'.length) });
     return question && question !== 'start again' ? [Speech.back(back, language, question.tank?.litres)] : question;

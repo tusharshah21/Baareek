@@ -51,7 +51,7 @@ function reload(): void {
   else window.location.reload();
 }
 
-export function Visit({ isPractice }: { isPractice: boolean }) {
+export function Visit({ isPractice, hasSaved }: { isPractice: boolean; /** A real checked label opens instead of the made-up one. */ hasSaved: boolean }) {
   const [language, setLanguage] = useState<Language | null>(OFFERED.length === 1 ? (OFFERED[0] ?? null) : null);
   const [voice, setVoice] = useState<Language | null>(null);
   useEffect(() => {
@@ -61,7 +61,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
     <InLanguage value={language ?? OFFERED[0] ?? 'en'}>
       <InVoice value={{ voice, voices: VOICES, choose: setVoice }}>
         {language ? (
-          <Flow isPractice={isPractice} />
+          <Flow isPractice={isPractice} hasSaved={hasSaved} />
         ) : (
           <>
             <TopBar />
@@ -74,7 +74,7 @@ export function Visit({ isPractice }: { isPractice: boolean }) {
 }
 
 /** One visit: photo, typing, checked sentences. Nothing is saved, so closing the page loses it. */
-function Flow({ isPractice }: { isPractice: boolean }) {
+function Flow({ isPractice, hasSaved }: { isPractice: boolean; hasSaved: boolean }) {
   const { language, say } = useWords();
   const { step, data, at, isNew, go } = useScreens();
   const [busy, setBusy] = useState<Picture | 'checking' | null>(null);
@@ -328,7 +328,7 @@ function Flow({ isPractice }: { isPractice: boolean }) {
                   <TakePhoto label="photo.table" onFile={again} />
                   <ChooseVoice />
                   <Button icon="next" onClick={() => void openSample()}>
-                    {say('judge.open')}
+                    {say(hasSaved ? 'judge.openChecked' : 'judge.open')}
                   </Button>
                   <Button icon="lock" onClick={() => { go({ name: 'privacy' }); }}>
                     {say('privacy.open')}

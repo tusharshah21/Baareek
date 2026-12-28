@@ -1,4 +1,4 @@
-import { alarmFrom, answerTo, asksSomeone, FIXED_TEXT, isAboutOwnRow, keywordRisk, Speech, storageToSay, type Alarm, type FixedText, type ReviewedLanguage, type Risk, type Say, type Speakable } from 'label-core';
+import { alarmFrom, answerTo, asksSomeone, canSay, FIXED_TEXT, isAboutOwnRow, keywordRisk, namesUnknown, Speech, storageToSay, type Alarm, type FixedText, type ReviewedLanguage, type Risk, type Say, type Speakable, type Topic } from 'label-core';
 import { checkRisk, hear, judge, reword, SarvamError, support, toEnglish, translatesFrom, type Clip, type Judgement, type Sarvam } from 'sarvam';
 import { openReading } from './read.ts';
 import { seal } from './seal.ts';
@@ -7,7 +7,7 @@ import { languageOf, settle } from './visit.ts';
 export type AskReply =
   /** Nothing else is in this reply: no words of the person, and nothing about the product (SPEC R7). */
   | { next: 'alarm'; alarm: NonNullable<Alarm> }
-  | { next: 'answer'; heard: string; say: Say; text: string; needsHelp: boolean; /** Simpler words, sealed, so that they can be heard too. */ draft?: string }
+  | { next: 'answer'; heard: string; say: Say | 'back.pest'; text: string; needsHelp: boolean; /** Simpler words, sealed, so that they can be heard too. */ draft?: string; /** With `back.pest`: a saved label, and a question that names no pest. The person taps the confirmed row, and the phone shows its answer to this. */ topic?: Topic }
   | { next: 'no answer'; heard: string }
   | { next: 'not heard' | 'not checked' | 'start again' };
 
@@ -70,7 +70,7 @@ export async function listenTo({ sarvam, clip, how, risk = keywordRisk, wait = (
   return { next: 'heard', heard, judged: judged.value };
 }
 
-const OF_A_ROW = new Set<Say>(['dose', 'water', 'waiting', 'reentry']);
+const OF_A_ROW = ['dose', 'water', 'waiting', 'reentry'] as const;
 export type Question = { sarvam: Sarvam; clip: Clip; body: unknown; wait?: (ms: number) => Promise<void> };
 /** SPEC section 12. Emergency and distress first, then the topic, then words from label-core. */
 export async function answerQuestion({ sarvam, clip, body, wait }: Question): Promise<AskReply | null> {
@@ -85,8 +85,10 @@ export async function answerQuestion({ sarvam, clip, body, wait }: Question): Pr
   const { heard, judged } = said;
   const found = answerTo({ ...judged, heard, label });
   // A saved label holds one row. The pack prints more, so "not on this label" could be wrong, and so could a value when it is not clear which row is meant.
-  const isUnsure = found === 'cropNotFound' || (found !== null && OF_A_ROW.has(found) && !isAboutOwnRow(heard, label));
-  const say = isUnsure && openReading((body as { sealed: string }).sealed)?.hasOtherRows ? 'cropNotConfirmed' : found;
+  const topic = isAboutOwnRow(heard, label) ? undefined : OF_A_ROW.find((one) => one === found);
+  const isUnsure = (found === 'cropNotFound' || topic !== undefined) && openReading((body as { sealed: string }).sealed)?.hasOtherRows === true;
+  if (isUnsure && topic && !namesUnknown(heard, label) && label.rows.every(canSay)) return { next: 'answer', heard, say: 'back.pest', text: Speech.back('back.pest', language).text, needsHelp: true, topic };
+  const say = isUnsure ? 'cropNotConfirmed' : found;
   if (say === 'emergency') return { next: 'alarm', alarm: say };
   if (!say) return { next: 'no answer', heard };
   const words = say === 'storage' ? await simpler(sarvam, label, language) : { text: (isFixed(say) ? Speech.fixed(say, language) : Speech.answer({ label, row: 0, topic: say, language })).text };

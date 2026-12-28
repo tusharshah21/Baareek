@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BlindRow } from '../src/blind.ts';
 import { Speakable } from '../src/gate.ts';
 import { parseReading } from '../src/label.ts';
-import { alarmFrom, answerTo, keywordRisk, LOWEST_ALARM, QUESTION_TOPICS, simple, type Alarm, type QuestionTopic } from '../src/question.ts';
+import { alarmFrom, answerTo, isAboutOwnRow, keywordRisk, LOWEST_ALARM, namesUnknown, QUESTION_TOPICS, simple, type Alarm, type QuestionTopic } from '../src/question.ts';
 import { Speech } from '../src/speech.ts';
 import { FIXED_TEXT } from '../src/text.ts';
 import { confirmedVisit, english } from './confirmed.ts';
@@ -748,4 +748,11 @@ describe('the new keywords', () => {
     keywordRisk(long);
     expect(performance.now() - started).toBeLessThan(5000);
   });
+});
+
+describe('a saved label, that holds one row of a longer table', () => {
+  const label = confirmedVisit();
+  it.each(['How much for brinjal?', 'How much for my brinjals?', 'How much for my tank?', 'How much should I use?', 'For the crop, how much?'])('no pest is named: %s', (heard) => { expect([isAboutOwnRow(heard, label), namesUnknown(heard, label)]).toEqual([false, false]); });
+  it.each(['How much for the semilooper?', 'Dose against semilooper on brinjal', 'How much to kill all of these?', 'Can it control a semilooper?'])('something is named that no list knows: %s', (heard) => { expect(namesUnknown(heard, label)).toBe(true); });
+  it('its own pest is named', () => { expect(isAboutOwnRow('How much for the borer?', label)).toBe(true); });
 });

@@ -48,12 +48,19 @@ export function AskScreen({ result, note, go, onClip, isPractice }: { result: Re
 /** The answer is played at once, because the person may not read. */
 export function AnswerScreen({ result, answer, go }: { result: Result; answer: Answered; go: Go }) {
   const { say, fixed } = useWords();
+  /** A checked label of a visit holds one confirmed row, so there is one button. */
+  const own = answer.topic && result.sentences.find(({ topic }) => topic === answer.topic);
   return (
     <Screen title={say('ask.answer')}>
       {answer.heard && <p>{say('ask.heard', { words: answer.heard })}</p>}
       <p className="large">{keep(answer.text)}</p>
       <Listen say={answer.say} isMain isAuto />
       <p>{fixed('aiVoice')}</p>
+      {own && (
+        <Button icon="yes" onClick={() => { go({ name: 'answer', result, answer: { say: own.topic, text: own.text, needsHelp: own.needsHelp } }); }}>
+          {`${result.crop}, ${result.pest}`}
+        </Button>
+      )}
       {answer.needsHelp && <Call who="farming" />}
       <Button icon="talk" onClick={() => { go({ name: 'ask', result, note: null }); }}>
         {say('ask.another')}

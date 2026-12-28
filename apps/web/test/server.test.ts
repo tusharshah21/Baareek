@@ -5,7 +5,11 @@ import { Limits } from '../server/limits.ts';
 import { openReading, readPhoto } from '../server/read.ts';
 import { connect, connectSound } from '../server/sarvam.ts';
 import { isTooLarge, readJson, timing } from '../server/request.ts';
-import { openSample } from '../server/sample.ts';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { HAS_SAVED } from '../app/state.ts';
+import { Visit } from '../app/visit.tsx';
+import { hasSaved, openSample } from '../server/sample.ts';
 import { open, seal } from '../server/seal.ts';
 import { isThisComputer, labelFile, openFile } from '../server/save.ts';
 import { speechFor } from '../server/speak.ts';
@@ -293,6 +297,7 @@ describe('sound', () => {
     expect(words({ say: 'back.gear' })).toBeNull();
     expect(words({ sealed: text, visit, say: 'back.help' })).toBeNull();
     expect(words({ say: 'back.shop' })).toBe('Please ask the shopkeeper to go through this with you.');
+    expect(words({ say: 'back.pest' })).toContain('This answer needs the pest.');
   });
 
   it('never says words that the phone sends', async () => {
@@ -403,6 +408,15 @@ describe('a saved label in judge mode', () => {
     const good = await file();
     const changed = { ...good, reading: { ...good.reading, uses: [{ ...good.reading?.uses[0], formulation_dose_text: '900 g' }] } };
     for (const saved of [await file({ isMadeUp: true }), await file({ isMadeUp: undefined }), changed, null, 'text', {}]) expect((await openSample({ language: 'en' }, saved)).sample?.isMadeUp).toBe(true);
+  });
+
+  it('changes the start button only when it can be opened', async () => {
+    const start = (hasSaved: boolean) => renderToStaticMarkup(createElement(Visit, { isPractice: false, hasSaved }));
+    expect([hasSaved(await file()), hasSaved(await file({ isMadeUp: true })), hasSaved(null)]).toEqual([true, false, false]);
+    expect(HAS_SAVED).toBe(hasSaved());
+    expect(start(true)).toContain('No pack? See a checked label');
+    expect(start(true)).not.toContain('made-up label');
+    expect(start(false)).toContain('No pack? Try a made-up label');
   });
 
   it('counts as having other rows when the file does not say', async () => {
