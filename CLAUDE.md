@@ -41,7 +41,7 @@ Keep this list true as the project grows.
 - `pnpm mutation`: all mutation scores, slow, also run by CI. `pnpm mutation:dose` and `pnpm mutation:rest` run one half
 - `pnpm test:scripts`: tests for the floor guard and the label demo, also part of `pnpm check`
 - `pnpm test:live`: real Sarvam calls on the label photos in `private/`. Give an estimate and ask first. It asks for a yes and has a hard stop at ₹20 per run. Add `--mock` to try it free
-- `pnpm test:live:questions`: the emergency and question test phrases, as text, to the real Prism and Translate. About ₹3.80. It asks for a yes and stops before ₹8. Add `--mock` to try it free
+- `pnpm test:live:questions`: the emergency and question test phrases, as text, to the real Prism and Translate. About ₹3.80. It asks for a yes and stops before ₹8. Add `--mock` to try it free. With `--new` it sends the phrases of 28 December instead: about ₹11.50, and it stops before ₹12
 - `pnpm demo:core`: prints the calculator examples, a rejected row and a blind entry mismatch
 - `pnpm demo:label <image>`: one label from photo to voice in the terminal. Real calls, so it asks for a yes first. Add `--mock` to try it free
 - `pnpm dev`: the app on this computer, http://localhost:3000. Practice mode with a made-up label unless `SARVAM_LIVE=yes`
