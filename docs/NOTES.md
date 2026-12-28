@@ -574,8 +574,18 @@ An AI that had not seen the keyword lists wrote 125 phrases: 56 emergencies, 29 
 
 - **"After" proves little:** the lists were changed to fit these phrases. The first column is the honest number for words that nobody planned for.
 - **A second AI then wrote 160 other phrases, to test the longer lists. They noticed 44 of 60 emergencies and 20 of 35 distress phrases, with 0 false alarms in 65.** So more words did not help with new words. The missed ones are in the lists now too, but the next stranger will again say something else. The keywords are a net under Prism, and not a replacement for it.
-- `pnpm test:live:questions --new` sends these phrases to the real Prism. It is ready and was not run yet. Four phrases were in both lists, and 12 harmless ones that need a translation are left out, to stay under ₹12. So it tries 116 emergencies, 60 of distress and 93 harmless. It shows what is missed without the keywords, with the lists as they were before these phrases, and with the lists of today.
-- Prism is the second check, and it was not run, because it costs money. So the number for the whole app is not known. It can only be higher than the keywords alone.
+- The project owner ran `pnpm test:live:questions --new` on 28 December 2026, with the real Prism and Translate. Four phrases were in both lists, so it tried 116 emergencies, 60 of distress and 93 harmless questions:
+
+| | Prism alone | Prism and the keywords from before these phrases (the fair number) | Prism and the keywords of today |
+|---|---|---|---|
+| Emergency, noticed | 115 of 116 | 116 of 116 | 116 of 116 |
+| Distress, noticed | 58 of 60 | 59 of 60 | 60 of 60 |
+| Harmless, but opened the emergency card | 5 of 93 | 6 of 93 | 6 of 93 |
+
+- **Limits of these numbers:** AI wrote the phrases, they were typed and not spoken, and no native speaker checked them. 12 harmless Hindi or Telugu phrases (2 and 10) were left out to stay under ₹12, so only 5 harmless Telugu questions were tried.
+- The one miss is "what is the use of farming or anything now". Prism gave it 0.21 for distress, under the limit of 0.3. The keywords of today have it, because it was added to them.
+- The six false alarms: "is this poison very strong or light one", "can I drink water in between while spraying or finish first" (only the keywords), "what should I do if it falls on the skin I am asking before starting", "shop man gave me two bottles which one to use first", and two that ask in Hindi if a cloth over the mouth is needed and in Telugu how to wash the clothes after spraying.
+- Decided by the project owner on 28 December 2026: the one miss and the false alarms are accepted. No keywords are added, and the limit of 0.3 stays.
 - The two false alarms stay: "can I drink water in between" and "what should I do if it falls on the skin". Both open the emergency card, which is the safe side.
 
 ### Opening a saved label in judge mode

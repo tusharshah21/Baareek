@@ -315,7 +315,6 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - Banner: approved and changed. Extract every 2 seconds: approved and changed.
 - Step 5 (dose and strength checked earlier): no. The crop is still asked again, and R3 stays.
 - Saved label: the rule stays. A question that names no pest gets a button for the confirmed row. The start button says "No pack? See a checked label" as soon as a real saved label is there.
-- [ ] The new emergency and distress phrases with the real Prism: ready. The project owner runs `pnpm test:live:questions --new`.
 
 ## Questions
 
