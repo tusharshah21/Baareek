@@ -15,7 +15,7 @@ import { CannotSay, ChooseCrop } from './crop.tsx';
 import { useScreens } from './history.ts';
 import { prepare, type Picture } from './photo.ts';
 import { MadeUp, WhatHappened, workIn } from './judge.tsx';
-import { ChooseLanguage, ChooseVoice, InLanguage, InVoice, useWords } from './language.tsx';
+import { ChooseLanguage, InLanguage, InVoice, LanguageButton, useWords } from './language.tsx';
 import { EMERGENCY_OPENS, Heard, Opened } from './listen.tsx';
 import { Pictures } from './pictures.tsx';
 import { PrivacyScreen } from './privacy.tsx';
@@ -322,11 +322,11 @@ function Flow({ isPractice, hasSaved }: { isPractice: boolean; hasSaved: boolean
               {step.name === 'alarm' && <AlarmScreen key={step.alarm} alarm={step.alarm} />}
               {step.name === 'start' && (
                 <Screen title={say('start.title')}>
+                  <LanguageButton />
                   <p>
                     <strong>{say('start.tagline')}</strong> {say('start.what')}
                   </p>
                   <TakePhoto label="photo.table" onFile={again} />
-                  <ChooseVoice />
                   <Button icon="next" onClick={() => void openSample()}>
                     {say(hasSaved ? 'judge.openChecked' : 'judge.open')}
                   </Button>

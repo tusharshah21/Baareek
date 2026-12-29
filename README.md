@@ -127,6 +127,12 @@ Everything here is on **clean print from PDF leaflets of one manufacturer. No ph
 
 The confidence that Extract gives did not find the reading errors, so the app does not rely on it.
 
+## First feedback from outside
+
+One person outside the project tried the made-up label on the live site and wrote to us in December 2026. They liked the tank calculator, and that the app does not guess. They could not see how to change the language, so the first screen now has a language button near the top. It offers only reviewed languages, which is English today.
+
+The limits: it is one person, a fellow hackathon builder and not a farmer. They tried only the made-up label. The feedback is written, and there is no recording.
+
 ## Honest limits
 
 - No person has used the whole app with real calls yet, and it has not been tried on a real phone.

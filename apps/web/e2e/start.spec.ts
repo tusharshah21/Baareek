@@ -84,6 +84,21 @@ test('says what the app does, with every button on a small phone without scrolli
   await expectGoodScreen(page);
 });
 
+test('the language button is at the top of a small phone, and offers only what a native speaker has checked', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const button = page.locator('summary');
+  await expect(button).toHaveText('Language: English');
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Hindi is being checked by a native speaker.')).toBeInViewport({ ratio: 1 });
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(56);
+  expect((await button.boundingBox())?.y).toBeLessThan((await page.locator('.main-button:visible').boundingBox())?.y ?? 0);
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('For now the app shows and speaks only English.')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/[\p{Script=Devanagari}\p{Script=Telugu}]/u);
+  await expectGoodScreen(page);
+});
+
 test('has its own icon, and a title, a text and an image for a shared link', async ({ page, request }) => {
   const content = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute('content');
   expect(await content('og:title')).toBe('Baareek: the small print, out loud');

@@ -493,7 +493,7 @@ This must never block the emergency button or the label information.
 
 ## 15. Languages
 
-The code supports Telugu, Hindi, Marathi, Tamil, Kannada, Bengali, Gujarati, Malayalam, Punjabi, Odia and English. Users see only reviewed ones (R12).
+The code supports Telugu, Hindi, Marathi, Tamil, Kannada, Bengali, Gujarati, Malayalam, Punjabi, Odia and English. Users see only reviewed ones (R12). The first screen has a language button near the top that names them. A language reviewed only for the voice is offered there for the voice, and the button says that the screens stay in English.
 
 - **First release:** Hindi, Telugu and English, once reviewed.
 - Add others one at a time as native speakers check them.
