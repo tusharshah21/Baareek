@@ -623,3 +623,14 @@ Two AI reviewers read the code and one of them ran it without a network. Neither
 - Mutation scores: dose 93.87 (lowest file `strength.ts`, 90.52), rest 93.74 (lowest file `voice.ts`, 84.88).
 - 34 screens at 360 by 640 px, with text at 100% and 200%, by a program: nothing is cut and nothing scrolls sideways. At 200% the bar and the photo take 51% of the screen on the ten screens where a person types or checks a value. The program calls more than half too much. It is left so, because the person needs the photo there.
 - No check was done on a real phone, and no person used the new screens.
+
+## 29 December 2026: the first feedback from an outside person
+
+A fellow hackathon builder tried the made-up label on the live site and wrote to the project owner. They liked the tank calculator and that the app does not guess. Their problem, in their words: "Put a language button on the first screen. It opened in English for me and I couldn't see how to change it."
+
+**Limits:** one person, a builder and not a farmer, only the made-up label, written feedback and no recording. It says nothing about reading a real pack.
+
+- **The language button** is near the top of the first screen, with a globe. It names only reviewed languages, in their own script. Today that is English, with the line "Hindi is being checked by a native speaker."
+- When a review of the Hindi voice is in `REVIEWS`, the same button offers हिन्दी for the voice, the line goes away, and "This changes only the voice. The screens stay in English." comes in its place. Tested with a made-up review, in the unit tests and in the browser. No real review is recorded.
+- So that every button still fits on a phone of 360 by 640 px, the first screen has smaller gaps and slightly smaller text on narrow phones.
+- `pnpm review:hindi` reads `private/review-hi-voice.csv`. It lists each line that is not marked OK or corrected, and stops if any are left. It also stops when a line is missing, when a correction changes a number, or when the app has other words now than the file. For the 20 sentences with example numbers it checks only the marks and how many there are, not whether the app still says the same. It changes no file and records nobody. Today all 77 lines have no mark.

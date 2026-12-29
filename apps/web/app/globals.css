@@ -149,6 +149,24 @@ main {
   overflow-wrap: break-word;
 }
 
+.language {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 1.0625rem;
+}
+
+.language summary {
+  font-size: 1.25rem;
+}
+
+.language summary::-webkit-details-marker {
+  display: none;
+}
+
+.language details[open] > :last-child {
+  margin: 0.75rem 0;
+}
+
 .main-button {
   min-height: 4.5rem;
   background: var(--ink);
@@ -160,6 +178,24 @@ main {
 @media (max-width: 380px) {
   .main-button {
     font-size: 1.375rem;
+  }
+
+  main:has(> .language) {
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+
+  .language + p {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
+  main:has(> .language) .button:not(.main-button) {
+    font-size: 1.125rem;
+  }
+
+  main:has(> .language) .main-button {
+    min-height: 4rem;
   }
 }
 

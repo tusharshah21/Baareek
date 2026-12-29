@@ -1,4 +1,4 @@
-import type { Language } from 'label-core';
+import { offeredLanguages, type Language, type LanguageReview } from 'label-core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { Confirm, type Question } from '../app/confirm.tsx';
 import { CannotSay, ChooseCrop } from '../app/crop.tsx';
 import { TopBar } from '../app/emergency.tsx';
 import { JudgePanel, MadeUp, WhatHappened, workIn } from '../app/judge.tsx';
-import { ChooseLanguage, ChooseVoice, InLanguage, InVoice } from '../app/language.tsx';
+import { ChooseLanguage, ChooseVoice, InLanguage, InVoice, LanguageButton } from '../app/language.tsx';
 import { Pictures } from '../app/pictures.tsx';
 import { PrivacyScreen } from '../app/privacy.tsx';
 import { ProblemScreen, type Problem } from '../app/problem.tsx';
@@ -103,6 +103,21 @@ it('the voice is chosen apart from the screens, and there is no choice while onl
   expect(page(['en'])).toBe('');
   expect(wordsOf(page(['en', 'hi']))).toMatch(/Language of the voice.*English.*हिन्दी/);
   expect(page(['en', 'hi'])).not.toMatch(/\p{Script=Telugu}/u);
+});
+
+it('the language button offers the Hindi voice as soon as a review of it is recorded, and says that the screens stay in English', () => {
+  // Made up for this test. No review of Hindi is recorded.
+  const hindi: LanguageReview = { language: 'hi', reviewer: 'Test', date: '2026-12-29', emergency: true, distress: true, templates: true };
+  const page = (extra: LanguageReview[]) => {
+    const voices = [...offeredLanguages(), ...offeredLanguages(extra)].map(({ language }) => language);
+    return wordsOf(renderToStaticMarkup(<InVoice value={{ voice: null, voices, choose: nothing }}><LanguageButton /></InVoice>)).replaceAll(/\s+/g, ' ');
+  };
+  for (const none of [page([]), page([{ ...hindi, templates: false }])]) {
+    expect(none).toContain('Hindi is being checked by a native speaker.');
+    expect(none).not.toMatch(/\p{Script=Devanagari}|The screens stay/u);
+  }
+  expect(page([hindi])).toMatch(/Language: English \/ हिन्दी.*Language of the voice.*This changes only the voice\. The screens stay in English\./);
+  expect(page([hindi])).not.toMatch(/being checked|only English/);
 });
 
 it('the privacy page says what goes to Sarvam when the app is live, and speaks of practice only in practice', () => {

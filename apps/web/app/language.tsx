@@ -1,8 +1,8 @@
 'use client';
 
-import { FIXED_TEXT, SCREEN_TEXT, screenText, type FixedText, type Language, type ScreenText } from 'label-core';
-import { createContext, useContext } from 'react';
-import { keep, Screen } from './ui.tsx';
+import { FIXED_TEXT, SCREEN_TEXT, screenLanguages, screenText, type FixedText, type Language, type ScreenText } from 'label-core';
+import { createContext, Fragment, useContext } from 'react';
+import { Icon, keep, Screen } from './ui.tsx';
 
 const Chosen = createContext<Language>('en');
 export const InLanguage = Chosen.Provider;
@@ -51,5 +51,33 @@ export function ChooseVoice() {
         </label>
       ))}
     </fieldset>
+  );
+}
+
+/** On the first screen. It names only reviewed languages, and offers a voice as soon as its review is recorded (SPEC R12). */
+export function LanguageButton() {
+  const { voices } = useContext(ChosenVoice);
+  const { say } = useWords();
+  const isVoiceOnly = voices.some((one) => !screenLanguages().includes(one));
+  return (
+    <div className="language">
+      <details>
+        <summary className="button">
+          <Icon name="globe" />
+          <span>
+            {say('language.button')}:{' '}
+            {voices.map((one, index) => (
+              <Fragment key={one}>
+                {index > 0 && ' / '}
+                <span lang={one}>{SCREEN_TEXT['language.name'][one]}</span>
+              </Fragment>
+            ))}
+          </span>
+        </summary>
+        {voices.length < 2 ? <p>{say('language.englishToday')}</p> : <ChooseVoice />}
+      </details>
+      {isVoiceOnly && <p>{say('language.voiceOnly')}</p>}
+      {!voices.includes('hi') && <p>{say('language.soon')}</p>}
+    </div>
   );
 }

@@ -31,6 +31,13 @@ test('only English is checked today, so nobody is asked about the voice', async 
 test('with a checked Hindi voice the screens stay English, and the Hindi sentence is shown while it plays', async ({ page }) => {
   const asked = await withHindiVoice(page);
   await page.goto('/');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await expect(page.locator('summary')).toHaveText('Language: हिन्दी / English');
+  await expect(page.locator('summary')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('This changes only the voice. The screens stay in English.')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('Hindi is being checked by a native speaker.')).toHaveCount(0);
+  await expect(page.getByLabel('हिन्दी')).toBeHidden();
+  await page.locator('summary').click();
   await expect(page.getByLabel('English')).toBeChecked();
   await page.getByLabel('हिन्दी').check();
   await expectGoodScreen(page);
@@ -55,6 +62,7 @@ test('with a checked Hindi voice the screens stay English, and the Hindi sentenc
 test('the emergency card speaks Hindi too', async ({ page }) => {
   const asked = await withHindiVoice(page);
   await page.goto('/');
+  await page.locator('summary').click();
   await page.getByLabel('हिन्दी').check();
   await press(page, 'Emergency');
   await expect(page.getByRole('dialog', { name: 'Emergency' }).locator('p[lang=hi]')).toBeVisible();

@@ -308,7 +308,7 @@ Long work, in this order. Mutation tests and the full browser run at the end.
 - [ ] One attack round on the fixes of 27 December: the area of the water, the phone voice after a pause, the saved label. Nobody has attacked them since they were made.
 - [x] Open a saved label file in judge mode (7.4). First refuse questions about other crops and pests when `hasOtherRows` is true, and refuse a file with `isMadeUp`.
 - [x] Ask the server for the emergency sound at the same moment as the phone looks for its own voice. Now a phone with no voices waits up to half a second first.
-- [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back, and record the review.
+- [ ] Put the corrections of the Hindi reader in, when `private/review-hi-voice.csv` comes back and `pnpm review:hindi` finds no line left. The project owner records the review in `REVIEWS` in `text.ts`. The language button then offers the Hindi voice by itself.
 
 ## Answered on 28 December 2026
 

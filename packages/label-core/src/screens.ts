@@ -32,6 +32,11 @@ export const SCREEN_TEXT = {
   'language.title': t('Choose your language', 'अपनी भाषा चुनें', 'మీ భాషను ఎంచుకోండి'),
   'language.name': t('English', 'हिन्दी', 'తెలుగు'),
 
+  'language.button': t('Language', 'भाषा', 'భాష'),
+  'language.englishToday': t('For now the app shows and speaks only English.', 'अभी ऐप में सिर्फ़ अंग्रेज़ी है।', 'ప్రస్తుతం యాప్‌లో ఇంగ్లీష్ మాత్రమే ఉంది.'),
+  'language.soon': t('Hindi is being checked by a native speaker.', 'हिन्दी की जाँच एक हिन्दी बोलने वाला व्यक्ति कर रहा है।', 'హిందీని ఆ భాష మాట్లాడే వ్యక్తి తనిఖీ చేస్తున్నారు.'),
+  'language.voiceOnly': t('This changes only the voice. The screens stay in English.', 'इससे सिर्फ़ आवाज़ बदलती है। स्क्रीन पर अंग्रेज़ी ही रहती है।', 'ఇది గొంతును మాత్రమే మారుస్తుంది. స్క్రీన్‌లు ఇంగ్లీష్‌లోనే ఉంటాయి.'),
+
   'voice.title': t('Language of the voice', 'आवाज़ की भाषा', 'గొంతు భాష'),
 
   'listen.ready': t('Listen', 'सुनें', 'వినండి'),
